@@ -1,0 +1,28 @@
+export type LeaveType = "SAKIT" | "IZIN" | "LAINNYA";
+export type LeaveStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+export const leaveTypeLabel: Record<LeaveType, string> = { SAKIT: "Sakit", IZIN: "Izin", LAINNYA: "Lainnya" };
+export const leaveStatusLabel: Record<LeaveStatus, string> = { PENDING: "Menunggu", APPROVED: "Disetujui", REJECTED: "Ditolak" };
+export const leaveStatusVariant: Record<LeaveStatus, "warning" | "success" | "danger"> = { PENDING: "warning", APPROVED: "success", REJECTED: "danger" };
+
+export type LeaveItem = {
+  id: number;
+  type: LeaveType;
+  startDate: string;
+  endDate: string;
+  reason: string;
+  status: LeaveStatus;
+  attachmentName: string;
+  attachmentMime: string;
+  attachmentSize: number;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+  createdAt: string;
+  user: { id: number; employeeCode: string; nama: string; jabatan: { id: number; name: string } | null };
+  reviewedBy: { id: number; nama: string } | null;
+};
+
+export type LeaveListResponse = {
+  data: LeaveItem[];
+  meta: { page: number; limit: number; total: number; totalPages: number };
+};

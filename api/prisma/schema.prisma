@@ -1,0 +1,395 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SUPERVISOR
+  ADMIN
+  PEGAWAI
+}
+
+enum TemplatePattern {
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+/// REGULAR: satu jadwal untuk seluruh pegawai jabatan.
+/// GROUP_ROTATION: pegawai jabatan dibagi ke beberapa grup, masing-masing punya jadwal sendiri.
+enum TemplateMode {
+  REGULAR
+  GROUP_ROTATION
+}
+
+enum OvertimeStatus {
+  ASSIGNED
+  CANCELLED
+}
+
+enum LeaveType {
+  SAKIT
+  IZIN
+  LAINNYA
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AttendanceStatus {
+  ON_TIME
+  LATE
+}
+
+model Jabatan {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique @db.VarChar(100)
+  description String?  @db.VarChar(500)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+  scheduleTemplates ScheduleTemplate[]
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  employeeCode String   @unique @db.VarChar(30)
+  username     String   @unique
+  passwordHash String
+  role         Role
+  nama         String
+  jabatanId    Int?
+  jabatan      Jabatan? @relation(fields: [jabatanId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  scheduleAssignments ScheduleAssignment[] @relation("AssignmentUser")
+  createdAssignments  ScheduleAssignment[] @relation("AssignmentCreator")
+  overtimes           Overtime[]           @relation("OvertimeUser")
+  assignedOvertimes   Overtime[]           @relation("OvertimeAssigner")
+  swapsAsA            ScheduleSwapLog[]    @relation("SwapUserA")
+  swapsAsB            ScheduleSwapLog[]    @relation("SwapUserB")
+  performedSwaps      ScheduleSwapLog[]    @relation("SwapPerformer")
+  leaveRequests       LeaveRequest[]       @relation("LeaveUser")
+  reviewedLeaves      LeaveRequest[]       @relation("LeaveReviewer")
+  templateGroupMemberships ScheduleTemplateGroupMember[]
+  attendances         Attendance[]
+  auditLogs           AuditLog[]
+  profile             UserProfile?
+  documents           UserDocument[]
+
+  @@index([jabatanId])
+}
+
+/// Data kepegawaian; terpisah dari kredensial login pada User.
+model UserProfile {
+  id            Int       @id @default(autoincrement())
+  userId        Int       @unique
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  nik           String    @unique @db.VarChar(16)
+  noHp          String?   @db.VarChar(20)
+  pendidikan    String?   @db.VarChar(20)
+  alamat        String?   @db.VarChar(255)
+  provinsi      String?   @db.VarChar(100)
+  kabupaten     String?   @db.VarChar(100)
+  kecamatan     String?   @db.VarChar(100)
+  desa          String?   @db.VarChar(100)
+  /// Kode desa 10 digit; empat level wilayah di atasnya diturunkan dari awalan kode ini.
+  wilayahKode   String?   @db.VarChar(10)
+  rt            String?   @db.VarChar(3)
+  rw            String?   @db.VarChar(3)
+  tanggalMasuk  DateTime? @db.Date
+  tanggalResign DateTime? @db.Date
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model UserDocument {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  type         String   @db.VarChar(20)
+  originalName String   @db.VarChar(200)
+  path         String   @db.VarChar(255)
+  mime         String   @db.VarChar(100)
+  size         Int
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Shift {
+  id           Int                        @id @default(autoincrement())
+  name         String                     @db.VarChar(80)
+  code         String                     @unique @db.VarChar(20)
+  startTime    String                     @db.VarChar(5)
+  endTime      String                     @db.VarChar(5)
+  description  String?                    @db.VarChar(500)
+  lateToleranceMinutes Int                @default(0)
+  color        String                     @default("#3B82F6") @db.VarChar(7)
+  isActive     Boolean                    @default(true)
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+  templateDays ScheduleTemplateDayShift[]
+  templateDateShifts ScheduleTemplateDateShift[]
+  assignmentShifts ScheduleAssignmentShift[]
+  attendances  Attendance[]
+
+  @@index([name])
+  @@index([isActive])
+}
+
+model ScheduleTemplate {
+  id          Int                  @id @default(autoincrement())
+  name        String               @db.VarChar(100)
+  description String?              @db.VarChar(500)
+  jabatanId   Int
+  /// WEEKLY: pola 7 hari berulang. MONTHLY/YEARLY: jadwal diatur per tanggal.
+  pattern     TemplatePattern      @default(WEEKLY)
+  mode        TemplateMode         @default(REGULAR)
+  /// Tanggal awal berlaku.
+  startDate   DateTime             @db.Date
+  /// Tanggal akhir berlaku (inklusif).
+  endDate     DateTime             @db.Date
+  isActive    Boolean              @default(true)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  jabatan     Jabatan              @relation(fields: [jabatanId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  days        ScheduleTemplateDay[]
+  dates       ScheduleTemplateDate[]
+  groups      ScheduleTemplateGroup[]
+
+  @@index([name])
+  @@index([jabatanId, isActive])
+  @@index([startDate, endDate])
+}
+
+/// groupId null = jadwal template reguler; terisi = jadwal milik satu grup (mode GROUP_ROTATION).
+/// Keunikan baris reguler (groupId null) dijaga di service karena NULL dianggap berbeda oleh PostgreSQL.
+model ScheduleTemplateDay {
+  id        Int                        @id @default(autoincrement())
+  templateId Int
+  groupId   Int?
+  /// Hari dalam seminggu, ISO: 1 = Senin ... 7 = Minggu.
+  weekday   Int
+  isDayOff  Boolean                    @default(false)
+  template  ScheduleTemplate           @relation(fields: [templateId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  group     ScheduleTemplateGroup?     @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  shifts    ScheduleTemplateDayShift[]
+
+  @@unique([templateId, groupId, weekday])
+  @@index([templateId])
+  @@index([groupId])
+}
+
+model ScheduleTemplateDayShift {
+  id        Int                 @id @default(autoincrement())
+  dayId     Int
+  shiftId   Int
+  sortOrder Int                 @default(0)
+  day       ScheduleTemplateDay @relation(fields: [dayId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  shift     Shift               @relation(fields: [shiftId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([dayId, shiftId])
+  @@index([shiftId])
+  @@index([dayId, sortOrder])
+}
+
+model ScheduleTemplateDate {
+  id         Int                        @id @default(autoincrement())
+  templateId Int
+  groupId    Int?
+  date       DateTime                   @db.Date
+  template   ScheduleTemplate           @relation(fields: [templateId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  group      ScheduleTemplateGroup?     @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  shifts     ScheduleTemplateDateShift[]
+
+  @@unique([templateId, groupId, date])
+  @@index([templateId])
+  @@index([groupId])
+}
+
+model ScheduleTemplateDateShift {
+  id        Int                  @id @default(autoincrement())
+  dateId    Int
+  shiftId   Int
+  sortOrder Int                  @default(0)
+  date      ScheduleTemplateDate @relation(fields: [dateId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  shift     Shift                @relation(fields: [shiftId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([dateId, shiftId])
+  @@index([shiftId])
+  @@index([dateId, sortOrder])
+}
+
+model ScheduleTemplateGroup {
+  id         Int                           @id @default(autoincrement())
+  templateId Int
+  name       String                        @db.VarChar(60)
+  sortOrder  Int                           @default(0)
+  template   ScheduleTemplate              @relation(fields: [templateId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  members    ScheduleTemplateGroupMember[]
+  days       ScheduleTemplateDay[]
+  dates      ScheduleTemplateDate[]
+
+  @@unique([templateId, name])
+  @@index([templateId, sortOrder])
+}
+
+/// templateId diduplikasi agar satu pegawai hanya bisa berada di satu grup per template.
+model ScheduleTemplateGroupMember {
+  id         Int                   @id @default(autoincrement())
+  templateId Int
+  groupId    Int
+  userId     Int
+  group      ScheduleTemplateGroup @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  user       User                  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([templateId, userId])
+  @@index([groupId])
+  @@index([userId])
+}
+
+model ScheduleAssignment {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  date        DateTime @db.Date
+  isDayOff    Boolean  @default(false)
+  note        String?  @db.VarChar(500)
+  createdById Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation("AssignmentUser", fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  createdBy   User     @relation("AssignmentCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  shifts      ScheduleAssignmentShift[]
+
+  @@unique([userId, date])
+  @@index([date])
+}
+
+model ScheduleAssignmentShift {
+  id           Int                @id @default(autoincrement())
+  assignmentId Int
+  shiftId      Int
+  sortOrder    Int                @default(0)
+  assignment   ScheduleAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  shift        Shift              @relation(fields: [shiftId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([assignmentId, shiftId])
+  @@index([shiftId])
+}
+
+model Overtime {
+  id           Int            @id @default(autoincrement())
+  userId       Int
+  date         DateTime       @db.Date
+  startTime    String         @db.VarChar(5)
+  endTime      String         @db.VarChar(5)
+  reason       String         @db.VarChar(500)
+  status       OvertimeStatus @default(ASSIGNED)
+  assignedById Int
+  cancelledAt  DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  user         User           @relation("OvertimeUser", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  assignedBy   User           @relation("OvertimeAssigner", fields: [assignedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([userId, date])
+  @@index([date, status])
+}
+
+model ScheduleSwapLog {
+  id            Int      @id @default(autoincrement())
+  userAId       Int
+  userBId       Int
+  dateA         DateTime @db.Date
+  dateB         DateTime @db.Date
+  note          String?  @db.VarChar(500)
+  performedById Int
+  createdAt     DateTime @default(now())
+  userA         User     @relation("SwapUserA", fields: [userAId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  userB         User     @relation("SwapUserB", fields: [userBId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  performedBy   User     @relation("SwapPerformer", fields: [performedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([userAId])
+  @@index([userBId])
+  @@index([createdAt])
+}
+
+model LeaveRequest {
+  id             Int         @id @default(autoincrement())
+  userId         Int
+  type           LeaveType
+  startDate      DateTime    @db.Date
+  endDate        DateTime    @db.Date
+  reason         String      @db.VarChar(1000)
+  attachmentPath String      @db.VarChar(255)
+  attachmentName String      @db.VarChar(255)
+  attachmentMime String      @db.VarChar(100)
+  attachmentSize Int
+  status         LeaveStatus @default(PENDING)
+  reviewedById   Int?
+  reviewedAt     DateTime?
+  reviewNote     String?     @db.VarChar(500)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  user           User        @relation("LeaveUser", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  reviewedBy     User?       @relation("LeaveReviewer", fields: [reviewedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([startDate, endDate])
+}
+
+model Attendance {
+  id          Int              @id @default(autoincrement())
+  userId      Int
+  shiftId     Int
+  date        DateTime         @db.Date
+  checkInAt   DateTime
+  checkOutAt  DateTime?
+  status      AttendanceStatus
+  lateMinutes Int              @default(0)
+  score       Int              @default(0)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  shift       Shift            @relation(fields: [shiftId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([userId, shiftId, date])
+  @@index([date])
+  @@index([userId, date])
+  @@index([shiftId])
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  actorId    Int?
+  actorName  String   @db.VarChar(100)
+  actorRole  Role
+  action     String   @db.VarChar(30)
+  entity     String   @db.VarChar(60)
+  entityId   Int?
+  method     String   @db.VarChar(10)
+  path       String   @db.VarChar(255)
+  statusCode Int
+  ipAddress  String?  @db.VarChar(64)
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([actorRole, createdAt])
+  @@index([action])
+}
