@@ -2,17 +2,20 @@
 
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { Plus, Search, Shuffle, Trash2, UserPlus, Users, X } from "lucide-react";
+import { ChevronDown, Plus, Search, Shuffle, Trash2, UserPlus, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { EmployeeLite } from "@/components/schedules/types";
-import { newGroupDraft } from "./template-form";
+import { newGroupDraft, scheduleSummary } from "./template-form";
 import type { GroupDraft } from "./template-form";
-import { MAX_GROUPS } from "./types";
+import { MAX_GROUPS, formatWorkMinutes } from "./types";
+import type { TemplatePattern } from "./types";
 
 const fieldClass = "h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-normal text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60";
 
 export function GroupStep({
   groups,
+  pattern,
+  range,
   employees,
   loading,
   error,
@@ -22,6 +25,8 @@ export function GroupStep({
   renderSchedule,
 }: {
   groups: GroupDraft[];
+  pattern: TemplatePattern;
+  range: { start: string; end: string };
   employees: EmployeeLite[] | null;
   loading: boolean;
   error: string;
@@ -30,7 +35,7 @@ export function GroupStep({
   disabled?: boolean;
   renderSchedule: (group: GroupDraft) => ReactNode;
 }) {
-  const [activeKey, setActiveKey] = useState<string>(groups[0]?.key ?? "");
+  const [activeKey, setActiveKey] = useState<string | null>(groups[0]?.key ?? null);
   const [pickerKey, setPickerKey] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -40,7 +45,7 @@ export function GroupStep({
   const pool = useMemo(() => (employees ?? []).filter((employee) => !assigned.has(employee.id)), [employees, assigned]);
   const query = search.trim().toLowerCase();
   const visiblePool = query ? pool.filter((employee) => employee.nama.toLowerCase().includes(query) || employee.employeeCode.toLowerCase().includes(query)) : pool;
-  const active = groups.find((group) => group.key === activeKey) ?? groups[0];
+  const openKey = groups.some((group) => group.key === activeKey) ? activeKey : null;
 
   function patchGroup(key: string, patch: Partial<GroupDraft>) {
     onChange(groups.map((group) => (group.key === key ? { ...group, ...patch } : group)));
@@ -99,8 +104,8 @@ export function GroupStep({
   if (employees && employees.length === 0) return <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">Belum ada pegawai aktif pada jabatan ini. Tambahkan pegawai ke jabatan tersebut terlebih dahulu, atau pilih jabatan lain.</p>;
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-      <div className="space-y-3 lg:col-span-2">
+    <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-5 lg:grid-rows-[minmax(0,1fr)]">
+      <div className="space-y-3 lg:col-span-2 lg:min-h-0 lg:overflow-y-auto lg:pr-1 [scrollbar-width:thin]">
         {notice && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{notice}</p>}
 
         <section className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3" aria-label="Pegawai belum masuk grup">
@@ -117,7 +122,7 @@ export function GroupStep({
         </section>
 
         {groups.map((group, index) => {
-          const isActive = active?.key === group.key;
+          const isActive = openKey === group.key;
           const picking = pickerKey === group.key;
           return (
             <section key={group.key} aria-label={`Grup ${group.name}`} className={`space-y-2 rounded-xl border bg-white p-3 transition ${isActive ? "border-blue-500 ring-1 ring-blue-500" : "border-slate-200"}`}>
@@ -141,7 +146,7 @@ export function GroupStep({
               <div className="flex flex-wrap items-center gap-2">
                 <Button type="button" size="sm" variant={picking ? "primary" : "secondary"} disabled={disabled || pool.length === 0} onClick={() => openPicker(group.key)}><UserPlus size={13} />Tambah anggota</Button>
                 {!isActive && <button type="button" onClick={() => setActiveKey(group.key)} className="text-xs font-medium text-blue-700 hover:underline">Atur shift grup ini</button>}
-                {isActive && <span className="text-[11px] font-medium text-blue-700">Shift diatur di panel kanan →</span>}
+                {isActive && <span className="text-[11px] font-medium text-blue-700">Jadwal grup dibuka di panel kanan →</span>}
               </div>
 
               {picking && (
@@ -173,13 +178,36 @@ export function GroupStep({
         })}
       </div>
 
-      <div className="min-w-0 space-y-3 lg:col-span-3">
-        {active ? (
-          <div className="space-y-3 rounded-xl border border-slate-200 p-3">
-            <p className="text-xs text-slate-500">Jadwal shift untuk <b className="text-slate-800">{active.name.trim() || "grup ini"}</b> · {active.memberIds.length} pegawai</p>
-            {renderSchedule(active)}
-          </div>
-        ) : <p className="rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500">Tambahkan grup untuk mengatur shift.</p>}
+      <div className="min-w-0 space-y-2 lg:col-span-3 lg:min-h-0 lg:overflow-y-auto lg:pr-1 [scrollbar-width:thin]">
+        <p className="text-xs text-slate-500"><b className="text-slate-700">Jadwal shift semua grup</b> · klik grup untuk membuka dan mengatur jadwalnya.</p>
+        {groups.map((group, index) => {
+          const open = openKey === group.key;
+          const summary = scheduleSummary(pattern, group.days, group.dates, range);
+          const name = group.name.trim() || `Grup ${index + 1}`;
+          const weekly = pattern === "WEEKLY";
+          return (
+            <section key={group.key} aria-label={`Jadwal ${name}`} className={`rounded-xl border bg-white transition ${open ? "border-blue-500 ring-1 ring-blue-500" : "border-slate-200"}`}>
+              <button type="button" aria-expanded={open} onClick={() => setActiveKey(open ? null : group.key)} className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                <span className="min-w-0 flex-1 space-y-1">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="truncate text-sm font-semibold text-slate-800">{name}</span>
+                    <span className="inline-flex items-center gap-1 text-[11px] text-slate-500"><Users size={11} />{group.memberIds.length} pegawai</span>
+                  </span>
+                  {summary.workDays === 0
+                    ? <span className="block text-[11px] text-amber-700">Belum ada jadwal kerja.</span>
+                    : <>
+                      <span className="block text-[11px] text-slate-600">{summary.workDays} {weekly ? "hari kerja/minggu" : "tanggal kerja"} · total jam kerja <b className="text-slate-800">{formatWorkMinutes(summary.minutes)}{weekly ? "/minggu" : ""}</b></span>
+                      <span className="flex flex-wrap gap-1">
+                        {summary.shifts.map((shift) => <span key={shift.key} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-700"><span className="size-2.5 rounded-full" style={{ backgroundColor: shift.color }} />{shift.name.trim() || "Shift"} <span className="tabular-nums text-slate-400">{shift.startTime}–{shift.endTime}</span></span>)}
+                      </span>
+                    </>}
+                </span>
+                <ChevronDown size={16} className={`mt-0.5 shrink-0 text-slate-400 transition ${open ? "rotate-180" : ""}`} />
+              </button>
+              {open && <div className="border-t border-slate-100 p-3">{renderSchedule(group)}</div>}
+            </section>
+          );
+        })}
       </div>
     </div>
   );

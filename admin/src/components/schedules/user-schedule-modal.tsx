@@ -32,10 +32,16 @@ export function UserScheduleModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const requestId = useRef(0);
-
-  useEffect(() => {
-    if (open) { setRange("week"); setMonth(todayISO().slice(0, 7)); }
-  }, [open, user?.id]);
+  const [prevOpen, setPrevOpen] = useState(open);
+  const [prevUserId, setPrevUserId] = useState(user?.id);
+  if (open !== prevOpen || user?.id !== prevUserId) {
+    setPrevOpen(open);
+    setPrevUserId(user?.id);
+    if (open) {
+      setRange("week");
+      setMonth(todayISO().slice(0, 7));
+    }
+  }
 
   const [startDate, endDate] = useMemo(() => {
     if (range === "week") return [today, toISODate(addDays(parseISODate(today), 6))];
@@ -46,17 +52,21 @@ export function UserScheduleModal({
   useEffect(() => {
     if (!open || !user) return;
     const current = ++requestId.current;
-    setLoading(true);
-    setError("");
     const params = new URLSearchParams({ startDate, endDate, userId: String(user.id), page: "1", limit: "1" });
-    apiFetch(`/schedules?${params.toString()}`)
-      .then(async (response) => {
-        if (!response.ok) throw new Error(await readError(response));
-        const body = (await response.json()) as ScheduleResponse;
-        if (current === requestId.current) setEntries(body.data[0]?.days ?? []);
-      })
-      .catch((cause) => { if (current === requestId.current) { setEntries([]); setError(cause instanceof Error ? cause.message : "Gagal memuat jadwal."); } })
-      .finally(() => { if (current === requestId.current) setLoading(false); });
+    const timer = window.setTimeout(() => {
+      if (current !== requestId.current) return;
+      setLoading(true);
+      setError("");
+      void apiFetch(`/schedules?${params.toString()}`)
+        .then(async (response) => {
+          if (!response.ok) throw new Error(await readError(response));
+          const body = (await response.json()) as ScheduleResponse;
+          if (current === requestId.current) setEntries(body.data[0]?.days ?? []);
+        })
+        .catch((cause) => { if (current === requestId.current) { setEntries([]); setError(cause instanceof Error ? cause.message : "Gagal memuat jadwal."); } })
+        .finally(() => { if (current === requestId.current) setLoading(false); });
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [open, user, startDate, endDate, refreshKey]);
 
   const rows = useMemo(() => {

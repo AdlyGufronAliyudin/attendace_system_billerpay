@@ -45,7 +45,7 @@ export const navigationGroups: NavigationGroupConfig[] = [
     ],
   },
   {
-    label: "Laporan (devlopmenet)",
+    label: "Laporan",
     collapsible: true,
     items: [
       { label: "Ringkasan", href: "/reports", icon: ChartNoAxesColumn },

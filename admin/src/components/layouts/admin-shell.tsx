@@ -65,8 +65,11 @@ export function AdminShell({ children, initialCollapsed }: { children: React.Rea
         socket = connectAuthSocket();
       } catch {
         if (!active) return;
-        setAuthError("Sesi tidak dapat divalidasi. Silakan login kembali.");
-        router.replace("/login");
+        if (!getAccessToken()) {
+          router.replace("/login");
+          return;
+        }
+        setAuthError("Gagal memverifikasi sesi dengan server. Periksa koneksi API lalu coba lagi.");
       } finally {
         if (active) setAuthLoading(false);
       }

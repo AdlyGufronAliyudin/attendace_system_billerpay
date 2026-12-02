@@ -239,7 +239,8 @@ export class ReportsService {
     const { start, end } = resolveRange(query.startDate, query.endDate);
     const page = query.page || 1;
     const limit = query.limit || 10;
-    const ranking = await this.buildLeaderboard(start, end, query.jabatanId, query.search);
+    const ranked = await this.buildLeaderboard(start, end, query.jabatanId, query.search);
+    const ranking = query.userId ? ranked.filter((row) => row.user.id === query.userId) : ranked;
 
     return {
       range: { startDate: formatDateOnly(start), endDate: formatDateOnly(end) },

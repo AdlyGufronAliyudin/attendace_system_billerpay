@@ -90,7 +90,12 @@ export function AssignmentTable({ shifts, jabatan }: { shifts: Shift[]; jabatan:
     }
   }, [page, limit, debouncedSearch, jabatanFilter, startDate, endDate, rangeInvalid, toast]);
 
-  useEffect(() => { void load(); }, [load, refreshKey]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load, refreshKey]);
 
   function openCreate() { setEditing(null); setFormOpen(true); }
   function openEdit(row: AssignmentRow) { setEditing(row); setFormOpen(true); }

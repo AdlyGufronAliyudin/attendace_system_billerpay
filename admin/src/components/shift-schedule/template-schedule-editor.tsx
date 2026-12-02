@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Copy } from "lucide-react";
 import { addDays, endOfMonth, eachISODate, parseISODate, startOfMonth, startOfWeek } from "@/lib/dates";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { ShiftInlineEditor } from "./shift-inline-editor";
-import { WEEKDAYS, cloneDrafts, contrastText, draftMinutes, formatWorkMinutes, monthLabel, newShiftDraft } from "./types";
+import { shiftDate } from "./template-form";
+import { WEEKDAYS, cloneDrafts, contrastText, draftError, draftMinutes, formatWorkMinutes, monthLabel, newShiftDraft } from "./types";
 import type { ShiftDraft } from "./types";
 
 export type DayDraft = { weekday: number; work: boolean; shifts: ShiftDraft[] };
@@ -44,6 +46,7 @@ export function WeeklyEditor({ days, onChange, disabled }: { days: DayDraft[]; o
           const shift = day.work ? day.shifts[0] : undefined;
           const expanded = day.work && openDay === weekday.value;
           const minutes = shift ? draftMinutes(shift) : 0;
+          const problem = shift ? draftError(shift) : null;
           return (
             <div key={weekday.value} className="px-3 py-2.5">
               <div className="flex items-center gap-3">
@@ -51,7 +54,7 @@ export function WeeklyEditor({ days, onChange, disabled }: { days: DayDraft[]; o
                   <input type="checkbox" checked={day.work} disabled={disabled} onChange={(event) => toggle(day, event.target.checked)} className="mt-0.5 size-4 accent-blue-600" />
                   <span>
                     <span className="block text-sm font-semibold text-slate-700">{weekday.label}</span>
-                    <span className={`block text-[11px] ${day.work ? "text-blue-600" : "text-slate-400"}`}>{day.work ? "Shift" : "Libur"}</span>
+                    <span className={`block text-[11px] ${!day.work ? "text-slate-400" : problem ? "font-medium text-red-600" : "text-blue-600"}`}>{!day.work ? "Libur" : problem ? "Tidak valid" : "Kerja"}</span>
                   </span>
                 </label>
                 <div className="min-w-0 flex-1 text-xs text-slate-600">
@@ -60,18 +63,19 @@ export function WeeklyEditor({ days, onChange, disabled }: { days: DayDraft[]; o
                       <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800"><span className="size-2.5 rounded-full" style={{ backgroundColor: shift.color }} />{shift.name.trim() || "Shift belum diberi nama"}</span>
                       <span className="tabular-nums">{shift.startTime} – {shift.endTime}</span>
                       <span>Total jam kerja: <b className="text-slate-800">{minutes > 0 ? formatWorkMinutes(minutes) : "-"}</b></span>
+                      {problem && <span className="text-red-600">{problem}</span>}
                     </div>
                   ) : <span className="text-slate-400">Tidak ada jadwal kerja.</span>}
                 </div>
                 {day.work && (
-                  <Button type="button" size="sm" variant="secondary" disabled={disabled} aria-expanded={expanded} onClick={() => setOpenDay(expanded ? null : weekday.value)}>
+                  <Button type="button" size="sm" variant={expanded ? "primary" : "secondary"} disabled={disabled} aria-expanded={expanded} onClick={() => setOpenDay(expanded ? null : weekday.value)}>
                     {expanded ? "Tutup" : "Edit"}<ChevronDown size={13} className={`transition ${expanded ? "rotate-180" : ""}`} />
                   </Button>
                 )}
               </div>
               {expanded && (
-                <div className="mt-2.5 sm:ml-[7.75rem]">
-                  <ShiftInlineEditor value={day.shifts} onChange={(shifts) => update(weekday.value, { shifts })} disabled={disabled} onDone={() => setOpenDay(null)} />
+                <div className="mt-2.5 w-full">
+                  <ShiftInlineEditor value={day.shifts} onChange={(shifts) => update(weekday.value, { shifts })} disabled={disabled} />
                 </div>
               )}
             </div>
@@ -98,6 +102,7 @@ export function MonthCalendarEditor({
   disabled?: boolean;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
   const anchor = useMemo(() => parseISODate(`${month}-01`), [month]);
   const cells = useMemo(() => {
     const start = startOfWeek(startOfMonth(anchor));
@@ -126,6 +131,26 @@ export function MonthCalendarEditor({
       else delete next[other];
     }
     onChange(next);
+  }
+
+  function copyToNext7Days(date: string) {
+    const source = dates[date];
+    const next = { ...dates };
+    let copied = 0;
+    for (let offset = 1; offset <= 7; offset += 1) {
+      const target = shiftDate(date, offset);
+      if (target < rangeStart || target > rangeEnd) continue;
+      if (source) next[target] = cloneDrafts(source.slice(0, 1));
+      else delete next[target];
+      copied += 1;
+    }
+    onChange(next);
+    setNotice(copied > 0 ? `Jadwal disalin ke ${copied} hari berikutnya.` : "");
+  }
+
+  function select(date: string | null) {
+    setSelected(date);
+    setNotice("");
   }
 
   function rotatePattern(direction: 1 | -1) {
@@ -163,7 +188,7 @@ export function MonthCalendarEditor({
             const isSelected = activeDate === date;
             if (!inRange) return <div key={date} title="Di luar masa berlaku" className="min-h-[68px] rounded-lg border border-dashed border-slate-200 p-1.5 text-[11px] text-slate-300">{dayNumber}</div>;
             return (
-              <button key={date} type="button" disabled={disabled} onClick={() => setSelected(date)} aria-pressed={isSelected} className={`relative flex min-h-[68px] flex-col overflow-hidden rounded-lg border text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${isSelected ? "ring-2 ring-blue-600 ring-offset-1" : ""} ${shifts ? "border-transparent" : "border-slate-300 bg-slate-200 hover:bg-slate-300"}`}>
+              <button key={date} type="button" disabled={disabled} onClick={() => select(date)} aria-pressed={isSelected} className={`relative flex min-h-[68px] flex-col overflow-hidden rounded-lg border text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${isSelected ? "ring-2 ring-blue-600 ring-offset-1" : ""} ${shifts ? "border-transparent" : "border-slate-300 bg-slate-200 hover:bg-slate-300"}`}>
                 {shifts && <span className="absolute inset-0 flex flex-col" aria-hidden="true">{shifts.map((shift) => <span key={shift.key} className="flex-1" style={{ backgroundColor: shift.color }} />)}</span>}
                 <span className="relative px-1.5 pt-1"><span className="inline-flex size-5 items-center justify-center rounded-full bg-white/85 text-[11px] font-bold text-slate-700">{dayNumber}</span></span>
                 <span className="relative mt-auto flex flex-col gap-0.5 px-1.5 pb-1">
@@ -177,7 +202,7 @@ export function MonthCalendarEditor({
         </div>
       </div>
 
-      <Modal open={Boolean(activeDate)} onClose={() => setSelected(null)}
+      <Modal open={Boolean(activeDate)} onClose={() => select(null)}
         title={activeDate ? parseISODate(activeDate).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "Atur jadwal"}
         description="Atur status hari dan shift untuk tanggal yang dipilih." width="max-w-2xl">
         {activeDate && (
@@ -189,9 +214,15 @@ export function MonthCalendarEditor({
             {dates[activeDate]
               ? <ShiftInlineEditor value={dates[activeDate]} onChange={(shifts) => setDate(activeDate, shifts)} disabled={disabled} />
               : <p className="rounded-md bg-slate-100 px-3 py-2 text-xs text-slate-500">Tanggal ini ditetapkan sebagai libur.</p>}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-              <Button type="button" size="sm" variant="secondary" disabled={disabled} onClick={() => copyToSameWeekday(activeDate)}><Copy size={13} />Salin ke semua {WEEKDAYS[isoWeekday(activeDate) - 1].label}</Button>
-              <Button type="button" size="sm" onClick={() => setSelected(null)}>Selesai</Button>
+            <div className="space-y-2 border-t border-slate-100 pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" size="sm" variant="secondary" disabled={disabled} onClick={() => copyToSameWeekday(activeDate)}><Copy size={13} />Salin ke semua {WEEKDAYS[isoWeekday(activeDate) - 1].label}</Button>
+                  <Button type="button" size="sm" variant="secondary" disabled={disabled || shiftDate(activeDate, 1) > rangeEnd} onClick={() => copyToNext7Days(activeDate)}><Copy size={13} />Salin ke 7 hari ke depan</Button>
+                </div>
+                <Button type="button" size="sm" onClick={() => select(null)}>Selesai</Button>
+              </div>
+              {notice && <p role="status" className="text-xs text-emerald-700">{notice}</p>}
             </div>
           </div>
         )}
@@ -210,21 +241,21 @@ export function monthsBetween(startMonth: string, endMonth: string) {
   return result;
 }
 
-export function MonthlyEditor({ rangeStart, rangeEnd, dates, onChange, disabled }: { rangeStart: string; rangeEnd: string; dates: DateMap; onChange: (next: DateMap) => void; disabled?: boolean }) {
+export function MonthlyEditor({ rangeStart, rangeEnd, dates, onChange, disabled, validity }: { rangeStart: string; rangeEnd: string; dates: DateMap; onChange: (next: DateMap) => void; disabled?: boolean; validity?: ReactNode }) {
   const months = useMemo(() => monthsBetween(rangeStart.slice(0, 7), rangeEnd.slice(0, 7)), [rangeStart, rangeEnd]);
-  const [index, setIndex] = useState(0);
-  const safeIndex = Math.min(index, months.length - 1);
-  const month = months[safeIndex];
+  const [selectedMonth, setSelectedMonth] = useState("");
+  const month = months.includes(selectedMonth) ? selectedMonth : months[0];
   if (!month) return null;
+  const index = months.indexOf(month);
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-medium text-slate-600">Jadwal per Tanggal*</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        {validity ?? <span />}
         <div className="flex items-center gap-1.5">
-          <Button type="button" size="sm" variant="secondary" onClick={() => setIndex(safeIndex - 1)} disabled={safeIndex <= 0} aria-label="Bulan sebelumnya"><ChevronLeft size={15} /></Button>
+          <Button type="button" size="sm" variant="secondary" onClick={() => setSelectedMonth(months[index - 1])} disabled={index <= 0} aria-label="Bulan sebelumnya"><ChevronLeft size={15} /></Button>
           <span className="min-w-32 text-center text-sm font-semibold capitalize text-slate-700">{monthLabel(month)}</span>
-          <Button type="button" size="sm" variant="secondary" onClick={() => setIndex(safeIndex + 1)} disabled={safeIndex >= months.length - 1} aria-label="Bulan berikutnya"><ChevronRight size={15} /></Button>
+          <Button type="button" size="sm" variant="secondary" onClick={() => setSelectedMonth(months[index + 1])} disabled={index >= months.length - 1} aria-label="Bulan berikutnya"><ChevronRight size={15} /></Button>
         </div>
       </div>
       <MonthCalendarEditor key={month} month={month} rangeStart={rangeStart} rangeEnd={rangeEnd} dates={dates} onChange={onChange} disabled={disabled} />

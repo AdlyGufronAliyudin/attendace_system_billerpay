@@ -61,7 +61,10 @@ export default function LeaderboardPage() {
   }, [page, limit, range, debouncedSearch, jabatanId, toast]);
 
   useEffect(() => {
-    void load();
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [load, refreshKey]);
 
   const podium = !loading && meta.page === 1 ? items.filter((item) => item.attendanceCount > 0).slice(0, 3) : [];

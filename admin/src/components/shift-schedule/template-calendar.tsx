@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ArrowLeft, CalendarRange, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
 import { addDays, endOfMonth, eachISODate, parseISODate, startOfMonth, startOfWeek, toISODate, todayISO } from "@/lib/dates";
 import { Button } from "@/components/ui/button";
@@ -47,7 +47,7 @@ export function TemplateCalendar({ template, onBack, onEdit }: { template: Sched
   const span = rangeSpan(template.startDate, template.endDate);
   const patternLabel = PATTERN_OPTIONS.find((option) => option.value === template.pattern)?.label ?? template.pattern;
 
-  function scheduleOf(date: string): { inRange: boolean; isDayOff: boolean; shifts: TemplateDayShift[] } {
+  const scheduleOf = useCallback((date: string): { inRange: boolean; isDayOff: boolean; shifts: TemplateDayShift[] } => {
     if (date < template.startDate || date > template.endDate) return { inRange: false, isDayOff: false, shifts: [] };
     if (template.pattern === "WEEKLY") {
       const day = dayByWeekday.get(isoWeekday(parseISODate(date)));
@@ -55,7 +55,7 @@ export function TemplateCalendar({ template, onBack, onEdit }: { template: Sched
     }
     const entry = dayByDate.get(date);
     return entry ? { inRange: true, isDayOff: false, shifts: entry.shifts } : { inRange: true, isDayOff: true, shifts: [] };
-  }
+  }, [template.startDate, template.endDate, template.pattern, dayByWeekday, dayByDate]);
 
   const usedShifts = useMemo(() => {
     const map = new Map<number, TemplateDayShift["shift"]>();
@@ -76,7 +76,7 @@ export function TemplateCalendar({ template, onBack, onEdit }: { template: Sched
       else unset += 1;
     });
     return { work, off, unset };
-  }, [dates, current, template, content]);
+  }, [dates, current, scheduleOf]);
 
   function move(amount: number) {
     const next = monthKey(new Date(anchor.getFullYear(), anchor.getMonth() + amount, 1));

@@ -5,7 +5,7 @@ import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Eye, EyeOff, LockKeyhole, UserRound, LoaderCircle } from "lucide-react";
-import { login } from "../../../lib/auth";
+import { login, logout } from "../../../lib/auth";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,7 +30,15 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      await login(username.trim(), password);
+      const user = await login(username.trim(), password);
+      if (user.role === "PEGAWAI") {
+        await logout();
+        setErrors((current) => ({
+          ...current,
+          general: "Akun Pegawai tidak memiliki akses ke panel admin. Gunakan akun Admin atau Supervisor.",
+        }));
+        return;
+      }
       router.replace("/dashboard");
       router.refresh();
     } catch (error) {

@@ -1,6 +1,8 @@
+import { todayInTimezone } from '../common/date-only.js';
+
 export function workDuration(start: Date | null, end: Date | null): string | null {
   if (!start) return null;
-  const to = end ?? new Date();
+  const to = end ?? todayInTimezone();
 
   let years = to.getUTCFullYear() - start.getUTCFullYear();
   let months = to.getUTCMonth() - start.getUTCMonth();

@@ -12,9 +12,8 @@ frontend and backend applications.
 billerpay-attendance/
 ├── admin/       # Next.js Admin Dashboard
 ├── api/         # NestJS REST API
-├── employe/     # Employee Application (planned)
-├── docs/        # Project Documentation
-└── README.md
+├── employee/    # Employee Application (planned)
+└── readme.md
 ```
 
 ## Applications
@@ -97,13 +96,11 @@ npm run start:dev
 - Database: PostgreSQL hosting
 - Cache and Session Storage: Redis hosting
 
-See `docs/deployment.md` for deployment instructions.
-
 ## Documentation
 
 - [Admin Dashboard](admin/README.md)
 - [Backend API](api/README.md)
-- [Employee Application](employe/README.md)
+- [Employee Application](employee/README.md)
 
 ## License
 

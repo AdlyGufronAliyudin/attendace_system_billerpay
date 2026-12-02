@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
-import { ArrowLeft, ArrowRight, Check, Copy, Save } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Save } from "lucide-react";
 import { apiFetch } from "@/lib/auth";
 import { readError } from "@/lib/api-error";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { GroupStep } from "./template-group-step";
 import { ValidityPicker } from "./template-validity-picker";
 import { ReviewStep } from "./template-review";
 import { MonthlyEditor, WeeklyEditor, YearlyEditor } from "./template-schedule-editor";
-import { buildPayload, buildSteps, cloneGroupSchedule, rangeOf, rangeProblem, seedGroups, validateStep } from "./template-form";
+import { buildPayload, buildSteps, rangeOf, rangeProblem, seedGroups, validateStep } from "./template-form";
 import type { FormValues } from "./template-form";
 import { conflictIssues, unitsOf } from "./template-validation";
 import type { Issue, OverlapState } from "./template-validation";
@@ -172,34 +172,25 @@ export function TemplateWizard({
   const patchForm = (patch: Partial<FormValues>) => setForm((currentForm) => ({ ...currentForm, ...patch }));
   const patternHint = PATTERN_OPTIONS.find((option) => option.value === form.pattern)?.hint;
 
-  function renderScheduleEditor(days: FormValues["days"], dates: FormValues["dates"], onDays: (next: FormValues["days"]) => void, onDates: (next: FormValues["dates"]) => void, scope: string) {
+  function renderScheduleEditor(days: FormValues["days"], dates: FormValues["dates"], onDays: (next: FormValues["days"]) => void, onDates: (next: FormValues["dates"]) => void, scope: string, validity?: ReactNode) {
     if (!range || rangeError) return null;
     if (form.pattern === "WEEKLY") return <WeeklyEditor days={days} onChange={onDays} disabled={saving} />;
-    if (form.pattern === "MONTHLY") return <MonthlyEditor key={`${scope}_${range.start}_${range.end}`} rangeStart={range.start} rangeEnd={range.end} dates={dates} onChange={onDates} disabled={saving} />;
+    if (form.pattern === "MONTHLY") return <MonthlyEditor key={scope} rangeStart={range.start} rangeEnd={range.end} dates={dates} onChange={onDates} disabled={saving} validity={validity} />;
     return <YearlyEditor key={`${scope}_${form.year}`} year={form.year} rangeStart={range.start} rangeEnd={range.end} dates={dates} onChange={onDates} disabled={saving} />;
   }
 
-  const rangeAlert = rangeError && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700">{rangeError}</div>;
+  const rangeAlert = rangeError && <div role="alert" className="shrink-0 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700">{rangeError}</div>;
+
+  const validityPicker = <ValidityPicker form={form} onChange={patchForm} disabled={saving} />;
+  const inlineValidity = form.pattern === "MONTHLY";
 
   function groupSchedule(group: FormValues["groups"][number]) {
-    return (
-      <div className="space-y-3">
-        {form.groups.length > 1 && (
-          <label className="flex items-center gap-2 text-xs text-slate-500"><Copy size={13} />Salin jadwal dari
-            <select value="" disabled={saving} onChange={(event) => { const source = form.groups.find((item) => item.key === event.target.value); if (source) setForm((currentForm) => ({ ...currentForm, groups: currentForm.groups.map((item) => (item.key === group.key ? cloneGroupSchedule(item, source) : item)) })); }} className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:border-blue-500">
-              <option value="">Pilih grup...</option>
-              {form.groups.filter((item) => item.key !== group.key).map((item) => <option key={item.key} value={item.key}>{item.name.trim() || "Grup"}</option>)}
-            </select>
-          </label>
-        )}
-        {renderScheduleEditor(
-          group.days,
-          group.dates,
-          (days) => setForm((currentForm) => ({ ...currentForm, groups: currentForm.groups.map((item) => (item.key === group.key ? { ...item, days } : item)) })),
-          (dates) => setForm((currentForm) => ({ ...currentForm, groups: currentForm.groups.map((item) => (item.key === group.key ? { ...item, dates } : item)) })),
-          group.key,
-        )}
-      </div>
+    return renderScheduleEditor(
+      group.days,
+      group.dates,
+      (days) => setForm((currentForm) => ({ ...currentForm, groups: currentForm.groups.map((item) => (item.key === group.key ? { ...item, days } : item)) })),
+      (dates) => setForm((currentForm) => ({ ...currentForm, groups: currentForm.groups.map((item) => (item.key === group.key ? { ...item, dates } : item)) })),
+      group.key,
     );
   }
 
@@ -225,7 +216,7 @@ export function TemplateWizard({
         </ol>
       </nav>
 
-      <div className="-mx-1 min-h-0 flex-1 space-y-5 overflow-y-auto px-1 pb-1 [scrollbar-width:thin]">
+      <div className={`-mx-1 min-h-0 flex-1 px-1 pb-1 [scrollbar-width:thin] ${current.id === "groups" ? "flex flex-col gap-4 overflow-y-auto lg:overflow-hidden" : "space-y-5 overflow-y-auto"}`}>
         {current.id === "info" && (<>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="space-y-1.5 text-xs font-medium text-slate-600">Nama Template*
@@ -258,16 +249,16 @@ export function TemplateWizard({
         </>)}
 
         {current.id === "schedule" && (<>
-          <div className="max-w-md"><ValidityPicker form={form} onChange={patchForm} disabled={saving} /></div>
+          {(!inlineValidity || Boolean(rangeError)) && <div className="max-w-md">{validityPicker}</div>}
           {rangeAlert}
           <p className="text-xs text-slate-500">Atur shift untuk seluruh pegawai jabatan <b className="text-slate-700">{jabatanName}</b>.</p>
-          {renderScheduleEditor(form.days, form.dates, (days) => patchForm({ days }), (dates) => patchForm({ dates }), "regular")}
+          {renderScheduleEditor(form.days, form.dates, (days) => patchForm({ days }), (dates) => patchForm({ dates }), "regular", inlineValidity ? <div className="w-full sm:w-80">{validityPicker}</div> : undefined)}
         </>)}
 
         {current.id === "groups" && (<>
-          <div className="max-w-md"><ValidityPicker form={form} onChange={patchForm} disabled={saving} /></div>
+          <div className="max-w-md shrink-0">{validityPicker}</div>
           {rangeAlert}
-          <GroupStep groups={form.groups} employees={employees} loading={needEmployees && !employeesLoaded} error={employeesError} notice={notice} onChange={(groups) => patchForm({ groups })} disabled={saving} renderSchedule={groupSchedule} />
+          <GroupStep groups={form.groups} pattern={form.pattern} range={range ?? { start: "0000-01-01", end: "9999-12-31" }} employees={employees} loading={needEmployees && !employeesLoaded} error={employeesError} notice={notice} onChange={(groups) => patchForm({ groups })} disabled={saving} renderSchedule={groupSchedule} />
         </>)}
 
         {current.id === "review" && range && (

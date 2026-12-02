@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { apiFetch } from "@/lib/auth";
 import { readError } from "@/lib/api-error";
 import { formatDateID, todayISO } from "@/lib/dates";
@@ -50,33 +50,40 @@ export function AssignmentFormModal({
   const [drafts, setDrafts] = useState<ShiftDraft[]>([]);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [prevOpen, setPrevOpen] = useState(open);
+  const [prevEditing, setPrevEditing] = useState(editing);
+  const [prevPrefill, setPrevPrefill] = useState(prefill);
 
-  useEffect(() => {
-    if (!open) return;
-    if (prefill) {
-      setEmployee([prefill.user]);
-      setStartDate(prefill.date);
-      setEndDate(prefill.date);
-      setIsDayOff(prefill.isDayOff);
-      setDrafts(prefill.isDayOff || prefill.shifts.length === 0 ? [newShiftDraft()] : [shiftToDraft(prefill.shifts[0])]);
-      setNote(prefill.note ?? "");
-    } else if (editing) {
-      setEmployee([{ id: editing.user.id, employeeCode: editing.user.employeeCode, nama: editing.user.nama, jabatan: editing.user.jabatan }]);
-      setStartDate(editing.date);
-      setEndDate(editing.date);
-      setIsDayOff(editing.isDayOff);
-      setDrafts(editing.isDayOff || editing.shifts.length === 0 ? [newShiftDraft()] : [shiftToDraft(editing.shifts[0])]);
-      setNote(editing.note ?? "");
-    } else {
-      const today = todayISO();
-      setEmployee([]);
-      setStartDate(today);
-      setEndDate(today);
-      setIsDayOff(false);
-      setDrafts([newShiftDraft()]);
-      setNote("");
+  if (open !== prevOpen || editing !== prevEditing || prefill !== prevPrefill) {
+    setPrevOpen(open);
+    setPrevEditing(editing);
+    setPrevPrefill(prefill);
+    if (open) {
+      if (prefill) {
+        setEmployee([prefill.user]);
+        setStartDate(prefill.date);
+        setEndDate(prefill.date);
+        setIsDayOff(prefill.isDayOff);
+        setDrafts(prefill.isDayOff || prefill.shifts.length === 0 ? [newShiftDraft()] : [shiftToDraft(prefill.shifts[0])]);
+        setNote(prefill.note ?? "");
+      } else if (editing) {
+        setEmployee([{ id: editing.user.id, employeeCode: editing.user.employeeCode, nama: editing.user.nama, jabatan: editing.user.jabatan }]);
+        setStartDate(editing.date);
+        setEndDate(editing.date);
+        setIsDayOff(editing.isDayOff);
+        setDrafts(editing.isDayOff || editing.shifts.length === 0 ? [newShiftDraft()] : [shiftToDraft(editing.shifts[0])]);
+        setNote(editing.note ?? "");
+      } else {
+        const today = todayISO();
+        setEmployee([]);
+        setStartDate(today);
+        setEndDate(today);
+        setIsDayOff(false);
+        setDrafts([newShiftDraft()]);
+        setNote("");
+      }
     }
-  }, [open, editing, prefill]);
+  }
 
   const total = dayCount(startDate, endDate);
   const rangeInvalid = startDate !== "" && endDate !== "" && endDate < startDate;

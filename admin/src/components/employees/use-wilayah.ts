@@ -64,15 +64,19 @@ export function useWilayah(profile?: EmployeeProfile | null) {
     let active = true;
     for (const level of ["regency", "district", "village"] as const) {
       const { parent, path } = parents[level];
-      if (!parent) {
-        setOptions((current) => (current[level].length ? { ...current, [level]: [] } : current));
-        continue;
-      }
+      if (!parent) continue;
       loadOptions(path).then((items) => { if (active) setOptions((current) => ({ ...current, [level]: items })); }).catch(() => { if (active) setError(true); });
     }
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [codes.province, codes.regency, codes.district]);
+
+  const effectiveOptions: Options = {
+    province: options.province,
+    regency: codes.province ? options.regency : [],
+    district: codes.regency ? options.district : [],
+    village: codes.district ? options.village : [],
+  };
 
   function select(level: WilayahLevel, code: string) {
     const index = levels.indexOf(level);
@@ -87,7 +91,7 @@ export function useWilayah(profile?: EmployeeProfile | null) {
   function resolve() {
     const names = Object.fromEntries(levels.map((level) => {
       const code = codes[level];
-      const name = options[level].find((item) => item.id === code)?.name
+      const name = effectiveOptions[level].find((item) => item.id === code)?.name
         ?? (code && code === initial.codes[level] ? initial.profile?.[profileField[level]] : null)
         ?? null;
       return [profileField[level], name];
@@ -95,5 +99,5 @@ export function useWilayah(profile?: EmployeeProfile | null) {
     return { ...names, wilayahKode: codes.village || null };
   }
 
-  return { codes, options, error, select, resolve };
+  return { codes, options: effectiveOptions, error, select, resolve };
 }

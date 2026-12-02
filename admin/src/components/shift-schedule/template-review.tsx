@@ -5,18 +5,26 @@ import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Info, XCircle }
 import { addDays, endOfMonth, eachISODate, parseISODate, startOfMonth, startOfWeek } from "@/lib/dates";
 import { Button } from "@/components/ui/button";
 import { monthsBetween } from "./template-schedule-editor";
+import { scheduleSummary } from "./template-form";
 import { unitShifts } from "./template-validation";
 import type { Issue, ScheduleUnit } from "./template-validation";
 import type { FormValues } from "../shift-schedule/template-form";
-import { MODE_OPTIONS, PATTERN_OPTIONS, WEEKDAYS, contrastText, formatRange, monthLabel, rangeSpan } from "./types";
+import { MODE_OPTIONS, PATTERN_OPTIONS, WEEKDAYS, contrastText, draftMinutes, formatRange, formatWorkMinutes, monthLabel, rangeSpan } from "./types";
 import type { ShiftDraft } from "./types";
 
-function shiftSummary(form: FormValues, unit: ScheduleUnit, range: { start: string; end: string }) {
-  const drafts: ShiftDraft[] = form.pattern === "WEEKLY"
-    ? unit.days.filter((day) => day.work).flatMap((day) => day.shifts)
-    : Object.entries(unit.dates).filter(([date]) => date >= range.start && date <= range.end).flatMap(([, list]) => list);
+function isoWeekday(date: string) {
+  return ((parseISODate(date).getDay() + 6) % 7) + 1;
+}
+
+function weekdayShifts(form: FormValues, unit: ScheduleUnit, range: { start: string; end: string }, weekday: number): ShiftDraft[] {
+  if (form.pattern === "WEEKLY") {
+    const day = unit.days.find((item) => item.weekday === weekday);
+    return day?.work ? day.shifts : [];
+  }
   const unique = new Map<string, ShiftDraft>();
-  drafts.forEach((draft) => unique.set(`${draft.name.trim()}|${draft.startTime}|${draft.endTime}`, draft));
+  Object.entries(unit.dates)
+    .filter(([date]) => date >= range.start && date <= range.end && isoWeekday(date) === weekday)
+    .forEach(([, list]) => list.forEach((draft) => unique.set(`${draft.name.trim()}|${draft.startTime}|${draft.endTime}`, draft)));
   return [...unique.values()];
 }
 
@@ -46,8 +54,20 @@ function Preview({ form, units, range }: { form: FormValues; units: ScheduleUnit
   }, [month]);
 
   if (!month) return null;
-  const legend = new Map<string, ShiftDraft>();
-  units.forEach((unit) => shiftSummary(form, unit, range).forEach((draft) => legend.set(`${draft.name.trim()}|${draft.startTime}|${draft.endTime}`, draft)));
+  const monthStats = (() => {
+    if (!active) return null;
+    let work = 0;
+    let off = 0;
+    let minutes = 0;
+    cells.filter((date) => date.startsWith(month) && date >= range.start && date <= range.end).forEach((date) => {
+      const shifts = unitShifts(form.pattern, active, date);
+      if (shifts) {
+        work += 1;
+        minutes += shifts.reduce((total, shift) => total + draftMinutes(shift), 0);
+      } else off += 1;
+    });
+    return { work, off, minutes };
+  })();
 
   return (
     <div className="space-y-3">
@@ -66,28 +86,35 @@ function Preview({ form, units, range }: { form: FormValues; units: ScheduleUnit
         </div>
       </div>
 
+      {monthStats && (
+        <p className="text-xs text-slate-600"><b className="text-slate-800">{monthStats.work}</b> hari kerja · <b className="text-slate-800">{monthStats.off}</b> libur · total jam kerja bulan ini <b className="text-slate-800">{formatWorkMinutes(monthStats.minutes)}</b></p>
+      )}
+
       <div className="overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2 [scrollbar-width:thin]">
         <div className="grid min-w-[640px] grid-cols-7 gap-1.5">
           {WEEKDAYS.map((weekday) => <div key={weekday.value} className={`py-1 text-center text-[11px] font-semibold uppercase tracking-wide ${weekday.value >= 6 ? "text-red-500" : "text-slate-500"}`}>{weekday.short}</div>)}
           {cells.map((date) => {
             const dayNumber = parseISODate(date).getDate();
             if (!date.startsWith(month) || date < range.start || date > range.end) {
-              return <div key={date} className="min-h-[72px] rounded-lg border border-dashed border-slate-200 p-1.5 text-[11px] text-slate-300">{date.startsWith(month) ? dayNumber : ""}</div>;
+              return <div key={date} className="min-h-[84px] rounded-lg border border-dashed border-slate-200 p-1.5 text-[11px] text-slate-300">{date.startsWith(month) ? dayNumber : ""}</div>;
             }
             if (active) {
               const shifts = unitShifts(form.pattern, active, date);
+              const label = shifts ? shifts.map((shift) => shift.name.trim() || "Shift").join(" / ") : "Libur";
               return (
-                <div key={date} className={`relative flex min-h-[72px] flex-col overflow-hidden rounded-lg border ${shifts ? "border-transparent" : "border-slate-300 bg-slate-200"}`}>
+                <div key={date} className={`relative flex min-h-[84px] flex-col overflow-hidden rounded-lg border ${shifts ? "border-transparent" : "border-slate-300 bg-slate-200"}`}>
                   {shifts && <span className="absolute inset-0 flex flex-col" aria-hidden="true">{shifts.map((shift) => <span key={shift.key} className="flex-1" style={{ backgroundColor: shift.color }} />)}</span>}
-                  <span className="relative px-1.5 pt-1"><span className="inline-flex size-5 items-center justify-center rounded-full bg-white/85 text-[11px] font-bold text-slate-700">{dayNumber}</span></span>
-                  <span className="relative mt-auto flex flex-col gap-0.5 px-1.5 pb-1">
-                    {shifts ? shifts.map((shift) => <span key={shift.key} className="block truncate text-[10px] font-bold leading-tight" style={{ color: contrastText(shift.color) }}>{shift.name.trim() || "Shift"} <span className="font-normal tabular-nums opacity-90">{shift.startTime}–{shift.endTime}</span></span>) : <span className="text-[11px] font-bold text-slate-600">Libur</span>}
-                  </span>
+                  <span className="relative flex px-1.5 pt-1.5"><span className="block max-w-full truncate rounded-md bg-white/85 px-1.5 py-0.5 text-[11px] font-bold text-slate-700" title={`(${dayNumber}) ${label}`}>({dayNumber}) {label}</span></span>
+                  {shifts && (
+                    <span className="relative mt-auto flex flex-col gap-0.5 px-1.5 pb-1.5">
+                      {shifts.map((shift) => <span key={shift.key} className="block leading-tight" style={{ color: contrastText(shift.color) }}><span className="block truncate text-[10px] font-semibold tabular-nums">{shift.startTime}–{shift.endTime}</span><span className="block truncate text-[10px] opacity-90">Kerja {formatWorkMinutes(draftMinutes(shift))}</span></span>)}
+                    </span>
+                  )}
                 </div>
               );
             }
             return (
-              <div key={date} className="flex min-h-[72px] flex-col gap-0.5 rounded-lg border border-slate-200 bg-white p-1">
+              <div key={date} className="flex min-h-[84px] flex-col gap-0.5 rounded-lg border border-slate-200 bg-white p-1">
                 <span className="inline-flex size-5 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-700">{dayNumber}</span>
                 {units.map((unit) => {
                   const shifts = unitShifts(form.pattern, unit, date);
@@ -104,10 +131,6 @@ function Preview({ form, units, range }: { form: FormValues; units: ScheduleUnit
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-600">
-        {[...legend.values()].map((shift) => <span key={shift.key} className="inline-flex items-center gap-1.5"><span className="size-3 rounded" style={{ backgroundColor: shift.color }} />{shift.name.trim() || "Shift"} <span className="tabular-nums text-slate-400">{shift.startTime}–{shift.endTime}</span></span>)}
-        <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-slate-200 ring-1 ring-slate-300" />Libur</span>
-      </div>
     </div>
   );
 }
@@ -151,20 +174,37 @@ export function ReviewStep({
           {rows.map(([label, value]) => <div key={label} className="flex gap-2"><dt className="w-28 shrink-0 text-xs text-slate-500">{label}</dt><dd className="min-w-0 break-words font-medium text-slate-800">{value}</dd></div>)}
           {form.description.trim() && <div className="flex gap-2 sm:col-span-2"><dt className="w-28 shrink-0 text-xs text-slate-500">Deskripsi</dt><dd className="min-w-0 break-words text-slate-700">{form.description.trim()}</dd></div>}
         </dl>
-        <div className="overflow-x-auto rounded-xl border border-slate-200">
-          <table className="w-full min-w-[480px] text-left text-sm">
-            <thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="px-3 py-2 font-medium">{form.mode === "GROUP_ROTATION" ? "Grup" : "Jadwal"}</th>{form.mode === "GROUP_ROTATION" && <th className="px-3 py-2 font-medium">Anggota</th>}<th className="px-3 py-2 font-medium">Hari masuk</th><th className="px-3 py-2 font-medium">Shift</th></tr></thead>
-            <tbody className="divide-y divide-slate-100">
-              {units.map((unit, index) => (
-                <tr key={unit.key} className="align-top">
-                  <td className="px-3 py-2 font-medium text-slate-800">{form.mode === "GROUP_ROTATION" ? unit.label : "Seluruh pegawai jabatan"}</td>
-                  {form.mode === "GROUP_ROTATION" && <td className="px-3 py-2 text-slate-600">{form.groups[index]?.memberIds.length ?? 0} pegawai</td>}
-                  <td className="px-3 py-2 text-slate-600">{workDayLabel(form, unit, range)}</td>
-                  <td className="px-3 py-2"><div className="flex flex-wrap gap-1.5">{shiftSummary(form, unit, range).map((shift) => <span key={shift.key} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-700"><span className="size-2.5 rounded-full" style={{ backgroundColor: shift.color }} />{shift.name.trim() || "Shift"} <span className="tabular-nums text-slate-400">{shift.startTime}–{shift.endTime}</span></span>)}</div></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="space-y-3">
+          {units.map((unit, index) => {
+            const summary = scheduleSummary(form.pattern, unit.days, unit.dates, range);
+            const weekly = form.pattern === "WEEKLY";
+            return (
+              <div key={unit.key} className="space-y-2 rounded-xl border border-slate-200 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                  <p className="text-sm font-semibold text-slate-800">
+                    {form.mode === "GROUP_ROTATION" ? unit.label : "Seluruh pegawai jabatan"}
+                    {form.mode === "GROUP_ROTATION" && <span className="ml-2 text-xs font-normal text-slate-500">{form.groups[index]?.memberIds.length ?? 0} pegawai</span>}
+                  </p>
+                  <p className="text-xs text-slate-600">{workDayLabel(form, unit, range)} · total jam kerja <b className="text-slate-800">{formatWorkMinutes(summary.minutes)}{weekly ? " / minggu" : ""}</b></p>
+                </div>
+                <div className="overflow-x-auto [scrollbar-width:thin]">
+                  <div className="grid min-w-[560px] grid-cols-7 gap-1.5">
+                    {WEEKDAYS.map((weekday) => {
+                      const shifts = weekdayShifts(form, unit, range, weekday.value);
+                      return (
+                        <div key={weekday.value} className="flex flex-col gap-1">
+                          <span className={`text-center text-[11px] font-semibold uppercase tracking-wide ${weekday.value >= 6 ? "text-red-500" : "text-slate-500"}`}>{weekday.label}</span>
+                          {shifts.length > 0
+                            ? shifts.map((shift) => <span key={shift.key} title={`${shift.startTime}–${shift.endTime}`} className="flex min-h-10 items-center justify-center rounded-lg px-1.5 py-1 text-center text-[11px] font-bold leading-tight" style={{ backgroundColor: shift.color, color: contrastText(shift.color) }}>{shift.name.trim() || "Shift"}</span>)
+                            : <span className="flex min-h-10 items-center justify-center rounded-lg bg-slate-200 px-1.5 py-1 text-center text-[11px] font-bold text-slate-600 ring-1 ring-slate-300">Libur</span>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 

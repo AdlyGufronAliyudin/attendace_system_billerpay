@@ -63,7 +63,10 @@ export default function OvertimePage() {
   }, [page, limit, debouncedSearch, status, startDate, endDate, toast]);
 
   useEffect(() => {
-    void load();
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [load, refreshKey]);
 
   async function handleCancel() {

@@ -144,11 +144,8 @@ redis.call('PUBLISH', ARGV[2], cjson.encode({
 return 1
 `;
 
-interface AccessPayload {
-  sub: number;
-  sid: string;
-  role: string;
-}
+const DUMMY_ARGON2_HASH =
+  '$argon2id$v=19$m=65536,t=3,p=4$dGhpc2lzYWR1bW15c2FsdA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 
 @Injectable()
 export class AuthService {
@@ -303,6 +300,12 @@ export class AuthService {
         );
       } catch {
         validPassword = false;
+      }
+    } else {
+      try {
+        await argon2.verify(DUMMY_ARGON2_HASH, dto.password);
+      } catch {
+        // Equalize timing when user does not exist or is inactive
       }
     }
 

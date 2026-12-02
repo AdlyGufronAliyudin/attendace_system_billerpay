@@ -256,6 +256,7 @@ export class UsersService {
     }
 
     const changesPassword = dto.password !== undefined;
+    const roleChanged = dto.role !== undefined && dto.role !== existing.role;
     if (changesPassword) {
       data.passwordHash = await argon2.hash(dto.password!, {
         type: argon2.argon2id,
@@ -276,9 +277,9 @@ export class UsersService {
       throw error;
     }
 
-    // Password baru membuat sesi lama tidak valid. Sesi aktor sendiri
+    // Password atau role baru membuat sesi lama tidak valid. Sesi aktor sendiri
     // dipertahankan agar admin yang mengganti passwordnya tidak langsung keluar.
-    if (changesPassword && actor.id !== id) {
+    if ((changesPassword || roleChanged) && actor.id !== id) {
       await this.auth.revokeUserSessions(id);
     }
 
@@ -298,6 +299,10 @@ export class UsersService {
       data: { isActive },
       select: userSelect,
     });
+
+    if (!isActive) {
+      await this.auth.revokeUserSessions(id);
+    }
 
     return { data: present(user) };
   }
@@ -327,9 +332,16 @@ export class UsersService {
       .slice(0, 200);
 
     try {
-      const document = await this.prisma.userDocument.create({
-        data: { userId: id, type: dto.type, originalName, path, mime: detected.mime, size: file.size },
-        select: documentSelect,
+      const document = await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${id} FOR UPDATE`;
+        const count = await tx.userDocument.count({ where: { userId: id } });
+        if (count >= MAX_DOCUMENTS_PER_USER) {
+          throw new BadRequestException(`Dokumen maksimal ${MAX_DOCUMENTS_PER_USER} file per pegawai`);
+        }
+        return tx.userDocument.create({
+          data: { userId: id, type: dto.type, originalName, path, mime: detected.mime, size: file.size },
+          select: documentSelect,
+        });
       });
       return { message: 'Dokumen berhasil diunggah', data: document };
     } catch (error) {

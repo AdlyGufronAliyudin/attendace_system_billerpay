@@ -25,6 +25,14 @@ export function JabatanField({
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [prevDisabled, setPrevDisabled] = useState(disabled);
+  if (disabled !== prevDisabled) {
+    setPrevDisabled(disabled);
+    if (disabled) {
+      setOpen(false);
+      setQuery("");
+    }
+  }
   const containerRef = useRef<HTMLDivElement>(null);
 
   const filteredOptions = useMemo(() => {
@@ -45,16 +53,9 @@ export function JabatanField({
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, [open]);
 
-  useEffect(() => {
-    if (disabled) {
-      setOpen(false);
-      setQuery("");
-    }
-  }, [disabled]);
-
   return (
     <div className={`space-y-1.5 text-xs font-medium text-slate-600 ${className}`}>
-      <span>Jabatan{required ? "*" : ""}</span>
+      <span>Jabatan <span className="text-red-500">{required ? "*" : ""}</span></span>
       <div className="flex items-center gap-2">
         <div
           ref={containerRef}

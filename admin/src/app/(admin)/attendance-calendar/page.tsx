@@ -67,7 +67,10 @@ export default function AttendanceCalendarPage() {
   }, [month, jabatanId, employeeId, toast]);
 
   useEffect(() => {
-    void load();
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [load, refreshKey]);
 
   const grid = useMemo(() => monthGrid(month), [month]);

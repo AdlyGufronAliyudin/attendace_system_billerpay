@@ -52,3 +52,10 @@ export type SwapListResponse = {
   data: SwapLog[];
   meta: { page: number; limit: number; total: number; totalPages: number };
 };
+
+
+export type EmployeeAttendance = {
+  id: number; date: string; checkInAt: string; checkOutAt: string | null;
+  status: "ON_TIME" | "LATE"; lateMinutes: number; score: number;
+  shift: Pick<ShiftBrief, "id" | "name" | "code" | "startTime" | "endTime">;
+};

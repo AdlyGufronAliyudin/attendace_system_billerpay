@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, CalendarDays, CalendarPlus, CalendarRange, RefreshCw } from "lucide-react";
+import { ArrowLeft, CalendarPlus, CalendarRange, Clock, RefreshCw } from "lucide-react";
 
 import { apiFetch } from "@/lib/auth";
 import { readError } from "@/lib/api-error";
@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Toolbar } from "@/components/ui/toolbar";
 import { useToast } from "@/providers/toast-provider";
 
-import type { DayEntry, EmployeeLite, ScheduleResponse, ShiftBrief } from "@/components/schedules/types";
+import type { DayEntry, EmployeeLite, ScheduleResponse } from "@/components/schedules/types";
+import type { AttendanceReportItem, AttendanceReportResponse, LeaderboardResponse } from "@/components/reports/types";
 
 import { AssignmentFormModal } from "@/components/shift-schedule/assignment-form-modal";
 import type { AssignmentPrefill } from "@/components/shift-schedule/assignment-form-modal";
@@ -19,21 +20,44 @@ import { OvertimeFormModal } from "@/components/overtime/overtime-form-modal";
 import type { OvertimePrefill } from "@/components/overtime/overtime-form-modal";
 import { DayActionModal } from "@/components/schedules/day-action-modal";
 import type { DayTarget } from "@/components/schedules/day-action-modal";
-import { describeEntry } from "@/components/schedules/slot-preview";
 import { UserMonthCalendar } from "@/components/schedules/user-month-calendar";
 import { UserManualTemplateModal } from "@/components/schedules/user-manual-template-modal";
-import type { ManualPattern } from "@/components/schedules/user-manual-template-modal";
-import { formatHours, monthGrid, monthLabel, shiftMinutes } from "@/components/schedules/month-grid";
+import { computeMonthStats } from "@/components/schedules/user-month-stats";
+import { datesOfMonth, formatHours, monthGrid, monthLabel } from "@/components/schedules/month-grid";
 
 const BACK_HREF = "/schedule_overview";
 
-function StatTile({ label, value, tone }: { label: string; value: string | number; tone: string }) {
+type Score = { rank: number; totalScore: number } | null;
+
+function SummaryRow({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className={`rounded-xl px-3 py-2.5 ${tone}`}>
-      <p className="text-xl font-bold tabular-nums">{value}</p>
-      <p className="text-[11px] font-medium opacity-80">{label}</p>
+    <div className="flex items-baseline justify-between gap-3 px-3 py-1.5">
+      <dt className="text-xs text-slate-500">{label}</dt>
+      <dd className={`text-right text-sm tabular-nums ${strong ? "font-bold text-slate-900" : "font-semibold text-slate-800"}`}>{value}</dd>
     </div>
   );
+}
+
+async function fetchAttendances(userId: number, startDate: string, endDate: string) {
+  const rows: AttendanceReportItem[] = [];
+  for (let page = 1; page <= 10; page += 1) {
+    const query = new URLSearchParams({ startDate, endDate, userId: String(userId), page: String(page), limit: "100" });
+    const response = await apiFetch(`/reports/attendance?${query.toString()}`);
+    if (!response.ok) throw new Error(await readError(response));
+    const body = (await response.json()) as AttendanceReportResponse;
+    rows.push(...body.data);
+    if (page >= body.meta.totalPages) break;
+  }
+  return rows;
+}
+
+async function fetchScore(userId: number, startDate: string, endDate: string): Promise<Score> {
+  const query = new URLSearchParams({ startDate, endDate, userId: String(userId), page: "1", limit: "1" });
+  const response = await apiFetch(`/reports/leaderboard?${query.toString()}`);
+  if (!response.ok) throw new Error(await readError(response));
+  const body = (await response.json()) as LeaderboardResponse;
+  const row = body.data[0];
+  return row ? { rank: row.rank, totalScore: row.totalScore } : null;
 }
 
 export default function UserScheduleDetailPage() {
@@ -46,6 +70,8 @@ export default function UserScheduleDetailPage() {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [user, setUser] = useState<(EmployeeLite & { role: string }) | null>(null);
   const [entries, setEntries] = useState<DayEntry[]>([]);
+  const [attendances, setAttendances] = useState<AttendanceReportItem[]>([]);
+  const [score, setScore] = useState<Score>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -58,7 +84,6 @@ export default function UserScheduleDetailPage() {
   const [overtimePrefill, setOvertimePrefill] = useState<OvertimePrefill | null>(null);
   const [overtimeFormOpen, setOvertimeFormOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
-  const [manualPattern, setManualPattern] = useState<ManualPattern>("WEEKLY");
 
   const refresh = () => setRefreshKey((value) => value + 1);
 
@@ -72,11 +97,22 @@ export default function UserScheduleDetailPage() {
     setLoading(true);
     const grid = monthGrid(month);
     const query = new URLSearchParams({ startDate: grid[0], endDate: grid[grid.length - 1], userId: String(userId), page: "1", limit: "1" });
+    const days = datesOfMonth(month);
+    const [from, to] = [days[0], days[days.length - 1]];
+    // Absensi & skor bersifat pelengkap: kegagalannya tidak boleh menggagalkan kalender.
+    const extras = Promise.all([
+      fetchAttendances(userId, from, to).catch(() => null),
+      fetchScore(userId, from, to).catch(() => null),
+    ]);
     try {
       const response = await apiFetch(`/schedules?${query.toString()}`);
       if (!response.ok) throw new Error(await readError(response));
       const body = (await response.json()) as ScheduleResponse;
+      const [attendanceRows, scoreRow] = await extras;
       if (current !== requestId.current) return;
+      setAttendances(attendanceRows ?? []);
+      setScore(scoreRow);
+      if (!attendanceRows) toast({ type: "error", title: "Absensi tidak dapat dimuat", description: "Tag kehadiran dan ringkasan mungkin belum lengkap." });
       const row = body.data[0];
       if (!row) {
         setNotFound(true);
@@ -116,34 +152,19 @@ export default function UserScheduleDetailPage() {
     setOvertimeFormOpen(true);
   }
 
-  function openManual(pattern: ManualPattern) {
-    setManualPattern(pattern);
-    setManualOpen(true);
+  // Tombol toolbar: pegawai terkunci (fixedUser), tanggal bebas dipilih di modal.
+  function openOvertimeForUser() {
+    setOvertimePrefill(null);
+    setOvertimeFormOpen(true);
   }
 
-  const summary = useMemo(() => {
-    let work = 0, off = 0, leave = 0, unscheduled = 0, overtime = 0, workMinutes = 0;
-    const used = new Map<number, ShiftBrief>();
+  function openShiftForUser() {
+    setShiftPrefill(null);
+    setShiftFormOpen(true);
+  }
 
-    for (const entry of entries) {
-      if (!entry.date.startsWith(month)) continue;
-      overtime += entry.overtimes.length;
-      if (entry.leave) leave += 1;
-      else if (entry.isDayOff) off += 1;
-      else if (entry.shifts.length > 0) {
-        work += 1;
-        for (const shift of entry.shifts) {
-          workMinutes += shiftMinutes(shift.startTime, shift.endTime);
-          used.set(shift.id, shift);
-        }
-      } else unscheduled += 1;
-    }
+  const stats = useMemo(() => computeMonthStats(entries, attendances, month), [entries, attendances, month]);
 
-    return { work, off, leave, unscheduled, overtime, workMinutes, used: [...used.values()] };
-  }, [entries, month]);
-
-  const todayEntry = entries.find((entry) => entry.date === today);
-  const title = monthLabel(month);
 
   if (notFound && !loading) {
     return (
@@ -167,62 +188,52 @@ export default function UserScheduleDetailPage() {
               <p className="truncate text-xs text-slate-500">{user ? `${user.employeeCode}${user.jabatan ? ` · ${user.jabatan.name}` : ""}` : "\u00A0"}</p>
             </div>
           }
-          right={<Button variant="secondary" onClick={refresh} aria-label="Muat ulang"><RefreshCw size={15} className={loading ? "animate-spin" : ""} /></Button>}
+          right={
+            <>
+              <Button variant="secondary" onClick={openOvertimeForUser} disabled={!user}><Clock size={15} />Tugaskan Lembur</Button>
+              <Button onClick={() => setManualOpen(true)} disabled={!user}><CalendarRange size={15} />Penugasan Manual</Button>
+              <Button variant="secondary" onClick={refresh} aria-label="Muat ulang"><RefreshCw size={15} className={loading ? "animate-spin" : ""} /></Button>
+            </>
+          }
         />
       </div>
 
       <div className={`min-h-0 flex-1 overflow-auto rounded-lg border border-slate-200 bg-white p-4 ${scroll}`}>
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_230px]">
           <div className="space-y-2">
-            <UserMonthCalendar month={month} entries={entries} today={today} loading={loading} onMonthChange={setMonth} onPickDay={openDay} />
+            <UserMonthCalendar month={month} entries={entries} attendances={attendances} today={today} loading={loading} onMonthChange={setMonth} onPickDay={openDay} />
             <p className="text-[11px] text-slate-400">Klik tanggal untuk menugaskan shift atau lembur.</p>
           </div>
 
-          <div className="space-y-4">
+          <aside className="space-y-2">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Ringkasan</p>
-              <h3 className="text-base font-semibold capitalize text-slate-800">{monthLabel(month)}</h3>
+              <p className="text-xs font-semibold text-slate-400">Ringkasan</p>
+              <h3 className="text-sm font-semibold capitalize text-slate-800">{monthLabel(month)}</h3>
             </div>
-
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <StatTile label="Hari kerja" value={summary.work} tone="bg-blue-50 text-blue-700" />
-              <StatTile label="Libur" value={summary.off} tone="bg-slate-100 text-slate-700" />
-              <StatTile label="Izin / sakit" value={summary.leave} tone="bg-amber-50 text-amber-800" />
-              <StatTile label="Lembur" value={summary.overtime} tone="bg-violet-50 text-violet-700" />
-            </div>
-
-            <dl className="divide-y divide-slate-100 rounded-lg border border-slate-200 text-sm">
-              <div className="flex items-center justify-between gap-3 px-3 py-2"><dt className="text-slate-500">Total jam kerja</dt><dd className="font-semibold text-slate-800">{summary.workMinutes > 0 ? formatHours(summary.workMinutes) : "–"}</dd></div>
-              {summary.unscheduled > 0 && <div className="flex items-center justify-between gap-3 px-3 py-2"><dt className="text-amber-700">Belum diatur</dt><dd className="font-semibold text-amber-700">{summary.unscheduled} hari</dd></div>}
-              <div className="flex items-center justify-between gap-3 px-3 py-2"><dt className="text-slate-500">Hari ini</dt><dd className="truncate text-right font-semibold text-slate-800">{todayEntry ? describeEntry(todayEntry) : "–"}</dd></div>
+            <dl className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+              <SummaryRow label="Hari kerja" value={`${stats.workDays} hari`} />
+              <SummaryRow label="Jam kerja" value={formatHours(stats.workMinutes)} />
+              <SummaryRow label="Jam lembur" value={formatHours(stats.overtime)} />
+              <SummaryRow label="Jam telat" value={formatHours(stats.lateMinutes)} />
+              <SummaryRow label="Izin" value={`${stats.izin} hari`} />
+              <SummaryRow label="Sakit" value={`${stats.sakit} hari`} />
+              <SummaryRow label="Cuti" value={`${stats.cuti} hari`} />
+              <SummaryRow label="Total masuk" value={`${stats.present} hari`} />
+              <SummaryRow strong label="Score" value={score ? `${score.totalScore} · #${score.rank}` : `${attendances.filter((item) => item.date.startsWith(month)).reduce((sum, item) => sum + item.score, 0)}`} />
             </dl>
-
-            {summary.used.length > 0 && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-600">
-                {summary.used.map((shift) => <span key={shift.id} className="inline-flex items-center gap-1.5"><span className="size-3 rounded" style={{ backgroundColor: shift.color }} />{shift.name} <span className="tabular-nums text-slate-400">{shift.startTime}–{shift.endTime}</span></span>)}
-              </div>
-            )}
-          </div>
+          </aside>
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex shrink-0 border-t border-slate-100 pt-3">
         <Button variant="secondary" onClick={() => router.push(BACK_HREF)}><ArrowLeft size={15} />Kembali ke Kalender Jadwal</Button>
-        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-          <span className="hidden text-xs font-medium text-slate-500 sm:inline">Penugasan manual:</span>
-          <Button onClick={() => openManual("WEEKLY")} disabled={!user}><CalendarPlus size={15} />Mingguan</Button>
-          <Button onClick={() => openManual("MONTHLY")} disabled={!user}><CalendarDays size={15} />Bulanan</Button>
-          <Button onClick={() => openManual("YEARLY")} disabled={!user}><CalendarRange size={15} />Tahunan</Button>
-        </div>
       </div>
 
       <DayActionModal open={dayMenuOpen} target={dayTarget} onClose={() => setDayMenuOpen(false)} onEditShift={openEditShift} onAssignOvertime={openOvertimeForDay} onChanged={refresh} />
 
-      <AssignmentFormModal open={shiftFormOpen} editing={null} prefill={shiftPrefill} onClose={() => setShiftFormOpen(false)} onSaved={() => { setShiftFormOpen(false); refresh(); }} />
+      <OvertimeFormModal open={overtimeFormOpen} prefill={overtimePrefill} fixedUser={user} onClose={() => setOvertimeFormOpen(false)} onSaved={() => { setOvertimeFormOpen(false); refresh(); }} />
 
-      <OvertimeFormModal open={overtimeFormOpen} prefill={overtimePrefill} onClose={() => setOvertimeFormOpen(false)} onSaved={() => { setOvertimeFormOpen(false); refresh(); }} />
-
-      <UserManualTemplateModal open={manualOpen} user={user} initialPattern={manualPattern} anchorMonth={month} onClose={() => setManualOpen(false)} onSaved={() => { setManualOpen(false); refresh(); }} />
+      <UserManualTemplateModal open={manualOpen} user={user} initialPattern="WEEKLY" anchorMonth={month} onClose={() => setManualOpen(false)} onSaved={() => { setManualOpen(false); refresh(); }} />
     </section>
   );
 }

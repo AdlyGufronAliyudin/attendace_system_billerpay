@@ -79,11 +79,14 @@ export default function EmployeesPage() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [page, limit, debouncedSearch, filters, refreshKey, toast]);
+  }, [page, limit, debouncedSearch, filters, toast]);
 
   useEffect(() => {
-    void loadEmployees();
-  }, [loadEmployees]);
+    const timer = window.setTimeout(() => {
+      void loadEmployees();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadEmployees, refreshKey]);
 
   const currentPage = Math.max(1, Math.min(page, totalPages || 1));
 

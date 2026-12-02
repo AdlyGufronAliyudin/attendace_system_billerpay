@@ -20,4 +20,11 @@ export class QueryLeaderboardDto extends ReportRangeDto {
   @IsString()
   @MaxLength(100)
   search?: string;
+
+  /** Hanya kembalikan baris milik satu pegawai; rank tetap dihitung dari seluruh pegawai. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  userId?: number;
 }

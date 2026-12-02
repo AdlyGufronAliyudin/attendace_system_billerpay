@@ -1,5 +1,5 @@
 import type { DateMap, DayDraft } from "./template-schedule-editor";
-import { MAX_GROUPS, WEEKDAYS, cloneDrafts, draftError, draftToInput, lastDayOfMonth, rangeSpan } from "./types";
+import { MAX_GROUPS, WEEKDAYS, draftError, draftMinutes, draftToInput, lastDayOfMonth, rangeSpan } from "./types";
 import type { ShiftDraft, TemplateMode, TemplatePattern } from "./types";
 
 export type GroupDraft = {
@@ -70,12 +70,16 @@ export function seedGroups(): GroupDraft[] {
   return [newGroupDraft(0), newGroupDraft(1)];
 }
 
-export function cloneGroupSchedule(target: GroupDraft, source: GroupDraft): GroupDraft {
-  return {
-    ...target,
-    days: source.days.map((day) => ({ ...day, shifts: cloneDrafts(day.shifts) })),
-    dates: Object.fromEntries(Object.entries(source.dates).map(([date, drafts]) => [date, cloneDrafts(drafts)])),
-  };
+export type ScheduleSummary = { workDays: number; minutes: number; shifts: ShiftDraft[] };
+
+export function scheduleSummary(pattern: TemplatePattern, days: DayDraft[], dates: DateMap, range: { start: string; end: string }): ScheduleSummary {
+  const lists: ShiftDraft[][] = pattern === "WEEKLY"
+    ? days.filter((day) => day.work).map((day) => day.shifts)
+    : Object.entries(dates).filter(([date, list]) => date >= range.start && date <= range.end && list.length > 0).map(([, list]) => list);
+  const drafts = lists.flat();
+  const unique = new Map<string, ShiftDraft>();
+  drafts.forEach((draft) => unique.set(`${draft.name.trim()}|${draft.startTime}|${draft.endTime}`, draft));
+  return { workDays: lists.length, minutes: drafts.reduce((total, draft) => total + draftMinutes(draft), 0), shifts: [...unique.values()] };
 }
 
 export function emptyForm(): FormValues {

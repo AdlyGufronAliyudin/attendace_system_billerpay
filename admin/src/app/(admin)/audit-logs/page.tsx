@@ -65,7 +65,10 @@ export default function AuditLogsPage() {
   }, [page, limit, range, debouncedSearch, role, action, toast]);
 
   useEffect(() => {
-    void load();
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [load, refreshKey]);
 
   const columns: DataTableColumn<AuditLogItem>[] = [

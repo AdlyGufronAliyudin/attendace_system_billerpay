@@ -69,10 +69,11 @@ export function LeaveDetailModal({ leave, onClose, onReviewed }: { leave: LeaveI
   const { toast } = useToast();
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState<"APPROVED" | "REJECTED" | null>(null);
-
-  useEffect(() => {
+  const [prevLeaveId, setPrevLeaveId] = useState(leave?.id);
+  if (leave?.id !== prevLeaveId) {
+    setPrevLeaveId(leave?.id);
     setNote("");
-  }, [leave?.id]);
+  }
 
   async function review(decision: "APPROVED" | "REJECTED") {
     if (!leave) return;

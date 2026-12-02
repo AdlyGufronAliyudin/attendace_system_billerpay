@@ -84,7 +84,7 @@ export class AuthGateway
         false,
       );
 
-      client.join(`session:${payload.sid}`);
+      await client.join(`session:${payload.sid}`);
     } catch {
       client.disconnect(true);
     }

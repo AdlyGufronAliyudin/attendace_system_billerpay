@@ -55,7 +55,10 @@ export default function AttendanceReportPage() {
   }, [page, limit, range, debouncedSearch, status, jabatanId, toast]);
 
   useEffect(() => {
-    void load();
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [load, refreshKey]);
 
   const columns: DataTableColumn<AttendanceReportItem>[] = [

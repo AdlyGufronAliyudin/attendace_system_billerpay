@@ -8,8 +8,27 @@ import { AppModule } from './app.module.js';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  const trustProxy = process.env.TRUST_PROXY?.trim();
+  if (trustProxy) {
+    const adapter = app.getHttpAdapter().getInstance() as {
+      set?: (setting: string, val: unknown) => void;
+    };
+    const parsedProxy =
+      trustProxy === 'true'
+        ? true
+        : /^\d+$/.test(trustProxy)
+          ? Number(trustProxy)
+          : trustProxy;
+    adapter.set?.('trust proxy', parsedProxy);
+  }
+
+  const allowedOrigins = (process.env.ADMIN_ORIGIN ?? 'http://localhost:3000')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: process.env.ADMIN_ORIGIN ?? 'http://localhost:3000',
+    origin: allowedOrigins.length <= 1 ? (allowedOrigins[0] ?? 'http://localhost:3000') : allowedOrigins,
     credentials: false,
   });
 

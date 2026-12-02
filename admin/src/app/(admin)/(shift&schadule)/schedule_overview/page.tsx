@@ -369,61 +369,66 @@ export default function ScheduleOverviewPage() {
     };
   }, []);
 
-  const load = useCallback(async () => {
-    const current = ++requestId.current;
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const current = ++requestId.current;
+      setLoading(true);
 
-    setLoading(true);
-
-    const params = new URLSearchParams({
-      startDate: dates[0],
-      endDate: dates[dates.length - 1],
-      page: String(page),
-      limit: String(limit),
-    });
-
-    if (debouncedSearch) {
-      params.set("search", debouncedSearch);
-    }
-
-    if (jabatanId) {
-      params.set("jabatanId", jabatanId);
-    }
-
-    try {
-      const response = await apiFetch(
-        `/schedules?${params.toString()}`
-      );
-
-      if (!response.ok) {
-        throw new Error(await readError(response));
-      }
-
-      const body = (await response.json()) as ScheduleResponse;
-
-      if (current !== requestId.current) return;
-
-      setRows(body.data);
-
-      setMeta({
-        total: body.meta.total,
-        totalPages: body.meta.totalPages,
+      const params = new URLSearchParams({
+        startDate: dates[0],
+        endDate: dates[dates.length - 1],
+        page: String(page),
+        limit: String(limit),
       });
-    } catch (error) {
-      if (current === requestId.current) {
-        toast({
-          type: "error",
-          title: "Gagal memuat jadwal",
-          description:
-            error instanceof Error
-              ? error.message
-              : "Periksa koneksi API.",
-        });
+
+      if (debouncedSearch) {
+        params.set("search", debouncedSearch);
       }
-    } finally {
-      if (current === requestId.current) {
-        setLoading(false);
+
+      if (jabatanId) {
+        params.set("jabatanId", jabatanId);
       }
-    }
+
+      void (async () => {
+        try {
+          const response = await apiFetch(
+            `/schedules?${params.toString()}`
+          );
+
+          if (!response.ok) {
+            throw new Error(await readError(response));
+          }
+
+          const body = (await response.json()) as ScheduleResponse;
+
+          if (current !== requestId.current) return;
+
+          setRows(body.data);
+
+          setMeta({
+            total: body.meta.total,
+            totalPages: body.meta.totalPages,
+          });
+        } catch (error) {
+          if (current === requestId.current) {
+            toast({
+              type: "error",
+              title: "Gagal memuat jadwal",
+              description:
+                error instanceof Error
+                  ? error.message
+                  : "Periksa koneksi API.",
+            });
+          }
+        } finally {
+          if (current === requestId.current) {
+            setLoading(false);
+          }
+        }
+      })();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [
     dates,
     page,
@@ -431,11 +436,8 @@ export default function ScheduleOverviewPage() {
     debouncedSearch,
     jabatanId,
     toast,
+    refreshKey,
   ]);
-
-  useEffect(() => {
-    void load();
-  }, [load, refreshKey]);
 
   return (
     <section className="flex h-[calc(100dvh-152px)] min-h-[360px] flex-col gap-4">

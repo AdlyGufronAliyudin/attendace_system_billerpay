@@ -13,7 +13,7 @@ import { useToast } from "@/providers/toast-provider";
 
 export type OvertimePrefill = { user: EmployeeLite; date: string };
 
-export function OvertimeFormModal({ open, prefill = null, onClose, onSaved }: { open: boolean; prefill?: OvertimePrefill | null; onClose: () => void; onSaved: () => void }) {
+export function OvertimeFormModal({ open, prefill = null, fixedUser = null, onClose, onSaved }: { open: boolean; prefill?: OvertimePrefill | null; /** Mengunci pegawai, tanggal tetap bebas dipilih. */ fixedUser?: EmployeeLite | null; onClose: () => void; onSaved: () => void }) {
   const { toast } = useToast();
   const [users, setUsers] = useState<EmployeeLite[]>([]);
   const [date, setDate] = useState(todayISO);
@@ -23,10 +23,16 @@ export function OvertimeFormModal({ open, prefill = null, onClose, onSaved }: { 
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!open || !prefill) return;
-    setUsers([prefill.user]);
-    setDate(prefill.date);
-  }, [open, prefill]);
+    if (!open) return;
+    if (prefill) {
+      setUsers([prefill.user]);
+      setDate(prefill.date);
+    } else if (fixedUser) {
+      setUsers([fixedUser]);
+    }
+  }, [open, prefill, fixedUser]);
+
+  const shownUser = prefill?.user ?? fixedUser;
 
   function reset() {
     setUsers([]);
@@ -69,8 +75,8 @@ export function OvertimeFormModal({ open, prefill = null, onClose, onSaved }: { 
   return (
     <Modal open={open} onClose={close} title="Tugaskan Lembur" description="Lembur hanya dapat ditugaskan oleh admin atau supervisor." width="max-w-lg" closeDisabled={saving}>
       <form onSubmit={handleSubmit} className="space-y-4">
-        {prefill ? (
-          <div className="rounded-lg bg-slate-50 px-3 py-2.5 text-sm"><p className="font-medium text-slate-800">{prefill.user.nama}</p><p className="text-xs text-slate-500">{prefill.user.employeeCode}{prefill.user.jabatan ? ` · ${prefill.user.jabatan.name}` : ""}</p></div>
+        {shownUser ? (
+          <div className="rounded-lg bg-slate-50 px-3 py-2.5 text-sm"><p className="font-medium text-slate-800">{shownUser.nama}</p><p className="text-xs text-slate-500">{shownUser.employeeCode}{shownUser.jabatan ? ` · ${shownUser.jabatan.name}` : ""}</p></div>
         ) : (
           <EmployeeSelect label="Pegawai*" selected={users} onChange={setUsers} disabled={saving} />
         )}

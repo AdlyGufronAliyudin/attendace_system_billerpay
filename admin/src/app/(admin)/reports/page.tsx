@@ -94,7 +94,10 @@ export default function ReportsSummaryPage() {
   }, [range, jabatanId, toast]);
 
   useEffect(() => {
-    void load();
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [load, refreshKey]);
 
   const attendance = data?.attendance;

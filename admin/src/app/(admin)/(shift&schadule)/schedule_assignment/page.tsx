@@ -24,7 +24,12 @@ export default function ScheduleAssignmentPage() {
     }
   }, []);
 
-  useEffect(() => { void loadReferences(); }, [loadReferences]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadReferences();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadReferences]);
 
   return (
     <section className="flex h-[calc(100dvh-152px)] min-h-[360px] flex-col gap-4">

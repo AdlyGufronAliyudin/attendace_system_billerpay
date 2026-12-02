@@ -3,8 +3,10 @@
 import { useMemo } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { AttendanceReportItem } from "@/components/reports/types";
 import { contrastText } from "@/components/shift-schedule/types";
 import { monthGrid, monthLabel, shiftMonth } from "./month-grid";
+import { dayTags } from "./user-month-stats";
 import type { DayEntry } from "./types";
 
 const WEEKDAY_HEAD = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
@@ -12,6 +14,7 @@ const WEEKDAY_HEAD = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 export function UserMonthCalendar({
   month,
   entries,
+  attendances,
   today,
   loading,
   onMonthChange,
@@ -19,6 +22,7 @@ export function UserMonthCalendar({
 }: {
   month: string;
   entries: DayEntry[];
+  attendances: AttendanceReportItem[];
   today: string;
   loading: boolean;
   onMonthChange: (month: string) => void;
@@ -26,6 +30,11 @@ export function UserMonthCalendar({
 }) {
   const grid = useMemo(() => monthGrid(month), [month]);
   const byDate = useMemo(() => new Map(entries.map((entry) => [entry.date, entry])), [entries]);
+  const attendanceByDate = useMemo(() => {
+    const map = new Map<string, AttendanceReportItem[]>();
+    for (const item of attendances) map.set(item.date, [...(map.get(item.date) ?? []), item]);
+    return map;
+  }, [attendances]);
   const thisMonth = today.slice(0, 7);
 
   return (
@@ -39,39 +48,51 @@ export function UserMonthCalendar({
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-slate-50 p-1.5" aria-busy={loading}>
-        <div className="grid grid-cols-7 gap-1">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-1.5" aria-busy={loading}>
+        <div className="grid min-w-[720px] grid-cols-7 gap-1">
           {WEEKDAY_HEAD.map((label, index) => <div key={label} className={`py-0.5 text-center text-[10px] font-semibold uppercase tracking-wide ${index >= 5 ? "text-red-500" : "text-slate-500"}`}>{label}</div>)}
           {grid.map((date) => {
             const dayNumber = Number(date.slice(8));
             if (!date.startsWith(month)) {
-              return <div key={date} className="min-h-[64px] rounded-md border border-dashed border-slate-200 p-1 text-[10px] text-slate-300">{dayNumber}</div>;
+              return <div key={date} className="min-h-[92px] rounded-md border border-dashed border-slate-200 p-1 text-[10px] text-slate-300">{dayNumber}</div>;
             }
             const entry = byDate.get(date);
             const isToday = date === today;
             if (!entry) {
-              return <div key={date} className={`min-h-[64px] rounded-md border border-dashed border-slate-200 bg-white p-1 text-[10px] text-slate-300 ${loading ? "animate-pulse" : ""}`}>{dayNumber}</div>;
+              return <div key={date} className={`min-h-[92px] rounded-md border border-dashed border-slate-200 bg-white p-1 text-[10px] text-slate-300 ${loading ? "animate-pulse" : ""}`}>{dayNumber}</div>;
             }
-            const hasShifts = !entry.leave && !entry.isDayOff && entry.shifts.length > 0;
-            const tone = entry.leave ? "border-amber-300 bg-amber-100" : entry.isDayOff ? "border-slate-300 bg-slate-200" : hasShifts ? "border-transparent" : "border-dashed border-slate-300 bg-white";
+
+            const hasShifts = !entry.isDayOff && entry.shifts.length > 0;
+            const tags = dayTags(entry, attendanceByDate.get(date) ?? [], today);
+            const border = entry.leave ? "border-amber-300" : hasShifts || entry.isDayOff ? "border-slate-200" : "border-dashed border-slate-300";
+            const badge = (
+              <span className={`inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${isToday ? "bg-blue-600 text-white" : "bg-white/90 text-slate-700"}`}>{dayNumber}</span>
+            );
+
             return (
               <button
                 key={date}
                 type="button"
                 onClick={() => onPickDay(entry)}
                 title={`Atur jadwal · ${date}`}
-                className={`relative flex min-h-[64px] flex-col overflow-hidden rounded-md border text-left transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${tone} ${isToday ? "ring-2 ring-blue-600 ring-offset-1" : ""}`}
+                className={`flex min-h-[92px] flex-col overflow-hidden rounded-md border bg-white text-left transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${border} ${isToday ? "ring-2 ring-blue-600 ring-offset-1" : ""}`}
               >
-                {hasShifts && <span className="absolute inset-0 flex flex-col" aria-hidden="true">{entry.shifts.map((shift) => <span key={shift.id} className="flex-1" style={{ backgroundColor: shift.color }} />)}</span>}
-                <span className="relative flex items-start justify-between px-1 pt-1">
-                  <span className={`inline-flex size-4 items-center justify-center rounded-full text-[10px] font-bold ${isToday ? "bg-blue-600 text-white" : "bg-white/85 text-slate-700"}`}>{dayNumber}</span>
-                  {entry.overtimes.length > 0 && <span className="rounded bg-violet-600 px-1 text-[8px] font-bold leading-3 text-white" title={entry.overtimes.map((item) => `${item.startTime}-${item.endTime}`).join(", ")}>Lembur</span>}
-                </span>
-                <span className="relative mt-auto flex flex-col px-1 pb-1">
-                  {entry.leave ? <span className="text-[10px] font-bold text-amber-800">{entry.leave.type === "SAKIT" ? "Sakit" : "Izin"}</span>
-                    : entry.isDayOff ? <span className="text-[10px] font-bold text-slate-600">Libur</span>
-                    : hasShifts ? entry.shifts.map((shift) => <span key={shift.id} className="leading-tight" style={{ color: contrastText(shift.color) }}><span className="block truncate text-[10px] font-bold">{shift.name}</span><span className="block truncate text-[9px] tabular-nums opacity-90">{shift.startTime}–{shift.endTime}</span></span>)
-                    : <span className="text-[10px] text-slate-400">Belum diatur</span>}
+                {hasShifts ? entry.shifts.map((shift, index) => (
+                  <span key={shift.id} className="flex flex-col gap-0.5 px-1 py-1 leading-tight" style={{ backgroundColor: shift.color, color: contrastText(shift.color) }}>
+                    <span className="flex items-center gap-1">
+                      {index === 0 && badge}
+                      <span className="truncate text-[10px] font-bold">{shift.name}</span>
+                    </span>
+                    <span className="block text-center text-[9px] tabular-nums opacity-90">{shift.startTime}–{shift.endTime}</span>
+                  </span>
+                )) : (
+                  <span className={`flex items-center gap-1 px-1 py-1 ${entry.isDayOff ? "bg-slate-200 text-slate-600" : "bg-slate-50 text-slate-400"}`}>
+                    {badge}
+                    <span className="truncate text-[10px] font-bold">{entry.isDayOff ? "Libur" : "Belum diatur"}</span>
+                  </span>
+                )}
+                <span className="mt-auto flex flex-wrap gap-0.5 px-1 py-1">
+                  {tags.map((tag) => <span key={tag.key} title={tag.title} className={`inline-flex h-4 items-center rounded-[3px] px-1 text-[9px] font-semibold leading-none ring-1 ring-inset ${tag.tone}`}>{tag.label}</span>)}
                 </span>
               </button>
             );

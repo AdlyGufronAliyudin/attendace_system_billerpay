@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Eraser } from "lucide-react";
 import { apiFetch } from "@/lib/auth";
 import { readError } from "@/lib/api-error";
@@ -91,23 +91,25 @@ export function UserManualTemplateModal({
   const [blankAsOff, setBlankAsOff] = useState(false);
   const [brush, setBrush] = useState<Brush>("SHIFT");
   const [brushDraft, setBrushDraft] = useState<ShiftDraft[]>(() => [newShiftDraft()]);
-
-  useEffect(() => {
-    if (!open) return;
-    const today = todayISO();
-    setPattern(initialPattern);
-    setStartDate(today);
-    setEndDate(toISODate(addDays(parseISODate(today), 27)));
-    setWeek(Array(7).fill(null));
-    setMonth(anchorMonth);
-    setYear(Number(anchorMonth.slice(0, 4)));
-    setYearMonth(anchorMonth);
-    setMonthMap({});
-    setYearMap({});
-    setBlankAsOff(false);
-    setBrush("SHIFT");
-    setBrushDraft([newShiftDraft()]);
-  }, [open, initialPattern, anchorMonth]);
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      const today = todayISO();
+      setPattern(initialPattern);
+      setStartDate(today);
+      setEndDate(toISODate(addDays(parseISODate(today), 27)));
+      setWeek(Array(7).fill(null));
+      setMonth(anchorMonth);
+      setYear(Number(anchorMonth.slice(0, 4)));
+      setYearMonth(anchorMonth);
+      setMonthMap({});
+      setYearMap({});
+      setBlankAsOff(false);
+      setBrush("SHIFT");
+      setBrushDraft([newShiftDraft()]);
+    }
+  }
 
   const rangeDays = dayCount(startDate, endDate);
   const rangeInvalid = pattern === "WEEKLY" && (rangeDays < 1 || rangeDays > MAX_SLOTS);

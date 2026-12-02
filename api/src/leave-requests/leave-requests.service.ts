@@ -81,38 +81,41 @@ export class LeaveRequestsService {
       throw new BadRequestException('Bukti izin harus berupa file JPG, PNG, atau PDF');
     }
 
-    const overlap = await this.prisma.leaveRequest.findFirst({
-      where: {
-        userId: actor.id,
-        status: { in: [LeaveStatus.PENDING, LeaveStatus.APPROVED] },
-        startDate: { lte: end },
-        endDate: { gte: start },
-      },
-      select: { id: true },
-    });
-    if (overlap) {
-      throw new ConflictException('Anda sudah memiliki pengajuan izin pada rentang tanggal tersebut');
-    }
-
     const attachmentPath = await saveLeaveAttachment(file.buffer, detected.ext);
     const safeName = (file.originalname || `bukti.${detected.ext}`)
       .replace(/[\r\n\\/]+/g, '_')
       .slice(0, 200);
 
     try {
-      const leave = await this.prisma.leaveRequest.create({
-        data: {
-          userId: actor.id,
-          type: dto.type,
-          startDate: start,
-          endDate: end,
-          reason: dto.reason.trim(),
-          attachmentPath,
-          attachmentName: safeName,
-          attachmentMime: detected.mime,
-          attachmentSize: file.size,
-        },
-        select: leaveSelect,
+      const leave = await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${actor.id} FOR UPDATE`;
+        const overlap = await tx.leaveRequest.findFirst({
+          where: {
+            userId: actor.id,
+            status: { in: [LeaveStatus.PENDING, LeaveStatus.APPROVED] },
+            startDate: { lte: end },
+            endDate: { gte: start },
+          },
+          select: { id: true },
+        });
+        if (overlap) {
+          throw new ConflictException('Anda sudah memiliki pengajuan izin pada rentang tanggal tersebut');
+        }
+
+        return tx.leaveRequest.create({
+          data: {
+            userId: actor.id,
+            type: dto.type,
+            startDate: start,
+            endDate: end,
+            reason: dto.reason.trim(),
+            attachmentPath,
+            attachmentName: safeName,
+            attachmentMime: detected.mime,
+            attachmentSize: file.size,
+          },
+          select: leaveSelect,
+        });
       });
       return { message: 'Pengajuan izin berhasil dikirim', data: present(leave) };
     } catch (error) {
@@ -122,18 +125,19 @@ export class LeaveRequestsService {
   }
 
   findMine(query: QueryLeaveDto, actor: Actor) {
-    return this.findAll({ ...query, userId: actor.id });
+    return this.findAll(query, actor.id);
   }
 
-  async findAll(query: QueryLeaveDto) {
+  async findAll(query: QueryLeaveDto, forcedUserId?: number) {
     const page = query.page || 1;
     const limit = query.limit || 10;
     const search = query.search?.trim();
+    const userId = forcedUserId ?? query.userId;
 
     const where: Prisma.LeaveRequestWhereInput = {
       ...(query.status ? { status: query.status } : {}),
       ...(query.type ? { type: query.type } : {}),
-      ...(query.userId ? { userId: query.userId } : {}),
+      ...(userId ? { userId } : {}),
       ...(query.endDate ? { startDate: { lte: parseDateOnly(query.endDate, 'endDate') } } : {}),
       ...(query.startDate ? { endDate: { gte: parseDateOnly(query.startDate, 'startDate') } } : {}),
       ...(search

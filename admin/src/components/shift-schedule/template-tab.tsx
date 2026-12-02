@@ -87,10 +87,11 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
   const [jabatanOptions, setJabatanOptions] = useState<JabatanOption[]>(() =>
     jabatan.map((item) => ({ id: item.id, name: item.name })),
   );
-
-  useEffect(() => {
+  const [prevJabatan, setPrevJabatan] = useState(jabatan);
+  if (jabatan !== prevJabatan) {
+    setPrevJabatan(jabatan);
     setJabatanOptions(jabatan.map((item) => ({ id: item.id, name: item.name })));
-  }, [jabatan]);
+  }
 
   const reloadJabatanOptions = useCallback(async () => {
     try {
@@ -138,7 +139,12 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
     }
   }, [page, limit, debouncedSearch, jabatanFilter, toast]);
 
-  useEffect(() => { void load(); }, [load, refreshKey]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load, refreshKey]);
 
   function openCreate() {
     setEditing(null);

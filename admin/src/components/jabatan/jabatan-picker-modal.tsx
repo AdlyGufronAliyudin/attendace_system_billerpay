@@ -75,18 +75,24 @@ export function JabatanPickerModal({
     }
   }, [debouncedSearch, toast]);
 
-  useEffect(() => {
-    if (open) void load();
-  }, [open, load]);
-
-  useEffect(() => {
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
     if (!open) {
       setSearch("");
       setDebouncedSearch("");
       setForm(null);
       setDeleteTarget(null);
     }
-  }, [open]);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [open, load]);
 
   function openCreate() {
     setForm({ mode: "create" });

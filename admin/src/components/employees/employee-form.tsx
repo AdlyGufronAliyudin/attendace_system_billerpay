@@ -124,7 +124,10 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
   }, []);
 
   useEffect(() => {
-    void loadJabatanOptions();
+    const timer = window.setTimeout(() => {
+      void loadJabatanOptions();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadJabatanOptions]);
 
   const handleJabatanChanged = useCallback((event: { type: "created" | "updated" | "deleted"; jabatan: JabatanOption }) => {

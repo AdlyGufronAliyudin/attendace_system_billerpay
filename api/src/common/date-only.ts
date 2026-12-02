@@ -20,6 +20,17 @@ export function formatDateOnly(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+export function todayInTimezone(now = new Date()): Date {
+  const timeZone = process.env.APP_TIMEZONE?.trim() || 'Asia/Jakarta';
+  const formatted = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+  return new Date(`${formatted}T00:00:00.000Z`);
+}
+
 export function diffDays(from: Date, to: Date): number {
   return Math.round((to.getTime() - from.getTime()) / DAY_MS);
 }
