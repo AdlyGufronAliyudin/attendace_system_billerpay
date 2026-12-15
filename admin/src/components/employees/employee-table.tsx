@@ -7,6 +7,7 @@ import { DataTable } from "@/components/ui/data-table";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import type { Employee } from "./types";
 import { formatDate, formatRtRw } from "./utils";
+import { EmployeeAvatar } from "./employee-avatar";
 
 function EmployeeActionCell({
   employee,
@@ -135,7 +136,12 @@ export function EmployeeTable({
       width: 220,
       sticky: "left",
       stickyOffset: 170,
-      render: (row) => <span className="font-medium text-slate-700">{row.nama}</span>,
+      render: (row) => (
+        <span className="flex items-center gap-2">
+          <EmployeeAvatar userId={row.id} photoKey={row.photoKey} name={row.nama} />
+          <span className="min-w-0 truncate font-medium text-slate-700">{row.nama}</span>
+        </span>
+      ),
     },
     {
       key: "employeeCode",

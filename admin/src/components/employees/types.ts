@@ -35,6 +35,7 @@ export type Employee = {
   employeeCode: string;
   username: string;
   nama: string;
+  photoKey: string | null;
   role: EmployeeRole;
   jabatanId: number | null;
   jabatan: EmployeeJabatan | null;

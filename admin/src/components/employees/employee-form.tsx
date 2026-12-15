@@ -1,19 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, Copy, Eye, EyeOff, FileText, Trash2, Upload } from "lucide-react";
+import { Camera, Copy, Eye, EyeOff, FileText, Trash2, Upload } from "lucide-react";
 import { apiFetch, getMe } from "@/lib/auth";
 import type { AuthUser } from "@/lib/auth";
 import { readError } from "@/lib/api-error";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { Toolbar } from "@/components/ui/toolbar";
 import { JabatanField } from "@/components/jabatan/jabatan-field";
 import { JabatanPickerModal } from "@/components/jabatan/jabatan-picker-modal";
 import type { JabatanListResponse, JabatanOption } from "@/components/jabatan/types";
 import { useToast } from "@/providers/toast-provider";
 import type { DocumentType, Employee, EmployeeDocument, EmployeeRole } from "./types";
+import { EmployeeAvatar } from "./employee-avatar";
 import { useWilayah } from "./use-wilayah";
 import type { WilayahLevel } from "./use-wilayah";
 import {
@@ -79,18 +78,34 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <div className="space-y-4">
       <p className="border-b border-slate-100 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">{title}</p>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{children}</div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
     </div>
   );
 }
 
-export function EmployeeForm({ employee }: { employee?: Employee }) {
-  const router = useRouter();
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+
+export function EmployeeForm({
+  employee,
+  onSaved,
+  onCancel,
+  onDirty,
+  onSavingChange,
+}: {
+  employee?: Employee;
+  onSaved: (id: number) => void;
+  onCancel: () => void;
+  onDirty: () => void;
+  onSavingChange: (saving: boolean) => void;
+}) {
   const { toast } = useToast();
   const isEdit = Boolean(employee);
   const [me, setMe] = useState<AuthUser | null>(null);
   const [form, setForm] = useState<FormState>(() => initialState(employee));
   const [saving, setSaving] = useState(false);
+  const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
+  const photoInput = useRef<HTMLInputElement>(null);
   const [showPassword, setShowPassword] = useState(false);
   const wilayah = useWilayah(employee?.profile);
 
@@ -139,8 +154,47 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
     });
   }, [loadJabatanOptions]);
 
-  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((current) => ({ ...current, [key]: value }));
+  useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
+  useEffect(() => { onSavingChange(saving); }, [saving, onSavingChange]);
+
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    onDirty();
+    setForm((current) => ({ ...current, [key]: value }));
+  };
   const digits = (value: string, max: number) => value.replace(/\D/g, "").slice(0, max);
+
+  function choosePhoto(file: File | undefined) {
+    if (!file) return;
+    if (!/\.(jpe?g|png)$/i.test(file.name)) {
+      toast({ type: "error", title: "Format tidak didukung", description: "Foto harus berupa JPG atau PNG." });
+      return;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      toast({ type: "error", title: "Foto terlalu besar", description: "Ukuran foto maksimal 2 MB." });
+      return;
+    }
+    onDirty();
+    setRemovePhoto(false);
+    setPhoto({ file, url: URL.createObjectURL(file) });
+  }
+
+  function clearPhoto() {
+    onDirty();
+    setPhoto(null);
+    setRemovePhoto(Boolean(employee?.photoKey));
+  }
+
+  async function savePhoto(userId: number) {
+    if (!photo && !removePhoto) return true;
+    try {
+      const body = new FormData();
+      if (photo) body.set("file", photo.file);
+      const response = await apiFetch(`/users/${userId}/photo`, photo ? { method: "POST", body } : { method: "DELETE" });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
 
   function addPending(file: File | undefined) {
     if (!file) return;
@@ -152,6 +206,7 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
       toast({ type: "error", title: "File terlalu besar", description: "Ukuran dokumen maksimal 5 MB." });
       return;
     }
+    onDirty();
     setPending((current) => [...current, { key: ++pendingKey.current, type: documentType, file }]);
   }
 
@@ -216,14 +271,17 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
       });
       if (!response.ok) throw new Error(await readError(response));
       const result = (await response.json()) as { data: Employee; temporaryPassword?: string | null; passwordWasGenerated?: boolean };
+      if (!(await savePhoto(result.data.id))) {
+        toast({ type: "error", title: "Foto gagal disimpan", description: "Data pegawai tersimpan. Coba unggah foto lagi lewat Ubah Data." });
+      }
       const failed = await uploadPending(result.data.id);
       if (failed.length > 0) {
-        toast({ type: "error", title: "Sebagian dokumen gagal diunggah", description: `${failed.join(", ")}. Unggah ulang melalui menu Edit.` });
+        toast({ type: "error", title: "Sebagian dokumen gagal diunggah", description: `${failed.join(", ")}. Unggah ulang melalui Ubah Data.` });
       }
 
       if (isEdit) {
         toast({ type: "success", title: "Data pegawai diperbarui" });
-        router.push(`/employees/${result.data.id}`);
+        onSaved(result.data.id);
         return;
       }
       setCreated({
@@ -240,28 +298,29 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
     }
   }
 
-  const backHref = isEdit ? `/employees/${employee!.id}` : "/employees";
-
   return (
-    <form onSubmit={handleSubmit} className="flex h-[calc(100dvh-152px)] min-h-[360px] flex-col gap-4">
-      <div className="shrink-0">
-        <Toolbar
-          left={
-            <>
-              <Button type="button" variant="secondary" onClick={() => router.push(backHref)} disabled={saving} aria-label="Kembali"><ArrowLeft size={15} /></Button>
-              <p className="truncate text-base font-semibold text-slate-800">{isEdit ? "Edit Pegawai" : "Tambah Pegawai"}</p>
-            </>
-          }
-          right={
-            <>
-              <Button type="button" variant="secondary" onClick={() => router.push(backHref)} disabled={saving}>Batal</Button>
-              <Button type="submit" loading={saving}>{isEdit ? "Simpan Perubahan" : "Tambah Pegawai"}</Button>
-            </>
-          }
-        />
-      </div>
+    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col gap-4">
+      <div className={`min-h-0 flex-1 space-y-8 overflow-auto pr-1 ${scroll}`}>
+        <div className="flex items-center gap-4">
+          <EmployeeAvatar
+            userId={employee?.id}
+            photoKey={removePhoto ? null : employee?.photoKey}
+            previewUrl={photo?.url}
+            name={form.nama || "pegawai"}
+            className="aspect-[3/4] w-24 rounded-lg border border-slate-200"
+          />
+          <div className="space-y-2">
+            <input ref={photoInput} type="file" accept=".jpg,.jpeg,.png" className="hidden" onChange={(e) => { choosePhoto(e.target.files?.[0]); e.target.value = ""; }} />
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="secondary" onClick={() => photoInput.current?.click()} disabled={saving}><Camera size={15} />Pilih foto</Button>
+              {(photo || (employee?.photoKey && !removePhoto)) && (
+                <Button type="button" variant="ghost" onClick={clearPhoto} disabled={saving}><Trash2 size={15} />Hapus foto</Button>
+              )}
+            </div>
+            <p className="text-[11px] text-slate-400">JPG atau PNG, maksimal 2 MB.</p>
+          </div>
+        </div>
 
-      <div className={`min-h-0 flex-1 space-y-8 overflow-auto rounded-lg border border-slate-200 bg-white p-4 ${scroll}`}>
         <Section title="Data pribadi">
           <label className={labelClass}>NIK*
             <input required inputMode="numeric" pattern="\d{16}" title="NIK terdiri dari 16 digit angka" value={form.nik} onChange={(e) => set("nik", digits(e.target.value, 16))} placeholder="16 digit NIK" className={`${inputClass} tabular-nums`} />
@@ -295,13 +354,13 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
         <Section title="Alamat">
           {wilayahFields.map(({ level, label, parent }) => (
             <label key={level} className={labelClass}>{label}
-              <select value={wilayah.codes[level]} onChange={(e) => wilayah.select(level, e.target.value)} disabled={Boolean(parent) && !wilayah.codes[parent!]} className={inputClass}>
+              <select value={wilayah.codes[level]} onChange={(e) => { onDirty(); wilayah.select(level, e.target.value); }} disabled={Boolean(parent) && !wilayah.codes[parent!]} className={inputClass}>
                 <option value="">{`Pilih ${label.toLowerCase()}`}</option>
                 {wilayah.options[level].map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
               </select>
             </label>
           ))}
-          <label className={`${labelClass} sm:col-span-2 xl:col-span-1`}>Alamat
+          <label className={`${labelClass} sm:col-span-2 lg:col-span-1`}>Alamat
             <input maxLength={255} value={form.alamat} onChange={(e) => set("alamat", e.target.value)} placeholder="Nama jalan, nomor rumah, dll" className={inputClass} />
           </label>
           <div className="grid grid-cols-2 gap-4">
@@ -312,7 +371,7 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
               <input inputMode="numeric" value={form.rw} onChange={(e) => set("rw", digits(e.target.value, 3))} placeholder="001" className={inputClass} />
             </label>
           </div>
-          {wilayah.error && <p className="text-xs text-red-600 sm:col-span-2 xl:col-span-3">Data wilayah gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.</p>}
+          {wilayah.error && <p className="text-xs text-red-600 sm:col-span-2 lg:col-span-3">Data wilayah gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.</p>}
         </Section>
 
         <Section title="Kepegawaian">
@@ -384,6 +443,11 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
         </div>
       </div>
 
+      <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 pt-4">
+        <Button type="button" variant="secondary" onClick={onCancel} disabled={saving}>Batal</Button>
+        <Button type="submit" loading={saving}>{isEdit ? "Simpan Perubahan" : "Tambah Pegawai"}</Button>
+      </div>
+
       <JabatanPickerModal
         open={manageJabatanOpen}
         onClose={() => setManageJabatanOpen(false)}
@@ -391,7 +455,7 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
         onChanged={handleJabatanChanged}
       />
 
-      <Modal open={Boolean(created)} onClose={() => created && router.push(`/employees/${created.id}`)} title="Pegawai berhasil ditambahkan" width="max-w-md">
+      <Modal open={Boolean(created)} onClose={() => created && onSaved(created.id)} title="Pegawai berhasil ditambahkan" width="max-w-md">
         {created && (
           <div className="space-y-4 text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600"><span className="text-2xl font-semibold">✓</span></div>
@@ -406,7 +470,7 @@ export function EmployeeForm({ employee }: { employee?: Employee }) {
                 </div>
               </div>
             )}
-            <Button type="button" className="w-full" onClick={() => router.push(`/employees/${created.id}`)}>Lanjutkan</Button>
+            <Button type="button" className="w-full" onClick={() => onSaved(created.id)}>Lanjutkan</Button>
           </div>
         )}
       </Modal>

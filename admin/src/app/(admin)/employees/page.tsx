@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/auth";
 import { readError } from "@/lib/api-error";
 import { Button } from "@/components/ui/button";
@@ -10,12 +9,19 @@ import { Pagination } from "@/components/ui/pagination";
 import { EmployeeToolbar } from "@/components/employees/employee-toolbar";
 import type { EmployeeFilters } from "@/components/employees/employee-toolbar";
 import { EmployeeTable } from "@/components/employees/employee-table";
+import { EmployeeDetailModal } from "@/components/employees/employee-detail-modal";
+import { EmployeeFormModal } from "@/components/employees/employee-form-modal";
 import type { JabatanListResponse, JabatanOption } from "@/components/jabatan/types";
 import type { Employee, EmployeeListResponse } from "@/components/employees/types";
 import { useToast } from "@/providers/toast-provider";
 
+type Popup =
+  | { mode: "detail"; id: number }
+  | { mode: "edit"; id: number; fromDetail: boolean }
+  | { mode: "new" };
+
 export default function EmployeesPage() {
-  const router = useRouter();
+  const [popup, setPopup] = useState<Popup | null>(null);
   const { toast } = useToast();
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [page, setPage] = useState(1);
@@ -118,7 +124,7 @@ export default function EmployeesPage() {
           onSearchChange={setSearch}
           filters={filters}
           onFiltersChange={(value) => { setFilters(value); setPage(1); }}
-          onAdd={() => router.push("/employees/new")}
+          onAdd={() => setPopup({ mode: "new" })}
           jabatanOptions={jabatanOptions}
           onRefresh={() => { setRefreshing(true); setRefreshKey((value) => value + 1); }}
           refreshing={refreshing}
@@ -131,8 +137,8 @@ export default function EmployeesPage() {
           loading={loading}
           page={currentPage}
           limit={limit}
-          onDetail={(employee) => router.push(`/employees/${employee.id}`)}
-          onEdit={(employee) => router.push(`/employees/${employee.id}/edit`)}
+          onDetail={(employee) => setPopup({ mode: "detail", id: employee.id })}
+          onEdit={(employee) => setPopup({ mode: "edit", id: employee.id, fromDetail: false })}
           onToggleStatus={setStatusTarget}
         />
       </div>
@@ -148,6 +154,30 @@ export default function EmployeesPage() {
           onLimitChange={(value) => { setLimit(value); setPage(1); }}
         />
       </div>
+
+      {popup?.mode === "detail" && (
+        <EmployeeDetailModal
+          employeeId={popup.id}
+          refreshKey={refreshKey}
+          onClose={() => setPopup(null)}
+          onEdit={() => setPopup({ mode: "edit", id: popup.id, fromDetail: true })}
+          onToggleStatus={setStatusTarget}
+        />
+      )}
+
+      {(popup?.mode === "new" || popup?.mode === "edit") && (
+        <EmployeeFormModal
+          employeeId={popup.mode === "edit" ? popup.id : undefined}
+          onClose={() => {
+            setPopup(popup.mode === "edit" && popup.fromDetail ? { mode: "detail", id: popup.id } : null);
+            setRefreshKey((value) => value + 1);
+          }}
+          onSaved={(id) => {
+            setPopup({ mode: "detail", id });
+            setRefreshKey((value) => value + 1);
+          }}
+        />
+      )}
 
       <Modal open={Boolean(statusTarget)} onClose={() => !saving && setStatusTarget(null)} title={statusTarget?.isActive ? "Nonaktifkan Akun" : "Aktifkan Akun"} description="Konfirmasi perubahan status akun." closeDisabled={saving}>
         {statusTarget && (

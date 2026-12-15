@@ -10,3 +10,11 @@ export async function saveUserDocument(buffer: Buffer, ext: string) {
   await writeFile(absolutePath, buffer, { flag: 'wx' });
   return relativePath;
 }
+
+export async function saveUserPhoto(buffer: Buffer, ext: string) {
+  const relativePath = join('photos', `${randomUUID()}.${ext}`);
+  const absolutePath = resolveAttachmentPath(relativePath);
+  await mkdir(dirname(absolutePath), { recursive: true });
+  await writeFile(absolutePath, buffer, { flag: 'wx' });
+  return relativePath;
+}

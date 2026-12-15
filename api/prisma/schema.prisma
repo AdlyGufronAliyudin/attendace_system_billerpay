@@ -68,6 +68,7 @@ model User {
   passwordHash String
   role         Role
   nama         String
+  photoPath    String?  @db.VarChar(255)
   jabatanId    Int?
   jabatan      Jabatan? @relation(fields: [jabatanId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   isActive     Boolean  @default(true)

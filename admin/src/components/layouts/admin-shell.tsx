@@ -12,7 +12,7 @@ import { useToast } from "@/providers/toast-provider";
 
 const pageTitles: Record<string, string> = {
   "/dashboard": "Dashboard",
-  "/employees": "Data Pegawai",
+  "/employees": "Data users",
   "/attendance": "Kehadiran",
   "/reports": "Ringkasan",
   "/overtime": "Lembur",

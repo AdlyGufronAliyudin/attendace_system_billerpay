@@ -25,6 +25,8 @@ export function Modal({
   fixedHeight?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const openRef = useRef(open);
+  useEffect(() => { openRef.current = open; }, [open]);
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -43,7 +45,13 @@ export function Modal({
   return createPortal(
     <dialog
       ref={ref}
-      onClose={(event) => { event.stopPropagation(); if (event.target === event.currentTarget && open) onClose(); }}
+      onClose={(event) => {
+        event.stopPropagation();
+        if (event.target !== event.currentTarget || !open) return;
+        const dialog = event.currentTarget;
+        if (!closeDisabled) onClose();
+        window.setTimeout(() => { if (openRef.current && dialog.isConnected && !dialog.open) dialog.showModal(); }, 0);
+      }}
       onCancel={(event) => { event.stopPropagation(); event.preventDefault(); if (event.target === event.currentTarget && !closeDisabled) onClose(); }}
       onClick={(event) => { event.stopPropagation(); if (event.target === event.currentTarget && !closeDisabled) onClose(); }}
       onKeyDown={(event) => event.stopPropagation()}

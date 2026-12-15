@@ -263,7 +263,7 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
       ) : (<>
       <div className="shrink-0">
         <Toolbar
-          left={<Button onClick={openCreate}><Plus size={16} />Buat Template</Button>}
+          left={<Button onClick={openCreate}><Plus size={16} />Penugasan per Jabatan</Button>}
           right={
             <>
               <div className="relative">

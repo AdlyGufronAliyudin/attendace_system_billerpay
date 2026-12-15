@@ -8,6 +8,7 @@ import {
   StreamableFile,
 } from '@nestjs/common';
 import { createReadStream } from 'node:fs';
+import { basename, extname } from 'node:path';
 import { access } from 'node:fs/promises';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -28,12 +29,13 @@ import {
 import type { UploadedFileData } from '../leave-requests/leave-storage.js';
 import { CreateUserDocumentDto } from './dto/create-user-document.dto.js';
 import { ProfileFieldsDto } from './dto/profile-fields.dto.js';
-import { saveUserDocument } from './user-document-storage.js';
+import { saveUserDocument, saveUserPhoto } from './user-document-storage.js';
 import { workDuration } from './work-duration.js';
 
 type Actor = { id: number; role: Role };
 
 const MAX_DOCUMENTS_PER_USER = 20;
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 
 const profileSelect = {
   nik: true,
@@ -78,6 +80,7 @@ const userSelect = {
   employeeCode: true,
   username: true,
   nama: true,
+  photoPath: true,
   role: true,
   jabatanId: true,
   jabatan: { select: { id: true, name: true } },
@@ -104,8 +107,14 @@ function presentProfile(profile: ProfileRow | null) {
   };
 }
 
-function present<T extends { profile: ProfileRow | null }>(user: T) {
-  return { ...user, profile: presentProfile(user.profile) };
+// Path file di server tidak dikirim ke klien; photoKey berubah setiap foto diganti.
+function present<T extends { profile: ProfileRow | null; photoPath: string | null }>(user: T) {
+  const { photoPath, ...rest } = user;
+  return {
+    ...rest,
+    photoKey: photoPath ? basename(photoPath) : null,
+    profile: presentProfile(user.profile),
+  };
 }
 
 @Injectable()
@@ -305,6 +314,67 @@ export class UsersService {
     }
 
     return { data: present(user) };
+  }
+
+  async setPhoto(id: number, file: UploadedFileData | undefined, actor: Actor) {
+    const user = await this.findOne(id);
+    this.assertCanManageTarget(actor, user.role);
+
+    if (!file) throw new BadRequestException('File foto wajib diunggah');
+    if (file.size > MAX_PHOTO_BYTES) {
+      throw new PayloadTooLargeException('Ukuran foto maksimal 2 MB');
+    }
+    const detected = detectFileType(file.buffer);
+    if (!detected || detected.ext === 'pdf') {
+      throw new BadRequestException('Foto harus berupa file JPG atau PNG');
+    }
+
+    const path = await saveUserPhoto(file.buffer, detected.ext);
+    try {
+      await this.replacePhoto(id, path);
+    } catch (error) {
+      await removeLeaveAttachment(path);
+      throw error;
+    }
+    return { message: 'Foto berhasil diunggah', photoKey: basename(path) };
+  }
+
+  async removePhoto(id: number, actor: Actor) {
+    const user = await this.findOne(id);
+    this.assertCanManageTarget(actor, user.role);
+    await this.replacePhoto(id, null);
+    return { message: 'Foto dihapus' };
+  }
+
+  async getPhoto(id: number) {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: { photoPath: true },
+    });
+    if (!user?.photoPath) throw new NotFoundException('Foto tidak ditemukan');
+
+    let absolutePath: string;
+    try {
+      absolutePath = resolveAttachmentPath(user.photoPath);
+      await access(absolutePath);
+    } catch {
+      throw new NotFoundException('File foto tidak ditemukan');
+    }
+
+    return {
+      file: new StreamableFile(createReadStream(absolutePath)),
+      mime: extname(user.photoPath) === '.png' ? 'image/png' : 'image/jpeg',
+    };
+  }
+
+  private async replacePhoto(id: number, path: string | null) {
+    const previous = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${id} FOR UPDATE`;
+      const user = await tx.user.findUnique({ where: { id }, select: { photoPath: true } });
+      await tx.user.update({ where: { id }, data: { photoPath: path } });
+      return user?.photoPath;
+    });
+    if (previous) await removeLeaveAttachment(previous);
   }
 
   async addDocument(

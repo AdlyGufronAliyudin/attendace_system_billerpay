@@ -75,6 +75,38 @@ export class UsersController {
     return this.users.updateStatus(id, dto.isActive, request.user);
   }
 
+  @Post(':id/photo')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 2 * 1024 * 1024, files: 1 } }),
+  )
+  setPhoto(
+    @Param('id', ParseIntPipe) id: number,
+    @UploadedFile() file: UploadedFileData | undefined,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.users.setPhoto(id, file, request.user);
+  }
+
+  @Get(':id/photo')
+  async getPhoto(
+    @Param('id', ParseIntPipe) id: number,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const { file, mime } = await this.users.getPhoto(id);
+    response.setHeader('Content-Type', mime);
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Cache-Control', 'private, no-store');
+    return file;
+  }
+
+  @Delete(':id/photo')
+  removePhoto(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.users.removePhoto(id, request.user);
+  }
+
   @Post(':id/documents')
   @UseInterceptors(
     FileInterceptor('file', { limits: { fileSize: MAX_ATTACHMENT_BYTES, files: 1 } }),
