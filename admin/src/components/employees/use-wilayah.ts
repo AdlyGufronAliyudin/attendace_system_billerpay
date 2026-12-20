@@ -3,72 +3,180 @@
 import { useEffect, useState } from "react";
 import type { EmployeeProfile } from "./types";
 
-const BASE_URL = "https://emsifa.github.io/api-wilayah-indonesia/api";
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000"
+).replace(/\/+$/, "");
+
+const BASE_URL = `${API_URL}/wilayah`;
 
 export type WilayahOption = { id: string; name: string };
 export type WilayahLevel = "province" | "regency" | "district" | "village";
 
 const cache = new Map<string, Promise<WilayahOption[]>>();
 
-function loadOptions(path: string) {
+function loadOptions(path: string): Promise<WilayahOption[]> {
   let request = cache.get(path);
+
   if (!request) {
-    request = fetch(`${BASE_URL}/${path}.json`).then((response) => {
-      if (!response.ok) throw new Error("Gagal memuat data wilayah");
-      return response.json() as Promise<WilayahOption[]>;
-    });
-    request.catch(() => cache.delete(path));
+    request = fetch(`${BASE_URL}/${path}`)
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error(
+            `Gagal memuat data wilayah (${response.status})`,
+          );
+        }
+
+        return response.json() as Promise<WilayahOption[]>;
+      })
+      .then((items) => {
+        if (
+          !Array.isArray(items) ||
+          items.some(
+            (item) =>
+              typeof item?.id !== "string" ||
+              typeof item?.name !== "string",
+          )
+        ) {
+          throw new Error(`Format response wilayah tidak valid: ${path}`);
+        }
+
+        return items;
+      });
+
     cache.set(path, request);
+    request.catch(() => {
+      cache.delete(path);
+    });
   }
+
   return request;
 }
 
-const levels: WilayahLevel[] = ["province", "regency", "district", "village"];
-const codeLength: Record<WilayahLevel, number> = { province: 2, regency: 4, district: 7, village: 10 };
-const profileField = { province: "provinsi", regency: "kabupaten", district: "kecamatan", village: "desa" } as const;
+const levels: WilayahLevel[] = [
+  "province",
+  "regency",
+  "district",
+  "village",
+];
+
+const codeLength: Record<WilayahLevel, number> = {
+  province: 2,
+  regency: 4,
+  district: 7,
+  village: 10,
+};
+
+const profileField = {
+  province: "provinsi",
+  regency: "kabupaten",
+  district: "kecamatan",
+  village: "desa",
+} as const;
 
 type Codes = Record<WilayahLevel, string>;
 type Options = Record<WilayahLevel, WilayahOption[]>;
 
-const emptyOptions: Options = { province: [], regency: [], district: [], village: [] };
+const emptyOptions: Options = {
+  province: [],
+  regency: [],
+  district: [],
+  village: [],
+};
+
+const toDigits = (code: string) => code.replace(/\D/g, "");
 
 function deriveCodes(code: string | null | undefined): Codes {
-  const full = code && code.length === codeLength.village ? code : "";
+  const full = toDigits(code ?? "");
+  const valid = full.length === codeLength.village ? full : "";
+
   return {
-    province: full.slice(0, codeLength.province),
-    regency: full.slice(0, codeLength.regency),
-    district: full.slice(0, codeLength.district),
-    village: full,
+    province: valid.slice(0, codeLength.province),
+    regency: valid.slice(0, codeLength.regency),
+    district: valid.slice(0, codeLength.district),
+    village: valid,
   };
 }
 
 export function useWilayah(profile?: EmployeeProfile | null) {
-  const [initial] = useState(() => ({ codes: deriveCodes(profile?.wilayahKode), profile }));
+  const [initial] = useState(() => ({
+    codes: deriveCodes(profile?.wilayahKode),
+    profile,
+  }));
+
   const [codes, setCodes] = useState<Codes>(initial.codes);
   const [options, setOptions] = useState<Options>(emptyOptions);
   const [error, setError] = useState(false);
 
+  // Load provinsi.
   useEffect(() => {
     let active = true;
-    loadOptions("provinces").then((items) => { if (active) setOptions((current) => ({ ...current, province: items })); }).catch(() => { if (active) setError(true); });
-    return () => { active = false; };
+
+    loadOptions("provinces")
+      .then((items) => {
+        if (active) {
+          setOptions((current) => ({
+            ...current,
+            province: items,
+          }));
+        }
+      })
+      .catch(() => {
+        if (active) setError(true);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const parents: Record<Exclude<WilayahLevel, "province">, { parent: string; path: string }> = {
-    regency: { parent: codes.province, path: `regencies/${codes.province}` },
-    district: { parent: codes.regency, path: `districts/${codes.regency}` },
-    village: { parent: codes.district, path: `villages/${codes.district}` },
-  };
-
+  // Load daftar turunan sesuai kode parent yang dipilih.
   useEffect(() => {
     let active = true;
-    for (const level of ["regency", "district", "village"] as const) {
-      const { parent, path } = parents[level];
-      if (!parent) continue;
-      loadOptions(path).then((items) => { if (active) setOptions((current) => ({ ...current, [level]: items })); }).catch(() => { if (active) setError(true); });
+
+    const requests: Array<{
+      level: Exclude<WilayahLevel, "province">;
+      path: string;
+    }> = [];
+
+    if (codes.province) {
+      requests.push({
+        level: "regency",
+        path: `regencies/${codes.province}`,
+      });
     }
-    return () => { active = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
+    if (codes.regency) {
+      requests.push({
+        level: "district",
+        path: `districts/${codes.regency}`,
+      });
+    }
+
+    if (codes.district) {
+      requests.push({
+        level: "village",
+        path: `villages/${codes.district}`,
+      });
+    }
+
+    for (const { level, path } of requests) {
+      loadOptions(path)
+        .then((items) => {
+          if (active) {
+            setOptions((current) => ({
+              ...current,
+              [level]: items,
+            }));
+          }
+        })
+        .catch(() => {
+          if (active) setError(true);
+        });
+    }
+
+    return () => {
+      active = false;
+    };
   }, [codes.province, codes.regency, codes.district]);
 
   const effectiveOptions: Options = {
@@ -80,24 +188,59 @@ export function useWilayah(profile?: EmployeeProfile | null) {
 
   function select(level: WilayahLevel, code: string) {
     const index = levels.indexOf(level);
+    const normalizedCode = toDigits(code);
+
     setCodes((current) => {
       const next = { ...current };
-      levels.forEach((item, position) => { if (position >= index) next[item] = ""; });
-      next[level] = code;
+
+      levels.forEach((item, position) => {
+        if (position >= index) next[item] = "";
+      });
+
+      next[level] = normalizedCode;
       return next;
     });
+
+    // Buang opsi turunan agar pilihan parent baru tidak menampilkan data lama.
+    setOptions((current) => {
+      const next = { ...current };
+
+      levels.forEach((item, position) => {
+        if (position > index) next[item] = [];
+      });
+
+      return next;
+    });
+
+    setError(false);
   }
 
   function resolve() {
-    const names = Object.fromEntries(levels.map((level) => {
-      const code = codes[level];
-      const name = effectiveOptions[level].find((item) => item.id === code)?.name
-        ?? (code && code === initial.codes[level] ? initial.profile?.[profileField[level]] : null)
-        ?? null;
-      return [profileField[level], name];
-    })) as Record<(typeof profileField)[WilayahLevel], string | null>;
-    return { ...names, wilayahKode: codes.village || null };
+    const names = Object.fromEntries(
+      levels.map((level) => {
+        const code = codes[level];
+        const name =
+          effectiveOptions[level].find((item) => item.id === code)?.name ??
+          (code && code === initial.codes[level]
+            ? initial.profile?.[profileField[level]]
+            : null) ??
+          null;
+
+        return [profileField[level], name];
+      }),
+    ) as Record<(typeof profileField)[WilayahLevel], string | null>;
+
+    return {
+      ...names,
+      wilayahKode: codes.village || null,
+    };
   }
 
-  return { codes, options: effectiveOptions, error, select, resolve };
+  return {
+    codes,
+    options: effectiveOptions,
+    error,
+    select,
+    resolve,
+  };
 }

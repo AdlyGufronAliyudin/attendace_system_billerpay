@@ -257,7 +257,7 @@ export function EmployeeForm({
       rt: form.rt || null,
       rw: form.rw || null,
       tanggalMasuk: form.tanggalMasuk || null,
-      tanggalResign: form.tanggalResign || null,
+      ...(isEdit ? { tanggalResign: form.tanggalResign || null } : {}),
       ...wilayah.resolve(),
     };
     if (form.password.trim()) payload.password = form.password;
@@ -378,10 +378,16 @@ export function EmployeeForm({
           <label className={labelClass}>Tanggal masuk
             <input type="date" value={form.tanggalMasuk} onChange={(e) => set("tanggalMasuk", e.target.value)} className={inputClass} />
           </label>
-          <label className={labelClass}>Tanggal resign
-            <input type="date" min={form.tanggalMasuk || undefined} value={form.tanggalResign} onChange={(e) => set("tanggalResign", e.target.value)} className={inputClass} />
-          </label>
-          <p className="self-end pb-2 text-[11px] text-slate-400">Lama kerja dihitung otomatis dari tanggal masuk hingga tanggal resign atau hari ini.</p>
+          {isEdit && (
+            <label className={labelClass}>Tanggal resign
+              <input type="date" min={form.tanggalMasuk || undefined} value={form.tanggalResign} onChange={(e) => set("tanggalResign", e.target.value)} className={inputClass} />
+            </label>
+          )}
+          <p className="self-end pb-2 text-[11px] text-slate-400">
+            {isEdit
+              ? "Lama kerja dihitung otomatis dari tanggal masuk hingga tanggal resign atau hari ini."
+              : "Lama kerja dihitung otomatis dari tanggal masuk hingga hari ini."}
+          </p>
         </Section>
 
         <Section title="Akun login">

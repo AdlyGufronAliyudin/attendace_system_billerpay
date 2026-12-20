@@ -13,9 +13,10 @@ import { ShiftsModule } from './shifts/shifts.module.js';
 import { ScheduleTemplatesModule } from './schedule-templates/schedule-templates.module.js';
 import { ReportsModule } from './reports/reports.module.js';
 import { AuditModule } from './audit/audit.module.js';
+import { WilayahModule } from './wilayah/wilayah.module.js';
 
 @Module({
-  imports: [PrismaModule, RedisModule, AuthModule, UsersModule, JabatanModule, ShiftsModule, ScheduleTemplatesModule, SchedulesModule, OvertimeModule, LeaveRequestsModule, ReportsModule, AuditModule],
+  imports: [PrismaModule, RedisModule, AuthModule, UsersModule, JabatanModule, ShiftsModule, ScheduleTemplatesModule, SchedulesModule, OvertimeModule, LeaveRequestsModule, ReportsModule, AuditModule,   WilayahModule],
   controllers: [AppController],
   providers: [AppService],
 })

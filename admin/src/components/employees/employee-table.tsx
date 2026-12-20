@@ -121,6 +121,8 @@ export function EmployeeTable({
       key: "no",
       header: "No",
       width: 56,
+      sticky: "left",
+      stickyOffset: 0,
       render: (_row, index) => (page - 1) * limit + index + 1,
     },
     {
@@ -128,6 +130,7 @@ export function EmployeeTable({
       header: "NIK",
       width: 170,
       sticky: "left",
+      stickyOffset: 56,
       render: (row) => <span className="font-medium tabular-nums text-slate-700">{row.profile?.nik ?? "-"}</span>,
     },
     {
@@ -135,7 +138,7 @@ export function EmployeeTable({
       header: "Nama Lengkap",
       width: 220,
       sticky: "left",
-      stickyOffset: 170,
+      stickyOffset: 226,
       render: (row) => (
         <span className="flex items-center gap-2">
           <EmployeeAvatar userId={row.id} photoKey={row.photoKey} name={row.nama} />
