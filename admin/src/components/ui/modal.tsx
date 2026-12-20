@@ -14,6 +14,7 @@ export function Modal({
   width = "max-w-xl",
   closeDisabled = false,
   fixedHeight = false,
+  height = "h-[min(46rem,calc(100dvh-2rem))]",
 }: {
   open: boolean;
   onClose: () => void;
@@ -23,6 +24,8 @@ export function Modal({
   width?: string;
   closeDisabled?: boolean;
   fixedHeight?: boolean;
+  /** Kelas tinggi dialog saat `fixedHeight` aktif. Default sama seperti sebelumnya (46rem). */
+  height?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const openRef = useRef(open);
@@ -56,7 +59,7 @@ export function Modal({
       onClick={(event) => { event.stopPropagation(); if (event.target === event.currentTarget && !closeDisabled) onClose(); }}
       onKeyDown={(event) => event.stopPropagation()}
       onSubmit={(event) => event.stopPropagation()}
-      className={`m-auto w-[calc(100vw-2rem)] ${width} max-h-[calc(100dvh-2rem)] ${fixedHeight ? "h-[min(46rem,calc(100dvh-2rem))] overflow-hidden open:flex open:flex-col" : "overflow-y-auto"} rounded-2xl border border-slate-200 bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-slate-950/40`}
+      className={`m-auto w-[calc(100vw-2rem)] ${width} max-h-[calc(100dvh-2rem)] ${fixedHeight ? `${height} overflow-hidden open:flex open:flex-col` : "overflow-y-auto"} rounded-2xl border border-slate-200 bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-slate-950/40`}
     >
       <div className={`${fixedHeight ? "shrink-0" : "sticky top-0 z-10"} flex items-start justify-between gap-4 border-b border-slate-100 bg-white px-5 py-4`}>
         <div className="min-w-0"><h2 className="text-base font-semibold">{title}</h2>{description && <p className="mt-1 text-sm text-slate-500">{description}</p>}</div>

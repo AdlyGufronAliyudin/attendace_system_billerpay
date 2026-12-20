@@ -1,0 +1,1466 @@
+diff --git a/admin/src/components/shift-schedule/calendar-ui.tsx b/admin/src/components/shift-schedule/calendar-ui.tsx
+new file mode 100644
+index 0000000..628755f
+--- /dev/null
++++ b/admin/src/components/shift-schedule/calendar-ui.tsx
+@@ -0,0 +1,162 @@
++"use client";
++
++import type { ReactNode } from "react";
++import { ChevronLeft, ChevronRight } from "lucide-react";
++import { parseISODate } from "@/lib/dates";
++import { Button } from "@/components/ui/button";
++import { WEEKDAYS, contrastText } from "./types";
++
++/**
++ * Bahan dasar kalender bulanan untuk modul shift & jadwal.
++ * Editor template, preview review, dan kalender detail template memakai
++ * komponen yang sama supaya tinggi sel, header hari, badge tanggal, warna,
++ * dan legenda selalu konsisten.
++ */
++
++export function isoWeekday(date: string) {
++  return ((parseISODate(date).getDay() + 6) % 7) + 1;
++}
++
++export const CELL_MIN_HEIGHT = "min-h-[84px]";
++
++export type CellShift = { key: string | number; name: string; startTime: string; endTime: string; color: string; note?: string };
++export type CellState = "work" | "off" | "unset" | "outside";
++
++export function WeekdayHeader() {
++  return (
++    <>
++      {WEEKDAYS.map((weekday) => (
++        <div key={weekday.value} className={`py-1 text-center text-[11px] font-semibold uppercase tracking-wide ${weekday.value >= 6 ? "text-red-500" : "text-slate-500"}`}>{weekday.short}</div>
++      ))}
++    </>
++  );
++}
++
++export function CalendarGrid({ children, className = "" }: { children: ReactNode; className?: string }) {
++  return (
++    <div className={`overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2 [scrollbar-width:thin] ${className}`}>
++      <div className="grid min-w-[560px] grid-cols-7 gap-1.5">
++        <WeekdayHeader />
++        {children}
++      </div>
++    </div>
++  );
++}
++
++export function DayNumber({ day, today = false }: { day: number; today?: boolean }) {
++  return (
++    <span className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${today ? "bg-blue-600 text-white" : "bg-white/85 text-slate-700"}`}>{day}</span>
++  );
++}
++
++export function BlankCell() {
++  return <div aria-hidden="true" className={`${CELL_MIN_HEIGHT} rounded-lg border border-dashed border-slate-200`} />;
++}
++
++export function DayCell({
++  day,
++  state,
++  shifts = [],
++  today = false,
++  selected = false,
++  disabled = false,
++  title,
++  onClick,
++}: {
++  day: number;
++  state: CellState;
++  shifts?: CellShift[];
++  today?: boolean;
++  selected?: boolean;
++  disabled?: boolean;
++  title?: string;
++  onClick?: () => void;
++}) {
++  if (state === "outside") {
++    return <div title={title ?? "Di luar masa berlaku"} className={`${CELL_MIN_HEIGHT} rounded-lg border border-dashed border-slate-200 p-1.5 text-[11px] text-slate-300`}>{day}</div>;
++  }
++
++  const work = state === "work" && shifts.length > 0;
++  const surface = work ? "border-transparent" : state === "off" ? "border-slate-300 bg-slate-200" : "border-dashed border-slate-300 bg-white";
++  const ring = selected || today ? "ring-2 ring-blue-600 ring-offset-1" : "";
++  const label = title ?? `${day}: ${work ? shifts.map((shift) => `${shift.name.trim() || "Shift"} ${shift.startTime}–${shift.endTime}`).join(", ") : state === "off" ? "Libur" : "Belum diatur"}`;
++
++  const content = (
++    <>
++      {work && <span className="absolute inset-0 flex flex-col" aria-hidden="true">{shifts.map((shift) => <span key={shift.key} className="flex-1" style={{ backgroundColor: shift.color }} />)}</span>}
++      <span className="relative px-1.5 pt-1"><DayNumber day={day} today={today} /></span>
++      <span className="relative mt-auto flex flex-col gap-0.5 px-1.5 pb-1.5">
++        {work
++          ? shifts.map((shift) => (
++            <span key={shift.key} className="leading-tight" style={{ color: contrastText(shift.color) }}>
++              <span className="block truncate text-[11px] font-bold">{shift.name.trim() || "Shift"}</span>
++              <span className="block text-[10px] tabular-nums opacity-90">{shift.startTime}–{shift.endTime}</span>
++              {shift.note && <span className="block truncate text-[10px] opacity-90">{shift.note}</span>}
++            </span>
++          ))
++          : state === "off"
++            ? <span className="text-[11px] font-bold text-slate-600">Libur</span>
++            : <span className="text-[11px] text-slate-400">Belum diatur</span>}
++      </span>
++    </>
++  );
++
++  const base = `relative flex ${CELL_MIN_HEIGHT} flex-col overflow-hidden rounded-lg border text-left ${surface} ${ring}`;
++
++  if (!onClick) return <div title={label} className={base}>{content}</div>;
++  return (
++    <button type="button" title={label} disabled={disabled} aria-pressed={selected} onClick={onClick} className={`${base} transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60`}>
++      {content}
++    </button>
++  );
++}
++
++export type LegendShift = { name: string; startTime: string; endTime: string; color: string };
++
++export function uniqueShifts(list: LegendShift[]): LegendShift[] {
++  const map = new Map<string, LegendShift>();
++  list.forEach((shift) => map.set(`${shift.name.trim()}|${shift.startTime}|${shift.endTime}`, shift));
++  return [...map.values()];
++}
++
++export function CalendarLegend({ shifts, showUnset = false, children }: { shifts: LegendShift[]; showUnset?: boolean; children?: ReactNode }) {
++  return (
++    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-600" aria-label="Keterangan warna">
++      {shifts.map((shift) => (
++        <span key={`${shift.name}|${shift.startTime}|${shift.endTime}`} className="inline-flex items-center gap-1.5">
++          <span className="size-3 rounded" style={{ backgroundColor: shift.color }} />{shift.name.trim() || "Shift"} <span className="tabular-nums text-slate-400">{shift.startTime}–{shift.endTime}</span>
++        </span>
++      ))}
++      <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-slate-200 ring-1 ring-slate-300" />Libur</span>
++      {showUnset && <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded border border-dashed border-slate-400 bg-white" />Belum diatur</span>}
++      {children}
++    </div>
++  );
++}
++
++export function MonthNav({
++  label,
++  onPrev,
++  onNext,
++  canPrev = true,
++  canNext = true,
++  onToday,
++  todayDisabled = false,
++}: {
++  label: string;
++  onPrev: () => void;
++  onNext: () => void;
++  canPrev?: boolean;
++  canNext?: boolean;
++  onToday?: () => void;
++  todayDisabled?: boolean;
++}) {
++  return (
++    <div className="flex items-center gap-1.5">
++      <Button type="button" size="sm" variant="secondary" onClick={onPrev} disabled={!canPrev} aria-label="Bulan sebelumnya"><ChevronLeft size={15} /></Button>
++      <span className="min-w-36 text-center text-sm font-semibold capitalize text-slate-700" aria-live="polite">{label}</span>
++      <Button type="button" size="sm" variant="secondary" onClick={onNext} disabled={!canNext} aria-label="Bulan berikutnya"><ChevronRight size={15} /></Button>
++      {onToday && <Button type="button" size="sm" variant="secondary" onClick={onToday} disabled={todayDisabled}>Bulan ini</Button>}
++    </div>
++  );
++}
+diff --git a/admin/src/components/shift-schedule/shift-inline-editor.tsx b/admin/src/components/shift-schedule/shift-inline-editor.tsx
+index 79cfc08..e1c5eda 100644
+--- a/admin/src/components/shift-schedule/shift-inline-editor.tsx
++++ b/admin/src/components/shift-schedule/shift-inline-editor.tsx
+@@ -40,6 +40,22 @@ export function ShiftInlineEditor({
+ 
+   return (
+     <div className="min-w-0 flex-1 space-y-2">
++      {/* Pilihan cepat di atas: pilih preset dulu, lalu sesuaikan detailnya di bawah bila perlu. */}
++      <div className="space-y-1">
++        <p className="text-[11px] font-medium text-slate-500">Pilih cepat</p>
++        <div className="flex flex-wrap gap-1.5">
++          {PRESETS.map((preset) => {
++            const active = activePreset?.label === preset.label;
++            return (
++              <button key={preset.label} type="button" disabled={disabled} aria-pressed={active} onClick={() => applyPreset(preset.label)} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60 ${active ? "border-blue-600 bg-blue-50 font-semibold text-blue-700" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"}`}>
++                <span className="size-2.5 rounded-full" style={{ backgroundColor: preset.color }} aria-hidden="true" />
++                {preset.label}
++                <span className="tabular-nums text-slate-400">{preset.startTime}–{preset.endTime}</span>
++              </button>
++            );
++          })}
++        </div>
++      </div>
+       {value.slice(0, 1).map((draft) => {
+         const error = draft.name.trim() === "" && draft.startTime !== draft.endTime ? null : draftError(draft);
+         const overnight = draft.startTime !== "" && draft.endTime !== "" && draft.endTime < draft.startTime;
+@@ -78,13 +94,6 @@ export function ShiftInlineEditor({
+           </div>
+         );
+       })}
+-      <label className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-500">
+-        <span>Quick akses:</span>
+-        <select value={activePreset?.label ?? ""} disabled={disabled} onChange={(event) => applyPreset(event.target.value)} className={`${fieldClass} w-auto min-w-52 max-w-full`}>
+-          <option value="">Pilih shift cepat...</option>
+-          {PRESETS.map((preset) => <option key={preset.label} value={preset.label}>{preset.label} ({preset.startTime}–{preset.endTime})</option>)}
+-        </select>
+-      </label>
+     </div>
+   );
+ }
+diff --git a/admin/src/components/shift-schedule/template-calendar.tsx b/admin/src/components/shift-schedule/template-calendar.tsx
+index de9276c..58a1a60 100644
+--- a/admin/src/components/shift-schedule/template-calendar.tsx
++++ b/admin/src/components/shift-schedule/template-calendar.tsx
+@@ -1,16 +1,13 @@
+ "use client";
+ 
+ import { useCallback, useMemo, useState } from "react";
+-import { ArrowLeft, CalendarRange, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
++import { ArrowLeft, CalendarRange, Pencil } from "lucide-react";
+ import { addDays, endOfMonth, eachISODate, parseISODate, startOfMonth, startOfWeek, toISODate, todayISO } from "@/lib/dates";
+ import { Button } from "@/components/ui/button";
+-import { MODE_OPTIONS, PATTERN_OPTIONS, WEEKDAYS, contrastText, formatRange, rangeSpan } from "./types";
++import { BlankCell, CalendarGrid, CalendarLegend, DayCell, MonthNav, isoWeekday } from "./calendar-ui";
++import { MODE_OPTIONS, PATTERN_OPTIONS, formatRange, rangeSpan } from "./types";
+ import type { ScheduleTemplate, TemplateDayShift } from "./types";
+ 
+-function isoWeekday(date: Date) {
+-  return ((date.getDay() + 6) % 7) + 1;
+-}
+-
+ function monthDate(value: string) {
+   const [year, month] = value.split("-").map(Number);
+   return new Date(year, month - 1, 1);
+@@ -50,7 +47,7 @@ export function TemplateCalendar({ template, onBack, onEdit }: { template: Sched
+   const scheduleOf = useCallback((date: string): { inRange: boolean; isDayOff: boolean; shifts: TemplateDayShift[] } => {
+     if (date < template.startDate || date > template.endDate) return { inRange: false, isDayOff: false, shifts: [] };
+     if (template.pattern === "WEEKLY") {
+-      const day = dayByWeekday.get(isoWeekday(parseISODate(date)));
++      const day = dayByWeekday.get(isoWeekday(date));
+       return { inRange: true, isDayOff: Boolean(day?.isDayOff), shifts: day?.isDayOff ? [] : (day?.shifts ?? []) };
+     }
+     const entry = dayByDate.get(date);
+@@ -126,48 +123,32 @@ export function TemplateCalendar({ template, onBack, onEdit }: { template: Sched
+           <span><b className="text-slate-800">{summary.off}</b> libur</span>
+           {summary.unset > 0 && <span className="text-amber-700"><b>{summary.unset}</b> belum diatur</span>}
+         </div>
+-        <div className="flex items-center gap-1.5">
+-          <Button variant="secondary" size="sm" onClick={() => move(-1)} disabled={!canPrev} aria-label="Bulan sebelumnya"><ChevronLeft size={15} /></Button>
+-          <Button variant="secondary" size="sm" onClick={() => setCurrent(thisMonth)} disabled={!todayInRange || current === thisMonth}>Bulan ini</Button>
+-          <Button variant="secondary" size="sm" onClick={() => move(1)} disabled={!canNext} aria-label="Bulan berikutnya"><ChevronRight size={15} /></Button>
+-          <span className="ml-2 min-w-36 text-sm font-semibold capitalize text-slate-700">{title}</span>
+-        </div>
+-      </div>
+-
+-      <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2 [scrollbar-width:thin]">
+-        <div className="grid min-w-[640px] grid-cols-7 gap-1.5">
+-          {WEEKDAYS.map((weekday) => <div key={weekday.value} className={`py-1 text-center text-[11px] font-semibold uppercase tracking-wide ${weekday.value >= 6 ? "text-red-500" : "text-slate-500"}`}>{weekday.label}</div>)}
+-          {dates.map((date) => {
+-            const inMonth = date.startsWith(current);
+-            const dayNumber = parseISODate(date).getDate();
+-            const isToday = date === today;
+-            if (!inMonth) {
+-              return <div key={date} className="min-h-[84px] rounded-lg border border-dashed border-slate-200 p-1.5 text-[11px] text-slate-300">{dayNumber}</div>;
+-            }
+-            const day = scheduleOf(date);
+-            if (!day.inRange) {
+-              return <div key={date} title="Di luar masa berlaku" className="min-h-[84px] rounded-lg border border-dashed border-slate-200 p-1.5 text-[11px] text-slate-300">{dayNumber}</div>;
+-            }
+-            const hasShifts = !day.isDayOff && day.shifts.length > 0;
+-            return (
+-              <div key={date} className={`relative flex min-h-[84px] flex-col overflow-hidden rounded-lg border ${isToday ? "ring-2 ring-blue-600 ring-offset-1" : ""} ${day.isDayOff ? "border-slate-300 bg-slate-200" : hasShifts ? "border-transparent" : "border-dashed border-slate-300 bg-white"}`}>
+-                {hasShifts && <span className="absolute inset-0 flex flex-col" aria-hidden="true">{day.shifts.map((item) => <span key={item.id} className="flex-1" style={{ backgroundColor: item.shift.color }} />)}</span>}
+-                <span className="relative px-1.5 pt-1"><span className={`inline-flex size-5 items-center justify-center rounded-full text-[11px] font-bold ${isToday ? "bg-blue-600 text-white" : "bg-white/85 text-slate-700"}`}>{dayNumber}</span></span>
+-                <span className="relative mt-auto flex flex-col gap-0.5 px-1.5 pb-1.5">
+-                  {day.isDayOff ? <span className="text-[11px] font-bold text-slate-600">Libur</span>
+-                    : hasShifts ? day.shifts.map((item) => <span key={item.id} className="leading-tight" style={{ color: contrastText(item.shift.color) }}><span className="block truncate text-[11px] font-bold">{item.shift.name}</span><span className="block text-[10px] tabular-nums opacity-90">{item.shift.startTime}–{item.shift.endTime}</span></span>)
+-                    : <span className="text-[11px] text-slate-400">Belum diatur</span>}
+-                </span>
+-              </div>
+-            );
+-          })}
+-        </div>
++        <MonthNav label={title} onPrev={() => move(-1)} onNext={() => move(1)} canPrev={canPrev} canNext={canNext} onToday={() => setCurrent(thisMonth)} todayDisabled={!todayInRange || current === thisMonth} />
+       </div>
+ 
+-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-600">
+-        {usedShifts.map((shift) => <span key={shift.id} className="inline-flex items-center gap-1.5"><span className="size-3 rounded" style={{ backgroundColor: shift.color }} />{shift.name} <span className="tabular-nums text-slate-400">{shift.startTime}–{shift.endTime}</span></span>)}
+-        <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-slate-200 ring-1 ring-slate-300" />Libur</span>
+-        <span className="text-slate-400">Kalender ini adalah pola template; penugasan manual per pegawai dapat menimpanya.</span>
++      <CalendarGrid className="min-h-0 flex-1">
++        {dates.map((date) => {
++          if (!date.startsWith(current)) return <BlankCell key={date} />;
++          const dayNumber = parseISODate(date).getDate();
++          const day = scheduleOf(date);
++          if (!day.inRange) return <DayCell key={date} day={dayNumber} state="outside" />;
++          const hasShifts = !day.isDayOff && day.shifts.length > 0;
++          return (
++            <DayCell
++              key={date}
++              day={dayNumber}
++              today={date === today}
++              state={day.isDayOff ? "off" : hasShifts ? "work" : "unset"}
++              shifts={day.shifts.map((item) => ({ key: item.id, name: item.shift.name, startTime: item.shift.startTime, endTime: item.shift.endTime, color: item.shift.color }))}
++            />
++          );
++        })}
++      </CalendarGrid>
++
++      <div className="shrink-0">
++        <CalendarLegend shifts={usedShifts} showUnset={summary.unset > 0}>
++          <span className="text-slate-400">Kalender ini adalah pola template; penugasan manual per pegawai dapat menimpanya.</span>
++        </CalendarLegend>
+       </div>
+       {template.description && <p className="shrink-0 text-xs leading-5 text-slate-500">{template.description}</p>}
+     </div>
+diff --git a/admin/src/components/shift-schedule/template-form.ts b/admin/src/components/shift-schedule/template-form.ts
+index 76150ac..cf8606f 100644
+--- a/admin/src/components/shift-schedule/template-form.ts
++++ b/admin/src/components/shift-schedule/template-form.ts
+@@ -1,5 +1,5 @@
+ import type { DateMap, DayDraft } from "./template-schedule-editor";
+-import { MAX_GROUPS, WEEKDAYS, draftError, draftMinutes, draftToInput, lastDayOfMonth, rangeSpan } from "./types";
++import { MAX_GROUPS, WEEKDAYS, draftError, draftMinutes, draftToInput, formatRange, lastDayOfMonth, monthLabel, rangeSpan } from "./types";
+ import type { ShiftDraft, TemplateMode, TemplatePattern } from "./types";
+ 
+ export type GroupDraft = {
+@@ -27,10 +27,10 @@ export type FormValues = {
+ };
+ 
+ export type StepId = "info" | "schedule" | "groups" | "review";
+-export type StepDef = { id: StepId; label: string; groupKey?: string };
++export type StepDef = { id: StepId; label: string; description?: string; groupKey?: string };
+ 
+ export const PRESET_DAYS = [
+-  { label: "7 hari ke depan", days: 7 },
++  { label: "7 hari", days: 7 },
+   { label: "1 bulan", days: 30 },
+   { label: "3 bulan", days: 91 },
+   { label: "6 bulan", days: 182 },
+@@ -110,12 +110,23 @@ export function rangeOf(form: FormValues): { start: string; end: string } | null
+ 
+ export function buildSteps(form: FormValues): StepDef[] {
+   return [
+-    { id: "info", label: "Info Template" },
+-    form.mode === "REGULAR" ? { id: "schedule", label: "Jadwal Shift" } : { id: "groups", label: "Grup & Penugasan" },
+-    { id: "review", label: "Review" },
++    { id: "info", label: "Info & masa berlaku", description: "Identitas, pola, dan periode" },
++    form.mode === "REGULAR"
++      ? { id: "schedule", label: "Jadwal shift", description: "Pola kerja seluruh pegawai" }
++      : { id: "groups", label: "Grup & penugasan", description: "Anggota dan shift tiap grup" },
++    { id: "review", label: "Review", description: "Periksa lalu simpan" },
+   ];
+ }
+ 
++/** Teks ringkas masa berlaku, dipakai di ringkasan langkah 1 dan bilah konteks langkah berikutnya. */
++export function periodLabel(form: FormValues): string {
++  const range = rangeOf(form);
++  if (!range || range.end < range.start) return "Masa berlaku belum valid";
++  if (form.pattern === "MONTHLY") return form.startMonth === form.endMonth ? monthLabel(form.startMonth) : `${monthLabel(form.startMonth)} – ${monthLabel(form.endMonth)}`;
++  if (form.pattern === "YEARLY") return `Tahun ${form.year}`;
++  return formatRange(range.start, range.end);
++}
++
+ export function rangeProblem(form: FormValues): string | null {
+   const range = rangeOf(form);
+   if (!range || range.end < range.start) return "Masa berlaku jadwal tidak valid: tanggal akhir tidak boleh lebih awal dari tanggal awal.";
+@@ -147,7 +158,7 @@ export function validateStep(step: StepDef, form: FormValues, groupsLoaded = tru
+   if (step.id === "info") {
+     if (form.name.trim().length < 2) return "Nama template minimal 2 karakter.";
+     if (!form.jabatanId) return "Pilih jabatan untuk template ini.";
+-    return null;
++    return rangeProblem(form);
+   }
+   const invalidRange = rangeProblem(form);
+   if (invalidRange) return invalidRange;
+diff --git a/admin/src/components/shift-schedule/template-group-step.tsx b/admin/src/components/shift-schedule/template-group-step.tsx
+index 8539d3f..579a5e4 100644
+--- a/admin/src/components/shift-schedule/template-group-step.tsx
++++ b/admin/src/components/shift-schedule/template-group-step.tsx
+@@ -1,17 +1,26 @@
+ "use client";
+ 
+-import { useMemo, useState } from "react";
++import { useEffect, useMemo, useRef, useState } from "react";
+ import type { ReactNode } from "react";
+-import { ChevronDown, Plus, Search, Shuffle, Trash2, UserPlus, Users, X } from "lucide-react";
++import { CheckCircle2, ChevronRight, CircleAlert, MousePointerClick, Plus, Search, Shuffle, Trash2, UserPlus, UserX, Users, X } from "lucide-react";
+ import { Button } from "@/components/ui/button";
+ import type { EmployeeLite } from "@/components/schedules/types";
+-import { newGroupDraft, scheduleSummary } from "./template-form";
++import { newGroupDraft, scheduleProblem, scheduleSummary } from "./template-form";
+ import type { GroupDraft } from "./template-form";
+ import { MAX_GROUPS, formatWorkMinutes } from "./types";
+ import type { TemplatePattern } from "./types";
+ 
+ const fieldClass = "h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-normal text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60";
+ 
++/**
++ * Langkah "Grup & penugasan" (tipe jadwal Rotasi Grup).
++ *
++ * Susunan layar:
++ *  1. Bilah status di paling atas: berapa pegawai yang belum punya grup + aksi "Bagi rata" dan "Tambah grup".
++ *     Sengaja bukan kartu grup supaya tidak tertukar dengan grup.
++ *  2. Kiri  : daftar kotak grup (nama, tombol tambah anggota, anggota, status shift).
++ *  3. Kanan : form penugasan shift. Baru muncul setelah sebuah kotak grup diklik (pola master-detail).
++ */
+ export function GroupStep({
+   groups,
+   pattern,
+@@ -35,10 +44,12 @@ export function GroupStep({
+   disabled?: boolean;
+   renderSchedule: (group: GroupDraft) => ReactNode;
+ }) {
+-  const [activeKey, setActiveKey] = useState<string | null>(groups[0]?.key ?? null);
++  const [activeKey, setActiveKey] = useState<string | null>(null);
+   const [pickerKey, setPickerKey] = useState<string | null>(null);
+   const [search, setSearch] = useState("");
+   const [selected, setSelected] = useState<Set<number>>(new Set());
++  const detailRef = useRef<HTMLDivElement>(null);
++  const scrollOnSelect = useRef(false);
+ 
+   const byId = useMemo(() => new Map((employees ?? []).map((employee) => [employee.id, employee])), [employees]);
+   const assigned = useMemo(() => new Set(groups.flatMap((group) => group.memberIds)), [groups]);
+@@ -46,6 +57,24 @@ export function GroupStep({
+   const query = search.trim().toLowerCase();
+   const visiblePool = query ? pool.filter((employee) => employee.nama.toLowerCase().includes(query) || employee.employeeCode.toLowerCase().includes(query)) : pool;
+   const openKey = groups.some((group) => group.key === activeKey) ? activeKey : null;
++  const weekly = pattern === "WEEKLY";
++
++  const rows = groups.map((group, index) => {
++    const summary = scheduleSummary(pattern, group.days, group.dates, range);
++    const problem = summary.workDays === 0 ? null : scheduleProblem(pattern, group.days, group.dates, range);
++    return { group, index, summary, problem, name: group.name.trim() || `Grup ${index + 1}`, ready: summary.workDays > 0 && !problem };
++  });
++  const openRow = rows.find((row) => row.group.key === openKey) ?? null;
++
++  // Di layar sempit form shift tampil di bawah daftar grup, jadi gulir ke sana saat kotak grup diklik.
++  useEffect(() => {
++    const shouldScroll = scrollOnSelect.current;
++    scrollOnSelect.current = false;
++    if (!shouldScroll || !openKey || !detailRef.current) return;
++    if (window.matchMedia("(min-width: 1024px)").matches) return;
++    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
++    detailRef.current.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
++  }, [openKey]);
+ 
+   function patchGroup(key: string, patch: Partial<GroupDraft>) {
+     onChange(groups.map((group) => (group.key === key ? { ...group, ...patch } : group)));
+@@ -93,9 +122,8 @@ export function GroupStep({
+ 
+   function removeGroup(key: string) {
+     if (groups.length <= 2) return;
+-    const remaining = groups.filter((group) => group.key !== key);
+-    onChange(remaining);
+-    if (activeKey === key) setActiveKey(remaining[0].key);
++    onChange(groups.filter((group) => group.key !== key));
++    if (activeKey === key) setActiveKey(null);
+     if (pickerKey === key) setPickerKey(null);
+   }
+ 
+@@ -104,110 +132,157 @@ export function GroupStep({
+   if (employees && employees.length === 0) return <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">Belum ada pegawai aktif pada jabatan ini. Tambahkan pegawai ke jabatan tersebut terlebih dahulu, atau pilih jabatan lain.</p>;
+ 
+   return (
+-    <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-5 lg:grid-rows-[minmax(0,1fr)]">
+-      <div className="space-y-3 lg:col-span-2 lg:min-h-0 lg:overflow-y-auto lg:pr-1 [scrollbar-width:thin]">
+-        {notice && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{notice}</p>}
+-
+-        <section className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3" aria-label="Pegawai belum masuk grup">
+-          <div className="flex flex-wrap items-center justify-between gap-2">
+-            <p className="text-xs font-semibold text-slate-700"><span className={pool.length > 0 ? "text-amber-700" : "text-slate-800"}>{pool.length}</span> anggota belum punya grup</p>
+-            <div className="flex gap-1.5">
+-              <Button type="button" size="sm" variant="secondary" disabled={disabled || pool.length === 0} onClick={distribute}><Shuffle size={13} />Bagi rata</Button>
+-              <Button type="button" size="sm" variant="secondary" disabled={disabled || groups.length >= MAX_GROUPS} onClick={addGroup}><Plus size={13} />Tambah grup</Button>
+-            </div>
++    <div className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
++      {notice && <p role="status" className="shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{notice}</p>}
++
++      {/* 1. Bilah status & aksi: terpisah dari kotak grup */}
++      <div role="region" aria-label="Pegawai yang belum masuk grup" className={`shrink-0 rounded-xl border px-3 py-2.5 ${pool.length > 0 ? "border-amber-200 bg-amber-50/70" : "border-emerald-200 bg-emerald-50/70"}`}>
++        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
++          <p className="flex min-w-0 items-center gap-2 text-sm text-slate-700">
++            {pool.length > 0 ? <UserX size={16} className="shrink-0 text-amber-600" aria-hidden="true" /> : <CheckCircle2 size={16} className="shrink-0 text-emerald-600" aria-hidden="true" />}
++            <span><b className={pool.length > 0 ? "text-amber-700" : "text-emerald-700"}>{pool.length}</b> anggota belum punya grup{pool.length === 0 && <span className="text-slate-500"> · semua pegawai sudah masuk grup</span>}</span>
++          </p>
++          <div className="flex flex-wrap items-center gap-1.5">
++            <span className="mr-1 text-[11px] text-slate-500">{groups.length}/{MAX_GROUPS} grup</span>
++            <Button type="button" size="sm" variant="secondary" disabled={disabled || pool.length === 0} onClick={distribute} title="Bagikan pegawai yang belum punya grup secara merata ke semua grup"><Shuffle size={13} />Bagi rata</Button>
++            <Button type="button" size="sm" variant="secondary" disabled={disabled || groups.length >= MAX_GROUPS} onClick={addGroup} title={groups.length >= MAX_GROUPS ? `Maksimal ${MAX_GROUPS} grup` : "Tambah grup baru"}><Plus size={13} />Tambah grup</Button>
+           </div>
+-          {pool.length > 0
+-            ? <ul className="flex max-h-20 flex-wrap gap-1 overflow-y-auto [scrollbar-width:thin]">{pool.map((employee) => <li key={employee.id} className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-600">{employee.nama}</li>)}</ul>
+-            : <p className="text-[11px] text-slate-500">Semua pegawai sudah masuk grup.</p>}
+-        </section>
+-
+-        {groups.map((group, index) => {
+-          const isActive = openKey === group.key;
+-          const picking = pickerKey === group.key;
+-          return (
+-            <section key={group.key} aria-label={`Grup ${group.name}`} className={`space-y-2 rounded-xl border bg-white p-3 transition ${isActive ? "border-blue-500 ring-1 ring-blue-500" : "border-slate-200"}`}>
+-              <div className="flex items-center gap-2">
+-                <input value={group.name} maxLength={60} disabled={disabled} onFocus={() => setActiveKey(group.key)} onChange={(event) => patchGroup(group.key, { name: event.target.value })} placeholder={`Nama grup ${index + 1}`} aria-label={`Nama grup ${index + 1}`} className={fieldClass} />
+-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600"><Users size={12} />{group.memberIds.length}</span>
+-                <button type="button" onClick={() => removeGroup(group.key)} disabled={disabled || groups.length <= 2} aria-label={`Hapus ${group.name}`} title={groups.length <= 2 ? "Minimal 2 grup" : "Hapus grup"} className="rounded-md p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400"><Trash2 size={15} /></button>
+-              </div>
+-
+-              {group.memberIds.length > 0 && (
+-                <ul className="flex flex-wrap gap-1.5">
+-                  {group.memberIds.map((id) => (
+-                    <li key={id} className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 py-0.5 pl-2.5 pr-1 text-xs text-slate-700">
+-                      {byId.get(id)?.nama ?? `Pegawai #${id}`}
+-                      <button type="button" disabled={disabled} onClick={() => patchGroup(group.key, { memberIds: group.memberIds.filter((item) => item !== id) })} aria-label={`Keluarkan ${byId.get(id)?.nama ?? id} dari ${group.name}`} className="rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700"><X size={12} /></button>
+-                    </li>
+-                  ))}
+-                </ul>
+-              )}
+-
+-              <div className="flex flex-wrap items-center gap-2">
+-                <Button type="button" size="sm" variant={picking ? "primary" : "secondary"} disabled={disabled || pool.length === 0} onClick={() => openPicker(group.key)}><UserPlus size={13} />Tambah anggota</Button>
+-                {!isActive && <button type="button" onClick={() => setActiveKey(group.key)} className="text-xs font-medium text-blue-700 hover:underline">Atur shift grup ini</button>}
+-                {isActive && <span className="text-[11px] font-medium text-blue-700">Jadwal grup dibuka di panel kanan →</span>}
+-              </div>
+-
+-              {picking && (
+-                <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-2">
+-                  <div className="relative">
+-                    <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+-                    <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama / kode pegawai" aria-label="Cari pegawai" className={`${fieldClass} pl-8`} />
+-                  </div>
+-                  <ul className="max-h-40 space-y-1 overflow-y-auto pr-1 [scrollbar-width:thin]">
+-                    {visiblePool.map((employee) => (
+-                      <li key={employee.id}>
+-                        <label className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm ${selected.has(employee.id) ? "border-blue-300 bg-blue-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}>
+-                          <input type="checkbox" className="size-4 accent-blue-600" checked={selected.has(employee.id)} onChange={() => toggle(employee.id)} />
+-                          <span className="min-w-0 flex-1 truncate text-slate-800">{employee.nama}</span>
+-                          <span className="shrink-0 text-[11px] text-slate-400">{employee.employeeCode}</span>
+-                        </label>
+-                      </li>
+-                    ))}
+-                    {visiblePool.length === 0 && <li className="rounded-lg bg-white px-3 py-3 text-center text-xs text-slate-500">Tidak ada pegawai yang cocok.</li>}
+-                  </ul>
+-                  <div className="flex justify-end gap-1.5">
+-                    <Button type="button" size="sm" variant="secondary" onClick={() => setPickerKey(null)}>Batal</Button>
+-                    <Button type="button" size="sm" disabled={selected.size === 0} onClick={() => confirmAdd(group)}>Tambahkan{selected.size > 0 ? ` (${selected.size})` : ""}</Button>
+-                  </div>
+-                </div>
+-              )}
+-            </section>
+-          );
+-        })}
++        </div>
++        {pool.length > 0 && (
++          <ul className="mt-2 flex max-h-16 flex-wrap gap-1 overflow-y-auto [scrollbar-width:thin]">
++            {pool.map((employee) => <li key={employee.id} className="rounded-full border border-amber-200 bg-white px-2 py-0.5 text-[11px] text-slate-600">{employee.nama}</li>)}
++          </ul>
++        )}
+       </div>
+ 
+-      <div className="min-w-0 space-y-2 lg:col-span-3 lg:min-h-0 lg:overflow-y-auto lg:pr-1 [scrollbar-width:thin]">
+-        <p className="text-xs text-slate-500"><b className="text-slate-700">Jadwal shift semua grup</b> · klik grup untuk membuka dan mengatur jadwalnya.</p>
+-        {groups.map((group, index) => {
+-          const open = openKey === group.key;
+-          const summary = scheduleSummary(pattern, group.days, group.dates, range);
+-          const name = group.name.trim() || `Grup ${index + 1}`;
+-          const weekly = pattern === "WEEKLY";
+-          return (
+-            <section key={group.key} aria-label={`Jadwal ${name}`} className={`rounded-xl border bg-white transition ${open ? "border-blue-500 ring-1 ring-blue-500" : "border-slate-200"}`}>
+-              <button type="button" aria-expanded={open} onClick={() => setActiveKey(open ? null : group.key)} className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+-                <span className="min-w-0 flex-1 space-y-1">
+-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+-                    <span className="truncate text-sm font-semibold text-slate-800">{name}</span>
+-                    <span className="inline-flex items-center gap-1 text-[11px] text-slate-500"><Users size={11} />{group.memberIds.length} pegawai</span>
+-                  </span>
+-                  {summary.workDays === 0
+-                    ? <span className="block text-[11px] text-amber-700">Belum ada jadwal kerja.</span>
+-                    : <>
+-                      <span className="block text-[11px] text-slate-600">{summary.workDays} {weekly ? "hari kerja/minggu" : "tanggal kerja"} · total jam kerja <b className="text-slate-800">{formatWorkMinutes(summary.minutes)}{weekly ? "/minggu" : ""}</b></span>
+-                      <span className="flex flex-wrap gap-1">
+-                        {summary.shifts.map((shift) => <span key={shift.key} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-700"><span className="size-2.5 rounded-full" style={{ backgroundColor: shift.color }} />{shift.name.trim() || "Shift"} <span className="tabular-nums text-slate-400">{shift.startTime}–{shift.endTime}</span></span>)}
+-                      </span>
+-                    </>}
+-                </span>
+-                <ChevronDown size={16} className={`mt-0.5 shrink-0 text-slate-400 transition ${open ? "rotate-180" : ""}`} />
+-              </button>
+-              {open && <div className="border-t border-slate-100 p-3">{renderSchedule(group)}</div>}
++      <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-5 lg:grid-rows-[minmax(0,1fr)]">
++        {/* 2. Daftar kotak grup */}
++        <div className="space-y-2.5 lg:col-span-2 lg:min-h-0 lg:overflow-y-auto lg:pr-1 [scrollbar-width:thin]">
++          {rows.map(({ group, index, summary, problem, name }) => {
++            const isActive = openKey === group.key;
++            const picking = pickerKey === group.key;
++            return (
++              <section
++                key={group.key}
++                aria-label={`Grup ${name}`}
++                aria-current={isActive ? "true" : undefined}
++                onClick={(event) => {
++                  if (group.key !== openKey) scrollOnSelect.current = !(event.target as HTMLElement).closest("button, input, label, textarea, select");
++                  setActiveKey(group.key);
++                }}
++                onFocusCapture={() => {
++                  if (group.key === openKey) return;
++                  scrollOnSelect.current = false;
++                  setActiveKey(group.key);
++                }}
++                className={`cursor-pointer rounded-xl border bg-white p-3 transition ${isActive ? "border-blue-500 bg-blue-50/30 ring-1 ring-blue-500" : "border-slate-200 hover:border-slate-300 hover:bg-slate-50/60"}`}
++              >
++                {/* Nama grup + tombol tambah anggota + hapus */}
++                <div className="flex items-center gap-2">
++                  <input value={group.name} maxLength={60} disabled={disabled} onChange={(event) => patchGroup(group.key, { name: event.target.value })} placeholder={`Nama grup ${index + 1}`} aria-label={`Nama grup ${index + 1}`} className={fieldClass} />
++                  <Button type="button" size="sm" className="shrink-0" variant={picking ? "primary" : "secondary"} disabled={disabled || pool.length === 0} onClick={() => openPicker(group.key)} title={pool.length === 0 ? "Semua pegawai sudah masuk grup" : "Pilih pegawai yang belum punya grup"}><UserPlus size={13} />Tambah anggota</Button>
++                  <button type="button" onClick={(event) => { event.stopPropagation(); removeGroup(group.key); }} disabled={disabled || groups.length <= 2} aria-label={`Hapus ${name}`} title={groups.length <= 2 ? "Minimal 2 grup" : "Hapus grup"} className="shrink-0 rounded-md p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400"><Trash2 size={15} /></button>
++                </div>
++
++                {/* Anggota: ikon users + jumlah, lalu daftar nama */}
++                <div className="mt-2.5">
++                  <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700"><Users size={13} className="text-slate-400" aria-hidden="true" />{group.memberIds.length}<span className="font-normal text-slate-500">anggota</span></p>
++                  {group.memberIds.length > 0 ? (
++                    <ul className="max-h-32 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200 bg-white [scrollbar-width:thin]">
++                      {group.memberIds.map((id) => {
++                        const member = byId.get(id);
++                        const memberName = member?.nama ?? `Pegawai #${id}`;
++                        return (
++                          <li key={id} className="flex items-center gap-2 py-1 pl-2.5 pr-1 text-xs">
++                            <span className="min-w-0 flex-1 truncate text-slate-800">{memberName}</span>
++                            {member && <span className="shrink-0 text-[11px] text-slate-400">{member.employeeCode}</span>}
++                            <button type="button" disabled={disabled} onClick={() => patchGroup(group.key, { memberIds: group.memberIds.filter((item) => item !== id) })} aria-label={`Keluarkan ${memberName} dari ${name}`} className="shrink-0 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X size={12} /></button>
++                          </li>
++                        );
++                      })}
++                    </ul>
++                  ) : (
++                    <p className="rounded-lg border border-dashed border-slate-300 px-3 py-2 text-xs text-slate-500">Belum ada anggota. Klik <b className="font-medium text-slate-600">Tambah anggota</b> untuk memilih pegawai.</p>
++                  )}
++                </div>
++
++                {picking && (
++                  <div className="mt-2.5 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-2">
++                    <div className="relative">
++                      <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
++                      <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama / kode pegawai" aria-label="Cari pegawai" className={`${fieldClass} pl-8`} />
++                    </div>
++                    <ul className="max-h-40 space-y-1 overflow-y-auto pr-1 [scrollbar-width:thin]">
++                      {visiblePool.map((employee) => (
++                        <li key={employee.id}>
++                          <label className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm ${selected.has(employee.id) ? "border-blue-300 bg-blue-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}>
++                            <input type="checkbox" className="size-4 accent-blue-600" checked={selected.has(employee.id)} onChange={() => toggle(employee.id)} />
++                            <span className="min-w-0 flex-1 truncate text-slate-800">{employee.nama}</span>
++                            <span className="shrink-0 text-[11px] text-slate-400">{employee.employeeCode}</span>
++                          </label>
++                        </li>
++                      ))}
++                      {visiblePool.length === 0 && <li className="rounded-lg bg-white px-3 py-3 text-center text-xs text-slate-500">Tidak ada pegawai yang cocok.</li>}
++                    </ul>
++                    <div className="flex justify-end gap-1.5">
++                      <Button type="button" size="sm" variant="secondary" onClick={() => setPickerKey(null)}>Batal</Button>
++                      <Button type="button" size="sm" disabled={selected.size === 0} onClick={() => confirmAdd(group)}>Tambahkan{selected.size > 0 ? ` (${selected.size})` : ""}</Button>
++                    </div>
++                  </div>
++                )}
++
++                {/* Status shift grup: terlihat tanpa harus membuka form */}
++                <p className="mt-2.5 flex items-center gap-2 border-t border-slate-100 pt-2 text-[11px]">
++                  {summary.workDays === 0 ? (
++                    <span className="inline-flex items-center gap-1 font-medium text-amber-700"><CircleAlert size={12} aria-hidden="true" />Shift belum diatur</span>
++                  ) : problem ? (
++                    <span className="inline-flex min-w-0 items-center gap-1 font-medium text-amber-700"><CircleAlert size={12} className="shrink-0" aria-hidden="true" /><span className="truncate" title={problem}>{problem}</span></span>
++                  ) : (
++                    <span className="inline-flex min-w-0 items-center gap-1.5 text-slate-600">
++                      <span className="flex shrink-0 gap-0.5" aria-hidden="true">{summary.shifts.slice(0, 4).map((shift) => <span key={shift.key} className="size-2.5 rounded-full" style={{ backgroundColor: shift.color }} />)}</span>
++                      <span className="truncate">{summary.workDays} {weekly ? "hari kerja/minggu" : "tanggal kerja"} · {formatWorkMinutes(summary.minutes)}{weekly ? "/minggu" : ""}</span>
++                    </span>
++                  )}
++                  <ChevronRight size={14} aria-hidden="true" className={`ml-auto shrink-0 max-lg:rotate-90 ${isActive ? "text-blue-600" : "text-slate-300"}`} />
++                </p>
++              </section>
++            );
++          })}
++        </div>
++
++        {/* 3. Form penugasan shift grup yang dipilih */}
++        <div ref={detailRef} className="min-w-0 lg:col-span-3 lg:min-h-0 lg:overflow-y-auto lg:pr-1 [scrollbar-width:thin]">
++          {openRow ? (
++            <section aria-label={`Penugasan shift ${openRow.name}`} className="rounded-xl border border-blue-200 bg-white">
++              <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-slate-100 bg-white px-4 py-3">
++                <div className="min-w-0">
++                  <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-600">Penugasan shift</p>
++                  <h4 className="truncate text-sm font-semibold text-slate-800">{openRow.name}</h4>
++                  <p className="text-xs text-slate-500">{openRow.group.memberIds.length} pegawai{openRow.summary.workDays > 0 && ` · ${openRow.summary.workDays} ${weekly ? "hari kerja/minggu" : "tanggal kerja"} · ${formatWorkMinutes(openRow.summary.minutes)}${weekly ? "/minggu" : ""}`}</p>
++                </div>
++                <Button type="button" size="sm" variant="ghost" onClick={() => setActiveKey(null)}><X size={14} />Tutup</Button>
++              </header>
++              <div className="p-4">{renderSchedule(openRow.group)}</div>
+             </section>
+-          );
+-        })}
++          ) : (
++            <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-5 py-8 text-center lg:h-full">
++              <MousePointerClick size={30} className="text-slate-300" aria-hidden="true" />
++              <p className="mt-3 text-sm font-semibold text-slate-700">Pilih grup untuk mengatur shift</p>
++              <p className="mt-1 max-w-xs text-xs leading-5 text-slate-500">Klik salah satu kotak grup di daftar grup. Form penugasan shift grup itu akan muncul di sini.</p>
++              <ul className="mt-5 w-full max-w-sm space-y-1.5 text-left" aria-label="Status shift tiap grup">
++                {rows.map(({ group, summary, name, ready }) => (
++                  <li key={group.key}>
++                    <button type="button" onClick={() => setActiveKey(group.key)} className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs transition hover:border-blue-300 hover:bg-blue-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
++                      {ready ? <CheckCircle2 size={14} className="shrink-0 text-emerald-600" aria-hidden="true" /> : <CircleAlert size={14} className="shrink-0 text-amber-600" aria-hidden="true" />}
++                      <span className="min-w-0 flex-1 truncate font-medium text-slate-700">{name}</span>
++                      <span className={ready ? "text-emerald-700" : "text-amber-700"}>{ready ? `${summary.workDays} ${weekly ? "hari kerja" : "tanggal kerja"}` : "Belum lengkap"}</span>
++                    </button>
++                  </li>
++                ))}
++              </ul>
++            </div>
++          )}
++        </div>
+       </div>
+     </div>
+   );
+diff --git a/admin/src/components/shift-schedule/template-review.tsx b/admin/src/components/shift-schedule/template-review.tsx
+index 256135a..54dc8d1 100644
+--- a/admin/src/components/shift-schedule/template-review.tsx
++++ b/admin/src/components/shift-schedule/template-review.tsx
+@@ -1,9 +1,9 @@
+ "use client";
+ 
+ import { useMemo, useState } from "react";
+-import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Info, XCircle } from "lucide-react";
++import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
+ import { addDays, endOfMonth, eachISODate, parseISODate, startOfMonth, startOfWeek } from "@/lib/dates";
+-import { Button } from "@/components/ui/button";
++import { BlankCell, CalendarGrid, CalendarLegend, CELL_MIN_HEIGHT, DayCell, DayNumber, MonthNav, isoWeekday, uniqueShifts } from "./calendar-ui";
+ import { monthsBetween } from "./template-schedule-editor";
+ import { scheduleSummary } from "./template-form";
+ import { unitShifts } from "./template-validation";
+@@ -12,10 +12,6 @@ import type { FormValues } from "../shift-schedule/template-form";
+ import { MODE_OPTIONS, PATTERN_OPTIONS, WEEKDAYS, contrastText, draftMinutes, formatRange, formatWorkMinutes, monthLabel, rangeSpan } from "./types";
+ import type { ShiftDraft } from "./types";
+ 
+-function isoWeekday(date: string) {
+-  return ((parseISODate(date).getDay() + 6) % 7) + 1;
+-}
+-
+ function weekdayShifts(form: FormValues, unit: ScheduleUnit, range: { start: string; end: string }, weekday: number): ShiftDraft[] {
+   if (form.pattern === "WEEKLY") {
+     const day = unit.days.find((item) => item.weekday === weekday);
+@@ -69,6 +65,12 @@ function Preview({ form, units, range }: { form: FormValues; units: ScheduleUnit
+     return { work, off, minutes };
+   })();
+ 
++  const legendShifts = uniqueShifts(
++    cells
++      .filter((date) => date.startsWith(month) && date >= range.start && date <= range.end)
++      .flatMap((date) => (active ? [active] : units).flatMap((unit) => unitShifts(form.pattern, unit, date) ?? [])),
++  );
++
+   return (
+     <div className="space-y-3">
+       <div className="flex flex-wrap items-center justify-between gap-2">
+@@ -79,58 +81,41 @@ function Preview({ form, units, range }: { form: FormValues; units: ScheduleUnit
+             ))}
+           </div>
+           : <span />}
+-        <div className="flex items-center gap-1.5">
+-          <Button type="button" size="sm" variant="secondary" onClick={() => setMonthIndex(Math.max(0, monthIndex - 1))} disabled={monthIndex <= 0} aria-label="Bulan sebelumnya"><ChevronLeft size={15} /></Button>
+-          <span className="min-w-32 text-center text-sm font-semibold capitalize text-slate-700">{monthLabel(month)}</span>
+-          <Button type="button" size="sm" variant="secondary" onClick={() => setMonthIndex(Math.min(months.length - 1, monthIndex + 1))} disabled={monthIndex >= months.length - 1} aria-label="Bulan berikutnya"><ChevronRight size={15} /></Button>
+-        </div>
++        <MonthNav label={monthLabel(month)} onPrev={() => setMonthIndex(Math.max(0, monthIndex - 1))} onNext={() => setMonthIndex(Math.min(months.length - 1, monthIndex + 1))} canPrev={monthIndex > 0} canNext={monthIndex < months.length - 1} />
+       </div>
+ 
+       {monthStats && (
+         <p className="text-xs text-slate-600"><b className="text-slate-800">{monthStats.work}</b> hari kerja · <b className="text-slate-800">{monthStats.off}</b> libur · total jam kerja bulan ini <b className="text-slate-800">{formatWorkMinutes(monthStats.minutes)}</b></p>
+       )}
+ 
+-      <div className="overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2 [scrollbar-width:thin]">
+-        <div className="grid min-w-[640px] grid-cols-7 gap-1.5">
+-          {WEEKDAYS.map((weekday) => <div key={weekday.value} className={`py-1 text-center text-[11px] font-semibold uppercase tracking-wide ${weekday.value >= 6 ? "text-red-500" : "text-slate-500"}`}>{weekday.short}</div>)}
+-          {cells.map((date) => {
+-            const dayNumber = parseISODate(date).getDate();
+-            if (!date.startsWith(month) || date < range.start || date > range.end) {
+-              return <div key={date} className="min-h-[84px] rounded-lg border border-dashed border-slate-200 p-1.5 text-[11px] text-slate-300">{date.startsWith(month) ? dayNumber : ""}</div>;
+-            }
+-            if (active) {
+-              const shifts = unitShifts(form.pattern, active, date);
+-              const label = shifts ? shifts.map((shift) => shift.name.trim() || "Shift").join(" / ") : "Libur";
+-              return (
+-                <div key={date} className={`relative flex min-h-[84px] flex-col overflow-hidden rounded-lg border ${shifts ? "border-transparent" : "border-slate-300 bg-slate-200"}`}>
+-                  {shifts && <span className="absolute inset-0 flex flex-col" aria-hidden="true">{shifts.map((shift) => <span key={shift.key} className="flex-1" style={{ backgroundColor: shift.color }} />)}</span>}
+-                  <span className="relative flex px-1.5 pt-1.5"><span className="block max-w-full truncate rounded-md bg-white/85 px-1.5 py-0.5 text-[11px] font-bold text-slate-700" title={`(${dayNumber}) ${label}`}>({dayNumber}) {label}</span></span>
+-                  {shifts && (
+-                    <span className="relative mt-auto flex flex-col gap-0.5 px-1.5 pb-1.5">
+-                      {shifts.map((shift) => <span key={shift.key} className="block leading-tight" style={{ color: contrastText(shift.color) }}><span className="block truncate text-[10px] font-semibold tabular-nums">{shift.startTime}–{shift.endTime}</span><span className="block truncate text-[10px] opacity-90">Kerja {formatWorkMinutes(draftMinutes(shift))}</span></span>)}
+-                    </span>
+-                  )}
+-                </div>
+-              );
+-            }
+-            return (
+-              <div key={date} className="flex min-h-[84px] flex-col gap-0.5 rounded-lg border border-slate-200 bg-white p-1">
+-                <span className="inline-flex size-5 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-700">{dayNumber}</span>
+-                {units.map((unit) => {
+-                  const shifts = unitShifts(form.pattern, unit, date);
+-                  return (
+-                    <span key={unit.key} className="flex items-center gap-1 truncate text-[10px] leading-tight text-slate-600" title={`${unit.label}: ${shifts ? shifts.map((shift) => shift.name).join(", ") : "Libur"}`}>
+-                      <span className="size-2 shrink-0 rounded-sm" style={{ backgroundColor: shifts?.[0]?.color ?? "#CBD5E1" }} />
+-                      <span className="truncate"><b className="font-semibold">{unit.label}</b> {shifts ? shifts.map((shift) => shift.name.trim() || "Shift").join("/") : "Libur"}</span>
+-                    </span>
+-                  );
+-                })}
+-              </div>
+-            );
+-          })}
+-        </div>
+-      </div>
+-
++      <CalendarGrid>
++        {cells.map((date) => {
++          if (!date.startsWith(month)) return <BlankCell key={date} />;
++          const dayNumber = parseISODate(date).getDate();
++          if (date < range.start || date > range.end) return <DayCell key={date} day={dayNumber} state="outside" />;
++          if (active) {
++            const shifts = unitShifts(form.pattern, active, date);
++            return <DayCell key={date} day={dayNumber} state={shifts ? "work" : "off"} shifts={shifts?.map((shift) => ({ ...shift, note: `Kerja ${formatWorkMinutes(draftMinutes(shift))}` })) ?? []} />;
++          }
++          return (
++            <div key={date} className={`${CELL_MIN_HEIGHT} flex flex-col gap-0.5 rounded-lg border border-slate-200 bg-white p-1.5`}>
++              <DayNumber day={dayNumber} />
++              {units.map((unit) => {
++                const shifts = unitShifts(form.pattern, unit, date);
++                return (
++                  <span key={unit.key} className="flex items-center gap-1 truncate text-[10px] leading-tight text-slate-600" title={`${unit.label}: ${shifts ? shifts.map((shift) => shift.name).join(", ") : "Libur"}`}>
++                    <span className="size-2 shrink-0 rounded-sm" style={{ backgroundColor: shifts?.[0]?.color ?? "#CBD5E1" }} />
++                    <span className="truncate"><b className="font-semibold">{unit.label}</b> {shifts ? shifts.map((shift) => shift.name.trim() || "Shift").join("/") : "Libur"}</span>
++                  </span>
++                );
++              })}
++            </div>
++          );
++        })}
++      </CalendarGrid>
++      <CalendarLegend shifts={legendShifts}>
++        {!active && <span className="text-slate-400">Pilih tab grup untuk melihat detail jam tiap hari.</span>}
++      </CalendarLegend>
+     </div>
+   );
+ }
+diff --git a/admin/src/components/shift-schedule/template-schedule-editor.tsx b/admin/src/components/shift-schedule/template-schedule-editor.tsx
+index 925ed75..03d86ff 100644
+--- a/admin/src/components/shift-schedule/template-schedule-editor.tsx
++++ b/admin/src/components/shift-schedule/template-schedule-editor.tsx
+@@ -1,23 +1,19 @@
+ "use client";
+ 
+ import { useMemo, useState } from "react";
+-import type { ReactNode } from "react";
+-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Copy } from "lucide-react";
++import { ArrowLeft, ChevronDown, Copy } from "lucide-react";
+ import { addDays, endOfMonth, eachISODate, parseISODate, startOfMonth, startOfWeek } from "@/lib/dates";
+ import { Button } from "@/components/ui/button";
+ import { Modal } from "@/components/ui/modal";
++import { BlankCell, CalendarGrid, CalendarLegend, DayCell, MonthNav, isoWeekday, uniqueShifts } from "./calendar-ui";
+ import { ShiftInlineEditor } from "./shift-inline-editor";
+ import { shiftDate } from "./template-form";
+-import { WEEKDAYS, cloneDrafts, contrastText, draftError, draftMinutes, formatWorkMinutes, monthLabel, newShiftDraft } from "./types";
++import { WEEKDAYS, cloneDrafts, draftError, draftMinutes, formatWorkMinutes, monthLabel, newShiftDraft } from "./types";
+ import type { ShiftDraft } from "./types";
+ 
+ export type DayDraft = { weekday: number; work: boolean; shifts: ShiftDraft[] };
+ export type DateMap = Record<string, ShiftDraft[]>;
+ 
+-function isoWeekday(date: string) {
+-  return ((parseISODate(date).getDay() + 6) % 7) + 1;
+-}
+-
+ export function WeeklyEditor({ days, onChange, disabled }: { days: DayDraft[]; onChange: (next: DayDraft[]) => void; disabled?: boolean }) {
+   const [openDay, setOpenDay] = useState<number | null>(null);
+ 
+@@ -177,30 +173,16 @@ export function MonthCalendarEditor({
+         </div>
+         <span className="text-slate-400">Klik tanggal untuk mengisi jadwal. Default: libur.</span>
+       </div>
+-      <div className="overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2 [scrollbar-width:thin]">
+-        <div className="grid min-w-[560px] grid-cols-7 gap-1.5">
+-          {WEEKDAYS.map((weekday) => <div key={weekday.value} className={`py-1 text-center text-[11px] font-semibold uppercase tracking-wide ${weekday.value >= 6 ? "text-red-500" : "text-slate-500"}`}>{weekday.short}</div>)}
+-          {cells.map((date) => {
+-            const dayNumber = parseISODate(date).getDate();
+-            if (!date.startsWith(month)) return <div key={date} className="min-h-[68px] rounded-lg border border-dashed border-slate-200" />;
+-            const inRange = date >= rangeStart && date <= rangeEnd;
+-            const shifts = dates[date];
+-            const isSelected = activeDate === date;
+-            if (!inRange) return <div key={date} title="Di luar masa berlaku" className="min-h-[68px] rounded-lg border border-dashed border-slate-200 p-1.5 text-[11px] text-slate-300">{dayNumber}</div>;
+-            return (
+-              <button key={date} type="button" disabled={disabled} onClick={() => select(date)} aria-pressed={isSelected} className={`relative flex min-h-[68px] flex-col overflow-hidden rounded-lg border text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${isSelected ? "ring-2 ring-blue-600 ring-offset-1" : ""} ${shifts ? "border-transparent" : "border-slate-300 bg-slate-200 hover:bg-slate-300"}`}>
+-                {shifts && <span className="absolute inset-0 flex flex-col" aria-hidden="true">{shifts.map((shift) => <span key={shift.key} className="flex-1" style={{ backgroundColor: shift.color }} />)}</span>}
+-                <span className="relative px-1.5 pt-1"><span className="inline-flex size-5 items-center justify-center rounded-full bg-white/85 text-[11px] font-bold text-slate-700">{dayNumber}</span></span>
+-                <span className="relative mt-auto flex flex-col gap-0.5 px-1.5 pb-1">
+-                  {shifts
+-                    ? shifts.map((shift) => <span key={shift.key} className="block truncate text-[10px] font-bold leading-tight" style={{ color: contrastText(shift.color) }}>{shift.name.trim() || "Shift"} <span className="font-normal tabular-nums opacity-90">{shift.startTime}</span></span>)
+-                    : <span className="text-[11px] font-bold text-slate-600">Libur</span>}
+-                </span>
+-              </button>
+-            );
+-          })}
+-        </div>
+-      </div>
++      <CalendarGrid>
++        {cells.map((date) => {
++          const dayNumber = parseISODate(date).getDate();
++          if (!date.startsWith(month)) return <BlankCell key={date} />;
++          if (date < rangeStart || date > rangeEnd) return <DayCell key={date} day={dayNumber} state="outside" />;
++          const shifts = dates[date];
++          return <DayCell key={date} day={dayNumber} state={shifts ? "work" : "off"} shifts={shifts} selected={activeDate === date} disabled={disabled} onClick={() => select(date)} />;
++        })}
++      </CalendarGrid>
++      <CalendarLegend shifts={uniqueShifts(inMonthDates.flatMap((date) => dates[date] ?? []))} />
+ 
+       <Modal open={Boolean(activeDate)} onClose={() => select(null)}
+         title={activeDate ? parseISODate(activeDate).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "Atur jadwal"}
+@@ -241,7 +223,7 @@ export function monthsBetween(startMonth: string, endMonth: string) {
+   return result;
+ }
+ 
+-export function MonthlyEditor({ rangeStart, rangeEnd, dates, onChange, disabled, validity }: { rangeStart: string; rangeEnd: string; dates: DateMap; onChange: (next: DateMap) => void; disabled?: boolean; validity?: ReactNode }) {
++export function MonthlyEditor({ rangeStart, rangeEnd, dates, onChange, disabled }: { rangeStart: string; rangeEnd: string; dates: DateMap; onChange: (next: DateMap) => void; disabled?: boolean }) {
+   const months = useMemo(() => monthsBetween(rangeStart.slice(0, 7), rangeEnd.slice(0, 7)), [rangeStart, rangeEnd]);
+   const [selectedMonth, setSelectedMonth] = useState("");
+   const month = months.includes(selectedMonth) ? selectedMonth : months[0];
+@@ -250,13 +232,9 @@ export function MonthlyEditor({ rangeStart, rangeEnd, dates, onChange, disabled,
+ 
+   return (
+     <div className="space-y-3">
+-      <div className="flex flex-wrap items-end justify-between gap-3">
+-        {validity ?? <span />}
+-        <div className="flex items-center gap-1.5">
+-          <Button type="button" size="sm" variant="secondary" onClick={() => setSelectedMonth(months[index - 1])} disabled={index <= 0} aria-label="Bulan sebelumnya"><ChevronLeft size={15} /></Button>
+-          <span className="min-w-32 text-center text-sm font-semibold capitalize text-slate-700">{monthLabel(month)}</span>
+-          <Button type="button" size="sm" variant="secondary" onClick={() => setSelectedMonth(months[index + 1])} disabled={index >= months.length - 1} aria-label="Bulan berikutnya"><ChevronRight size={15} /></Button>
+-        </div>
++      <div className="flex flex-wrap items-center justify-between gap-2">
++        <p className="text-xs font-medium text-slate-600">Jadwal per Tanggal* <span className="font-normal text-slate-400">· bulan {index + 1} dari {months.length}</span></p>
++        <MonthNav label={monthLabel(month)} onPrev={() => setSelectedMonth(months[index - 1])} onNext={() => setSelectedMonth(months[index + 1])} canPrev={index > 0} canNext={index < months.length - 1} />
+       </div>
+       <MonthCalendarEditor key={month} month={month} rangeStart={rangeStart} rangeEnd={rangeEnd} dates={dates} onChange={onChange} disabled={disabled} />
+     </div>
+diff --git a/admin/src/components/shift-schedule/template-stepper.tsx b/admin/src/components/shift-schedule/template-stepper.tsx
+new file mode 100644
+index 0000000..b9c8c3d
+--- /dev/null
++++ b/admin/src/components/shift-schedule/template-stepper.tsx
+@@ -0,0 +1,68 @@
++"use client";
++
++import { Check } from "lucide-react";
++import type { StepDef } from "./template-form";
++
++/**
++ * Stepper horizontal: lingkaran bernomor yang dihubungkan garis.
++ * - langkah aktif    : lingkaran biru dengan cincin
++ * - langkah sudah dikunjungi : lingkaran hijau + centang (bisa diklik untuk kembali)
++ * - langkah berikutnya : lingkaran abu-abu berbingkai
++ * Seluruh tampilan stepper ada di file ini saja, sehingga mudah disesuaikan.
++ */
++export function TemplateStepper({
++  steps,
++  current,
++  reached,
++  onSelect,
++  disabled = false,
++}: {
++  steps: StepDef[];
++  current: number;
++  reached: number;
++  onSelect: (index: number) => void;
++  disabled?: boolean;
++}) {
++  return (
++    <nav aria-label="Langkah pembuatan penugasan" className="shrink-0">
++      <ol className="flex items-center">
++        {steps.map((step, index) => {
++          const isCurrent = index === current;
++          const visited = index <= reached && !isCurrent;
++          const last = index === steps.length - 1;
++          const connectorDone = index + 1 <= reached;
++
++          const circle = isCurrent
++            ? "bg-blue-600 text-white ring-4 ring-blue-100"
++            : visited
++              ? "bg-emerald-600 text-white"
++              : "border-2 border-slate-300 bg-white text-slate-500";
++          const title = isCurrent ? "text-slate-900" : visited ? "text-emerald-700" : "text-slate-500";
++
++          return (
++            <li key={`${step.id}-${index}`} className={`flex items-center gap-3 ${last ? "" : "flex-1"}`}>
++              <button
++                type="button"
++                disabled={!visited || disabled}
++                onClick={() => onSelect(index)}
++                aria-current={isCurrent ? "step" : undefined}
++                className="group flex min-w-0 items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-default"
++              >
++                <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition ${circle}`}>
++                  {visited ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : index + 1}
++                </span>
++                <span className={`min-w-0 ${isCurrent ? "block" : "hidden sm:block"}`}>
++                  <span className="block text-[11px] font-medium uppercase tracking-wide text-slate-400">Langkah {index + 1}</span>
++                  <span className={`block truncate text-sm font-semibold ${title} ${visited ? "group-hover:underline" : ""}`}>{step.label}</span>
++                  {step.description && <span className="hidden truncate text-xs text-slate-500 lg:block">{step.description}</span>}
++                </span>
++                <span className="sr-only">{visited ? " (selesai)" : isCurrent ? " (sedang diisi)" : " (belum dikerjakan)"}</span>
++              </button>
++              {!last && <span aria-hidden="true" className={`h-0.5 min-w-4 flex-1 rounded-full transition-colors ${connectorDone ? "bg-emerald-400" : "bg-slate-200"}`} />}
++            </li>
++          );
++        })}
++      </ol>
++    </nav>
++  );
++}
+diff --git a/admin/src/components/shift-schedule/template-tab.tsx b/admin/src/components/shift-schedule/template-tab.tsx
+index f6760b8..50b5cef 100644
+--- a/admin/src/components/shift-schedule/template-tab.tsx
++++ b/admin/src/components/shift-schedule/template-tab.tsx
+@@ -302,7 +302,7 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
+ 
+       </>)}
+ 
+-      <Modal open={formOpen} onClose={() => !saving && setCloseConfirmOpen(true)} fixedHeight title={editing ? "Edit Template Jadwal" : "Buat Template Jadwal"} description="Ikuti langkah-langkah berikut: info template, pengaturan shift, lalu review sebelum disimpan." width="max-w-5xl" closeDisabled={saving}>
++      <Modal open={formOpen} onClose={() => !saving && setCloseConfirmOpen(true)} fixedHeight height="h-[min(52rem,calc(100dvh-2rem))]" title={editing ? "Edit Template Jadwal" : "Buat Template Jadwal"} description="Ikuti 3 langkah berikut: info & masa berlaku, pengaturan shift, lalu review sebelum disimpan." width="max-w-5xl" closeDisabled={saving}>
+         {formOpen && (
+           <TemplateWizard
+             form={form}
+diff --git a/admin/src/components/shift-schedule/template-validity-picker.tsx b/admin/src/components/shift-schedule/template-validity-picker.tsx
+index c09e73b..fbe03b5 100644
+--- a/admin/src/components/shift-schedule/template-validity-picker.tsx
++++ b/admin/src/components/shift-schedule/template-validity-picker.tsx
+@@ -1,76 +1,73 @@
+ "use client";
+ 
+-import { useEffect, useRef, useState } from "react";
+-import { CalendarRange, ChevronDown } from "lucide-react";
++import { CalendarRange } from "lucide-react";
+ import { Button } from "@/components/ui/button";
+-import { PRESET_DAYS, rangeOf, shiftDate } from "./template-form";
++import { PRESET_DAYS, periodLabel, rangeOf, shiftDate } from "./template-form";
+ import type { FormValues } from "./template-form";
+-import { formatRange, monthLabel, rangeSpan } from "./types";
++import { rangeSpan } from "./types";
+ 
+-const fieldClass = "h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-normal text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
++const fieldClass = "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60";
+ 
++/**
++ * Input masa berlaku jadwal. Berada di langkah 1 (Info & masa berlaku)
++ * dan tampil langsung (inline) karena bentuk input mengikuti "Tipe template":
++ * rentang tanggal (mingguan), rentang bulan (bulanan), atau satu tahun (tahunan).
++ */
+ export function ValidityPicker({ form, onChange, disabled }: { form: FormValues; onChange: (patch: Partial<FormValues>) => void; disabled?: boolean }) {
+-  const [open, setOpen] = useState(false);
+-  const box = useRef<HTMLDivElement>(null);
+-
+-  useEffect(() => {
+-    if (!open) return;
+-    const close = (event: MouseEvent) => { if (box.current && !box.current.contains(event.target as Node)) setOpen(false); };
+-    document.addEventListener("mousedown", close);
+-    return () => document.removeEventListener("mousedown", close);
+-  }, [open]);
+-
+   const range = rangeOf(form);
+   const span = range ? rangeSpan(range.start, range.end) : null;
+-  const summary = !span
+-    ? "Pilih masa berlaku"
+-    : form.pattern === "MONTHLY"
+-      ? (form.startMonth === form.endMonth ? monthLabel(form.startMonth) : `${monthLabel(form.startMonth)} – ${monthLabel(form.endMonth)}`)
+-      : form.pattern === "YEARLY" ? `Tahun ${form.year}` : formatRange(range!.start, range!.end);
+ 
+   return (
+-    <div ref={box} className="relative">
+-      <p className="mb-1.5 text-xs font-medium text-slate-600">Masa berlaku jadwal*</p>
+-      <button type="button" disabled={disabled} onClick={() => setOpen((value) => !value)} aria-expanded={open} className="flex h-10 w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-left text-sm text-slate-800 outline-none hover:border-slate-300 focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-100 disabled:opacity-60">
+-        <CalendarRange size={15} className="shrink-0 text-slate-400" />
+-        <span className="min-w-0 flex-1 truncate">{summary}</span>
+-        {span && <span className="shrink-0 text-[11px] text-slate-500">{span.days} hari</span>}
+-        <ChevronDown size={15} className={`shrink-0 text-slate-400 transition ${open ? "rotate-180" : ""}`} />
+-      </button>
++    <div role="group" aria-labelledby="validity-label" className="space-y-3">
++      <p id="validity-label" className="text-xs font-medium text-slate-600">Masa berlaku jadwal*</p>
+ 
+-      {open && (
+-        <div className="absolute left-0 top-full z-30 mt-1.5 w-full min-w-72 max-w-md space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
+-          {form.pattern === "WEEKLY" && (<>
+-            <div className="grid grid-cols-2 gap-2">
+-              <label className="space-y-1 text-[11px] font-medium text-slate-500">Dari tanggal
+-                <input type="date" value={form.startDate} onChange={(event) => onChange({ startDate: event.target.value, endDate: form.endDate < event.target.value ? event.target.value : form.endDate })} className={fieldClass} />
+-              </label>
+-              <label className="space-y-1 text-[11px] font-medium text-slate-500">Sampai tanggal
+-                <input type="date" min={form.startDate} value={form.endDate} onChange={(event) => onChange({ endDate: event.target.value })} className={fieldClass} />
+-              </label>
+-            </div>
+-            <div className="flex flex-wrap gap-1.5">
+-              {PRESET_DAYS.map((preset) => <Button key={preset.days} type="button" size="sm" variant="secondary" disabled={!form.startDate} onClick={() => onChange({ endDate: shiftDate(form.startDate, preset.days - 1) })}>{preset.label}</Button>)}
+-            </div>
+-          </>)}
+-          {form.pattern === "MONTHLY" && (
+-            <div className="grid grid-cols-2 gap-2">
+-              <label className="space-y-1 text-[11px] font-medium text-slate-500">Dari bulan
+-                <input type="month" value={form.startMonth} onChange={(event) => onChange({ startMonth: event.target.value, endMonth: form.endMonth < event.target.value ? event.target.value : form.endMonth })} className={fieldClass} />
+-              </label>
+-              <label className="space-y-1 text-[11px] font-medium text-slate-500">Sampai bulan
+-                <input type="month" min={form.startMonth} value={form.endMonth} onChange={(event) => onChange({ endMonth: event.target.value })} className={fieldClass} />
+-              </label>
+-            </div>
+-          )}
+-          {form.pattern === "YEARLY" && (
+-            <label className="block space-y-1 text-[11px] font-medium text-slate-500">Tahun
+-              <input type="number" min={2000} max={2100} step={1} value={form.year} onChange={(event) => onChange({ year: event.target.value })} className={fieldClass} />
++      {form.pattern === "WEEKLY" && (
++        <div className="space-y-2.5">
++          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
++            <label className="space-y-1 text-[11px] font-medium text-slate-500">Dari tanggal
++              <input type="date" required value={form.startDate} disabled={disabled} onChange={(event) => onChange({ startDate: event.target.value, endDate: form.endDate < event.target.value ? event.target.value : form.endDate })} className={fieldClass} />
++            </label>
++            <label className="space-y-1 text-[11px] font-medium text-slate-500">Sampai tanggal
++              <input type="date" required min={form.startDate} value={form.endDate} disabled={disabled} onChange={(event) => onChange({ endDate: event.target.value })} className={fieldClass} />
+             </label>
+-          )}
+-          <div className="flex justify-end"><Button type="button" size="sm" onClick={() => setOpen(false)}>Selesai</Button></div>
++          </div>
++          <div className="flex flex-wrap items-center gap-1.5">
++            <span className="mr-1 text-[11px] font-medium text-slate-500">Durasi cepat dari tanggal awal:</span>
++            {PRESET_DAYS.map((preset) => {
++              const active = Boolean(form.startDate) && form.endDate === shiftDate(form.startDate, preset.days - 1);
++              return (
++                <Button key={preset.days} type="button" size="sm" variant={active ? "primary" : "secondary"} aria-pressed={active} disabled={disabled || !form.startDate} onClick={() => onChange({ endDate: shiftDate(form.startDate, preset.days - 1) })}>{preset.label}</Button>
++              );
++            })}
++          </div>
++        </div>
++      )}
++
++      {form.pattern === "MONTHLY" && (
++        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
++          <label className="space-y-1 text-[11px] font-medium text-slate-500">Dari bulan
++            <input type="month" required value={form.startMonth} disabled={disabled} onChange={(event) => onChange({ startMonth: event.target.value, endMonth: form.endMonth < event.target.value ? event.target.value : form.endMonth })} className={fieldClass} />
++          </label>
++          <label className="space-y-1 text-[11px] font-medium text-slate-500">Sampai bulan
++            <input type="month" required min={form.startMonth} value={form.endMonth} disabled={disabled} onChange={(event) => onChange({ endMonth: event.target.value })} className={fieldClass} />
++          </label>
+         </div>
+       )}
++
++      {form.pattern === "YEARLY" && (
++        <label className="block max-w-48 space-y-1 text-[11px] font-medium text-slate-500">Tahun
++          <input type="number" required min={2000} max={2100} step={1} value={form.year} disabled={disabled} onChange={(event) => onChange({ year: event.target.value })} className={fieldClass} />
++        </label>
++      )}
++
++      {span && (
++        <p className="flex flex-wrap items-center gap-x-1.5 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
++          <CalendarRange size={14} className="text-slate-400" aria-hidden="true" />
++          Berlaku <b className="text-slate-800">{periodLabel(form)}</b>
++          <span className="text-slate-400">·</span>
++          <b className="text-slate-800">{span.days} hari</b>
++        </p>
++      )}
+     </div>
+   );
+ }
+diff --git a/admin/src/components/shift-schedule/template-wizard.tsx b/admin/src/components/shift-schedule/template-wizard.tsx
+index acfaad9..bad5945 100644
+--- a/admin/src/components/shift-schedule/template-wizard.tsx
++++ b/admin/src/components/shift-schedule/template-wizard.tsx
+@@ -1,8 +1,8 @@
+ "use client";
+ 
+-import { useEffect, useMemo, useRef, useState } from "react";
++import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+ import type { Dispatch, ReactNode, SetStateAction } from "react";
+-import { ArrowLeft, ArrowRight, Check, Save } from "lucide-react";
++import { ArrowLeft, ArrowRight, Briefcase, CalendarRange, Save } from "lucide-react";
+ import { apiFetch } from "@/lib/auth";
+ import { readError } from "@/lib/api-error";
+ import { Button } from "@/components/ui/button";
+@@ -10,12 +10,13 @@ import type { EmployeeLite } from "@/components/schedules/types";
+ import { GroupStep } from "./template-group-step";
+ import { ValidityPicker } from "./template-validity-picker";
+ import { ReviewStep } from "./template-review";
++import { TemplateStepper } from "./template-stepper";
+ import { MonthlyEditor, WeeklyEditor, YearlyEditor } from "./template-schedule-editor";
+-import { buildPayload, buildSteps, rangeOf, rangeProblem, seedGroups, validateStep } from "./template-form";
++import { buildPayload, buildSteps, periodLabel, rangeOf, rangeProblem, seedGroups, validateStep } from "./template-form";
+ import type { FormValues } from "./template-form";
+ import { conflictIssues, unitsOf } from "./template-validation";
+ import type { Issue, OverlapState } from "./template-validation";
+-import { MODE_OPTIONS, PATTERN_OPTIONS } from "./types";
++import { MODE_OPTIONS, PATTERN_OPTIONS, rangeSpan } from "./types";
+ import type { ScheduleTemplate, TemplateMode, TemplateListResponse, TemplatePattern } from "./types";
+ 
+ const inputClass = "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+@@ -37,6 +38,19 @@ async function fetchEmployees(jabatanId: string): Promise<EmployeeLite[]> {
+   return result;
+ }
+ 
++/** Kotak bagian pada langkah 1: judul + petunjuk singkat agar tiap kelompok isian jelas fungsinya. */
++function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
++  return (
++    <section className="space-y-3 rounded-xl border border-slate-200 p-4">
++      <div>
++        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
++        {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
++      </div>
++      {children}
++    </section>
++  );
++}
++
+ export function TemplateWizard({
+   form,
+   setForm,
+@@ -113,14 +127,16 @@ export function TemplateWizard({
+     return () => { active = false; };
+   }, [onReview, jabatanId]);
+ 
+-  const stepIndexOf = (target: "info" | "groups" | { unitKey: string }) => {
++  const stepIndexOf = useCallback((target: "info" | "groups" | { unitKey: string }) => {
+     if (target === "info") return 0;
+     const index = steps.findIndex((item) => item.id === (form.mode === "REGULAR" ? "schedule" : "groups"));
+     return index >= 0 ? index : undefined;
+-  };
++  }, [steps, form.mode]);
+ 
+   const reviewIssues: Issue[] = useMemo(() => {
+-    if (!onReview || !range || rangeError) return [];
++    if (!onReview) return [];
++    // Masa berlaku kini diisi di langkah 1; bila tidak valid, tahan penyimpanan dan arahkan ke sana.
++    if (!range || rangeError) return [{ level: "error", step: 0, message: rangeError ?? "Masa berlaku jadwal belum lengkap." }];
+     const blocking: Issue[] = [];
+     steps.forEach((item, index) => {
+       if (item.id === "review") return;
+@@ -129,7 +145,7 @@ export function TemplateWizard({
+     });
+     if (blocking.length > 0) return blocking;
+     return conflictIssues({ form, range, employees, overlap, editing, stepIndexOf });
+-  }, [onReview, form, range, steps, employees, employeesLoaded, overlap, editing]);
++  }, [onReview, form, range, rangeError, steps, employees, employeesLoaded, overlap, editing, stepIndexOf]);
+ 
+   const hasBlocking = reviewIssues.some((issue) => issue.level === "error");
+   const checking = onReview && overlap.status === "loading";
+@@ -141,6 +157,21 @@ export function TemplateWizard({
+     setReached((value) => Math.max(value, index));
+   }
+ 
++  /** Dipakai stepper: mundur bebas, maju hanya jika langkah-langkah di antaranya masih valid. */
++  function jump(index: number) {
++    if (index <= safeStep) return go(index);
++    const loaded = employeesLoaded || form.mode === "REGULAR";
++    for (let position = safeStep; position < index; position += 1) {
++      const problem = validateStep(steps[position], form, loaded);
++      if (problem) {
++        setStep(position);
++        setStepError(problem);
++        return;
++      }
++    }
++    go(index);
++  }
++
+   function next() {
+     const problem = validateStep(current, form, employeesLoaded);
+     if (problem) {
+@@ -171,19 +202,17 @@ export function TemplateWizard({
+ 
+   const patchForm = (patch: Partial<FormValues>) => setForm((currentForm) => ({ ...currentForm, ...patch }));
+   const patternHint = PATTERN_OPTIONS.find((option) => option.value === form.pattern)?.hint;
++  const span = range ? rangeSpan(range.start, range.end) : null;
+ 
+-  function renderScheduleEditor(days: FormValues["days"], dates: FormValues["dates"], onDays: (next: FormValues["days"]) => void, onDates: (next: FormValues["dates"]) => void, scope: string, validity?: ReactNode) {
++  function renderScheduleEditor(days: FormValues["days"], dates: FormValues["dates"], onDays: (next: FormValues["days"]) => void, onDates: (next: FormValues["dates"]) => void, scope: string) {
+     if (!range || rangeError) return null;
+     if (form.pattern === "WEEKLY") return <WeeklyEditor days={days} onChange={onDays} disabled={saving} />;
+-    if (form.pattern === "MONTHLY") return <MonthlyEditor key={scope} rangeStart={range.start} rangeEnd={range.end} dates={dates} onChange={onDates} disabled={saving} validity={validity} />;
++    if (form.pattern === "MONTHLY") return <MonthlyEditor key={scope} rangeStart={range.start} rangeEnd={range.end} dates={dates} onChange={onDates} disabled={saving} />;
+     return <YearlyEditor key={`${scope}_${form.year}`} year={form.year} rangeStart={range.start} rangeEnd={range.end} dates={dates} onChange={onDates} disabled={saving} />;
+   }
+ 
+   const rangeAlert = rangeError && <div role="alert" className="shrink-0 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700">{rangeError}</div>;
+ 
+-  const validityPicker = <ValidityPicker form={form} onChange={patchForm} disabled={saving} />;
+-  const inlineValidity = form.pattern === "MONTHLY";
+-
+   function groupSchedule(group: FormValues["groups"][number]) {
+     return renderScheduleEditor(
+       group.days,
+@@ -194,76 +223,86 @@ export function TemplateWizard({
+     );
+   }
+ 
++  const showContext = current.id === "schedule" || current.id === "groups";
++
+   return (
+     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col gap-4">
+-      <nav aria-label="Langkah pembuatan template" className="-mx-1 shrink-0 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+-        <ol className="flex min-w-max items-center gap-1.5">
+-          {steps.map((item, index) => {
+-            const visited = index <= reached && index !== safeStep;
+-            const done = visited;
+-            const clickable = visited && !saving;
+-            const isCurrent = index === safeStep;
+-            return (
+-              <li key={`${item.id}-${index}`} className="flex items-center gap-1.5">
+-                {index > 0 && <span aria-hidden="true" className="h-px w-4 bg-slate-200" />}
+-                <button type="button" disabled={!clickable} onClick={() => go(index)} aria-current={isCurrent ? "step" : undefined} className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition ${isCurrent ? "border-blue-600 bg-blue-50 text-blue-700" : done ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100" : "border-slate-200 bg-white text-slate-500"} disabled:cursor-default`}>
+-                  <span className={`flex size-5 items-center justify-center rounded-full text-[11px] font-bold ${isCurrent ? "bg-blue-600 text-white" : done ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-600"}`}>{done ? <Check size={12} /> : index + 1}</span>
+-                  <span className="max-w-40 truncate">{item.label}</span>
+-                </button>
+-              </li>
+-            );
+-          })}
+-        </ol>
+-      </nav>
+-
+-      <div className={`-mx-1 min-h-0 flex-1 px-1 pb-1 [scrollbar-width:thin] ${current.id === "groups" ? "flex flex-col gap-4 overflow-y-auto lg:overflow-hidden" : "space-y-5 overflow-y-auto"}`}>
+-        {current.id === "info" && (<>
+-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+-            <label className="space-y-1.5 text-xs font-medium text-slate-600">Nama Template*
+-              <input required minLength={2} maxLength={100} value={form.name} onChange={(event) => patchForm({ name: event.target.value })} placeholder="Contoh: Customer Service Triwulan 1" className={inputClass} />
+-            </label>
+-            {jabatanField}
+-          </div>
+-          <label className="block space-y-1.5 text-xs font-medium text-slate-600">Deskripsi <span className="font-normal text-slate-400">(opsional)</span>
+-            <textarea maxLength={500} rows={2} value={form.description} onChange={(event) => patchForm({ description: event.target.value })} className="w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+-          </label>
+-          <label className="block space-y-1.5 text-xs font-medium text-slate-600">Tipe Template*
+-            <select value={form.pattern} disabled={saving} onChange={(event) => changePattern(event.target.value as TemplatePattern)} className={inputClass}>
+-              {PATTERN_OPTIONS.map((option) => <option key={option.value} value={option.value}>{PATTERN_LABEL[option.value]}</option>)}
+-            </select>
+-            {patternHint && <span className="block text-[11px] font-normal text-slate-500">{patternHint}</span>}
+-          </label>
+-          <fieldset className="space-y-2">
+-            <legend className="text-xs font-medium text-slate-600">Tipe Jadwal*</legend>
+-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+-              {MODE_OPTIONS.map((option) => (
+-                <label key={option.value} className={`cursor-pointer rounded-xl border p-3 transition ${form.mode === option.value ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600" : "border-slate-200 bg-white hover:border-slate-300"}`}>
+-                  <span className="flex items-center gap-2 text-sm font-semibold text-slate-800">
+-                    <input type="radio" name="mode" value={option.value} checked={form.mode === option.value} disabled={saving} onChange={() => changeMode(option.value)} className="size-4 accent-blue-600" />{option.label}
+-                  </span>
+-                  <span className="mt-1 block text-xs leading-5 text-slate-500">{option.hint}</span>
++      <TemplateStepper steps={steps} current={safeStep} reached={reached} onSelect={jump} disabled={saving} />
++
++      {showContext && (
++        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
++          <span className="inline-flex items-center gap-1.5"><Briefcase size={13} className="text-slate-400" aria-hidden="true" /><b className="font-semibold text-slate-800">{jabatanName || "-"}</b></span>
++          <span className="inline-flex items-center gap-1.5"><CalendarRange size={13} className="text-slate-400" aria-hidden="true" />{PATTERN_LABEL[form.pattern]} · {periodLabel(form)}{span && <span className="text-slate-400"> ({span.days} hari)</span>}</span>
++          <button type="button" onClick={() => go(0)} disabled={saving} className="ml-auto font-semibold text-blue-700 hover:underline disabled:opacity-50">Ubah di langkah 1</button>
++        </div>
++      )}
++
++      <div className={`-mx-1 min-h-0 flex-1 px-1 pb-1 [scrollbar-width:thin] ${current.id === "groups" ? "flex flex-col gap-3 overflow-y-auto lg:overflow-hidden" : "space-y-5 overflow-y-auto"}`}>
++        {current.id === "info" && (
++          <div className="space-y-4">
++            <Section title="Informasi dasar" hint="Beri nama penugasan dan pilih jabatan yang akan mengikuti jadwal ini.">
++              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
++                <label className="space-y-1.5 text-xs font-medium text-slate-600">Nama template*
++                  <input required minLength={2} maxLength={100} value={form.name} onChange={(event) => patchForm({ name: event.target.value })} placeholder="Contoh: Customer Service Triwulan 1" className={inputClass} />
+                 </label>
+-              ))}
+-            </div>
+-          </fieldset>
+-        </>)}
++                {jabatanField}
++              </div>
++              <label className="block space-y-1.5 text-xs font-medium text-slate-600">Deskripsi <span className="font-normal text-slate-400">(opsional)</span>
++                <textarea maxLength={500} rows={2} value={form.description} onChange={(event) => patchForm({ description: event.target.value })} className="w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
++              </label>
++            </Section>
++
++            <Section title="Pola & masa berlaku" hint="Pilih cara jadwal berulang, lalu tentukan kapan jadwal ini mulai dan berhenti berlaku.">
++              <fieldset className="space-y-1.5">
++                <legend className="text-xs font-medium text-slate-600">Tipe template*</legend>
++                <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
++                  {PATTERN_OPTIONS.map((option) => {
++                    const active = form.pattern === option.value;
++                    return (
++                      <label key={option.value} className={`cursor-pointer rounded-md px-3 py-2 text-center text-sm font-medium transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-500 ${active ? "bg-white text-blue-700 shadow-sm" : "text-slate-600 hover:text-slate-800"} ${saving ? "cursor-not-allowed opacity-60" : ""}`}>
++                        <input type="radio" name="pattern" value={option.value} checked={active} disabled={saving} onChange={() => changePattern(option.value)} className="sr-only" />
++                        {PATTERN_LABEL[option.value]}
++                      </label>
++                    );
++                  })}
++                </div>
++                {patternHint && <p className="text-[11px] text-slate-500">{patternHint}</p>}
++              </fieldset>
++              <ValidityPicker form={form} onChange={patchForm} disabled={saving} />
++              {rangeAlert}
++            </Section>
++
++            <Section title="Tipe jadwal" hint="Tentukan apakah semua pegawai memakai satu jadwal, atau dibagi ke beberapa grup dengan shift berbeda.">
++              <fieldset>
++                <legend className="sr-only">Tipe jadwal*</legend>
++                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
++                  {MODE_OPTIONS.map((option) => (
++                    <label key={option.value} className={`cursor-pointer rounded-xl border p-3 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-500 ${form.mode === option.value ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600" : "border-slate-200 bg-white hover:border-slate-300"}`}>
++                      <span className="flex items-center gap-2 text-sm font-semibold text-slate-800">
++                        <input type="radio" name="mode" value={option.value} checked={form.mode === option.value} disabled={saving} onChange={() => changeMode(option.value)} className="size-4 accent-blue-600" />{option.label}
++                      </span>
++                      <span className="mt-1 block text-xs leading-5 text-slate-500">{option.hint}</span>
++                    </label>
++                  ))}
++                </div>
++              </fieldset>
++            </Section>
++          </div>
++        )}
+ 
+         {current.id === "schedule" && (<>
+-          {(!inlineValidity || Boolean(rangeError)) && <div className="max-w-md">{validityPicker}</div>}
+           {rangeAlert}
+-          <p className="text-xs text-slate-500">Atur shift untuk seluruh pegawai jabatan <b className="text-slate-700">{jabatanName}</b>.</p>
+-          {renderScheduleEditor(form.days, form.dates, (days) => patchForm({ days }), (dates) => patchForm({ dates }), "regular", inlineValidity ? <div className="w-full sm:w-80">{validityPicker}</div> : undefined)}
++          {renderScheduleEditor(form.days, form.dates, (days) => patchForm({ days }), (dates) => patchForm({ dates }), "regular")}
+         </>)}
+ 
+         {current.id === "groups" && (<>
+-          <div className="max-w-md shrink-0">{validityPicker}</div>
+           {rangeAlert}
+           <GroupStep groups={form.groups} pattern={form.pattern} range={range ?? { start: "0000-01-01", end: "9999-12-31" }} employees={employees} loading={needEmployees && !employeesLoaded} error={employeesError} notice={notice} onChange={(groups) => patchForm({ groups })} disabled={saving} renderSchedule={groupSchedule} />
+         </>)}
+ 
+-        {current.id === "review" && range && (
+-          <ReviewStep form={form} range={range} units={unitsOf(form)} jabatanName={jabatanName} issues={reviewIssues} checking={checking} onGoToStep={go} />
+-        )}
++        {current.id === "review" && (range
++          ? <ReviewStep form={form} range={range} units={unitsOf(form)} jabatanName={jabatanName} issues={reviewIssues} checking={checking} onGoToStep={go} />
++          : <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700"><span>{rangeError ?? "Masa berlaku jadwal belum lengkap."}</span><button type="button" onClick={() => go(0)} className="shrink-0 font-semibold underline underline-offset-2">Perbaiki</button></div>)}
+       </div>
+ 
+       {stepError && <div role="alert" className="shrink-0 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{stepError}</div>}
+diff --git a/admin/src/components/ui/modal.tsx b/admin/src/components/ui/modal.tsx
+index 90e9964..ef31751 100644
+--- a/admin/src/components/ui/modal.tsx
++++ b/admin/src/components/ui/modal.tsx
+@@ -14,6 +14,7 @@ export function Modal({
+   width = "max-w-xl",
+   closeDisabled = false,
+   fixedHeight = false,
++  height = "h-[min(46rem,calc(100dvh-2rem))]",
+ }: {
+   open: boolean;
+   onClose: () => void;
+@@ -23,6 +24,8 @@ export function Modal({
+   width?: string;
+   closeDisabled?: boolean;
+   fixedHeight?: boolean;
++  /** Kelas tinggi dialog saat `fixedHeight` aktif. Default sama seperti sebelumnya (46rem). */
++  height?: string;
+ }) {
+   const ref = useRef<HTMLDialogElement>(null);
+   const openRef = useRef(open);
+@@ -56,7 +59,7 @@ export function Modal({
+       onClick={(event) => { event.stopPropagation(); if (event.target === event.currentTarget && !closeDisabled) onClose(); }}
+       onKeyDown={(event) => event.stopPropagation()}
+       onSubmit={(event) => event.stopPropagation()}
+-      className={`m-auto w-[calc(100vw-2rem)] ${width} max-h-[calc(100dvh-2rem)] ${fixedHeight ? "h-[min(46rem,calc(100dvh-2rem))] overflow-hidden open:flex open:flex-col" : "overflow-y-auto"} rounded-2xl border border-slate-200 bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-slate-950/40`}
++      className={`m-auto w-[calc(100vw-2rem)] ${width} max-h-[calc(100dvh-2rem)] ${fixedHeight ? `${height} overflow-hidden open:flex open:flex-col` : "overflow-y-auto"} rounded-2xl border border-slate-200 bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-slate-950/40`}
+     >
+       <div className={`${fixedHeight ? "shrink-0" : "sticky top-0 z-10"} flex items-start justify-between gap-4 border-b border-slate-100 bg-white px-5 py-4`}>
+         <div className="min-w-0"><h2 className="text-base font-semibold">{title}</h2>{description && <p className="mt-1 text-sm text-slate-500">{description}</p>}</div>

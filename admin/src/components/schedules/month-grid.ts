@@ -14,6 +14,13 @@ export function monthLabel(month: string, options: Intl.DateTimeFormatOptions = 
   return parseISODate(`${month}-01`).toLocaleDateString("id-ID", options);
 }
 
+const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** Membaca parameter ?month=YYYY-MM dari URL; nilai tidak valid memakai fallback. */
+export function parseMonthParam(value: string | null | undefined, fallback: string) {
+  return value && MONTH_PATTERN.test(value) ? value : fallback;
+}
+
 export function datesOfMonth(month: string) {
   const anchor = parseISODate(`${month}-01`);
   return eachISODate(startOfMonth(anchor), endOfMonth(anchor));

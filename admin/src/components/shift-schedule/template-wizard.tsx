@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
-import { ArrowLeft, ArrowRight, Check, Save } from "lucide-react";
+import { ArrowLeft, ArrowRight, Briefcase, CalendarRange, Save } from "lucide-react";
 import { apiFetch } from "@/lib/auth";
 import { readError } from "@/lib/api-error";
 import { Button } from "@/components/ui/button";
@@ -10,12 +10,13 @@ import type { EmployeeLite } from "@/components/schedules/types";
 import { GroupStep } from "./template-group-step";
 import { ValidityPicker } from "./template-validity-picker";
 import { ReviewStep } from "./template-review";
+import { TemplateStepper } from "./template-stepper";
 import { MonthlyEditor, WeeklyEditor, YearlyEditor } from "./template-schedule-editor";
-import { buildPayload, buildSteps, rangeOf, rangeProblem, seedGroups, validateStep } from "./template-form";
+import { buildPayload, buildSteps, periodLabel, rangeOf, rangeProblem, seedGroups, validateStep } from "./template-form";
 import type { FormValues } from "./template-form";
 import { conflictIssues, unitsOf } from "./template-validation";
 import type { Issue, OverlapState } from "./template-validation";
-import { MODE_OPTIONS, PATTERN_OPTIONS } from "./types";
+import { MODE_OPTIONS, PATTERN_OPTIONS, rangeSpan } from "./types";
 import type { ScheduleTemplate, TemplateMode, TemplateListResponse, TemplatePattern } from "./types";
 
 const inputClass = "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
@@ -113,14 +114,16 @@ export function TemplateWizard({
     return () => { active = false; };
   }, [onReview, jabatanId]);
 
-  const stepIndexOf = (target: "info" | "groups" | { unitKey: string }) => {
+  const stepIndexOf = useCallback((target: "info" | "groups" | { unitKey: string }) => {
     if (target === "info") return 0;
     const index = steps.findIndex((item) => item.id === (form.mode === "REGULAR" ? "schedule" : "groups"));
     return index >= 0 ? index : undefined;
-  };
+  }, [steps, form.mode]);
 
   const reviewIssues: Issue[] = useMemo(() => {
-    if (!onReview || !range || rangeError) return [];
+    if (!onReview) return [];
+    // Masa berlaku kini diisi di langkah 1; bila tidak valid, tahan penyimpanan dan arahkan ke sana.
+    if (!range || rangeError) return [{ level: "error", step: 0, message: rangeError ?? "Masa berlaku jadwal belum lengkap." }];
     const blocking: Issue[] = [];
     steps.forEach((item, index) => {
       if (item.id === "review") return;
@@ -129,7 +132,7 @@ export function TemplateWizard({
     });
     if (blocking.length > 0) return blocking;
     return conflictIssues({ form, range, employees, overlap, editing, stepIndexOf });
-  }, [onReview, form, range, steps, employees, employeesLoaded, overlap, editing]);
+  }, [onReview, form, range, rangeError, steps, employees, employeesLoaded, overlap, editing, stepIndexOf]);
 
   const hasBlocking = reviewIssues.some((issue) => issue.level === "error");
   const checking = onReview && overlap.status === "loading";
@@ -139,6 +142,21 @@ export function TemplateWizard({
     if (steps[index]?.id === "review") setOverlap({ status: "loading", templates: [] });
     setStep(index);
     setReached((value) => Math.max(value, index));
+  }
+
+  /** Dipakai stepper: mundur bebas, maju hanya jika langkah-langkah di antaranya masih valid. */
+  function jump(index: number) {
+    if (index <= safeStep) return go(index);
+    const loaded = employeesLoaded || form.mode === "REGULAR";
+    for (let position = safeStep; position < index; position += 1) {
+      const problem = validateStep(steps[position], form, loaded);
+      if (problem) {
+        setStep(position);
+        setStepError(problem);
+        return;
+      }
+    }
+    go(index);
   }
 
   function next() {
@@ -171,18 +189,16 @@ export function TemplateWizard({
 
   const patchForm = (patch: Partial<FormValues>) => setForm((currentForm) => ({ ...currentForm, ...patch }));
   const patternHint = PATTERN_OPTIONS.find((option) => option.value === form.pattern)?.hint;
+  const span = range ? rangeSpan(range.start, range.end) : null;
 
-  function renderScheduleEditor(days: FormValues["days"], dates: FormValues["dates"], onDays: (next: FormValues["days"]) => void, onDates: (next: FormValues["dates"]) => void, scope: string, validity?: ReactNode) {
+  function renderScheduleEditor(days: FormValues["days"], dates: FormValues["dates"], onDays: (next: FormValues["days"]) => void, onDates: (next: FormValues["dates"]) => void, scope: string) {
     if (!range || rangeError) return null;
     if (form.pattern === "WEEKLY") return <WeeklyEditor days={days} onChange={onDays} disabled={saving} />;
-    if (form.pattern === "MONTHLY") return <MonthlyEditor key={scope} rangeStart={range.start} rangeEnd={range.end} dates={dates} onChange={onDates} disabled={saving} validity={validity} />;
+    if (form.pattern === "MONTHLY") return <MonthlyEditor key={scope} rangeStart={range.start} rangeEnd={range.end} dates={dates} onChange={onDates} disabled={saving} />;
     return <YearlyEditor key={`${scope}_${form.year}`} year={form.year} rangeStart={range.start} rangeEnd={range.end} dates={dates} onChange={onDates} disabled={saving} />;
   }
 
   const rangeAlert = rangeError && <div role="alert" className="shrink-0 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700">{rangeError}</div>;
-
-  const validityPicker = <ValidityPicker form={form} onChange={patchForm} disabled={saving} />;
-  const inlineValidity = form.pattern === "MONTHLY";
 
   function groupSchedule(group: FormValues["groups"][number]) {
     return renderScheduleEditor(
@@ -194,29 +210,21 @@ export function TemplateWizard({
     );
   }
 
+  const showContext = current.id === "schedule" || current.id === "groups";
+
   return (
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col gap-4">
-      <nav aria-label="Langkah pembuatan template" className="-mx-1 shrink-0 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
-        <ol className="flex min-w-max items-center gap-1.5">
-          {steps.map((item, index) => {
-            const visited = index <= reached && index !== safeStep;
-            const done = visited;
-            const clickable = visited && !saving;
-            const isCurrent = index === safeStep;
-            return (
-              <li key={`${item.id}-${index}`} className="flex items-center gap-1.5">
-                {index > 0 && <span aria-hidden="true" className="h-px w-4 bg-slate-200" />}
-                <button type="button" disabled={!clickable} onClick={() => go(index)} aria-current={isCurrent ? "step" : undefined} className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition ${isCurrent ? "border-blue-600 bg-blue-50 text-blue-700" : done ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100" : "border-slate-200 bg-white text-slate-500"} disabled:cursor-default`}>
-                  <span className={`flex size-5 items-center justify-center rounded-full text-[11px] font-bold ${isCurrent ? "bg-blue-600 text-white" : done ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-600"}`}>{done ? <Check size={12} /> : index + 1}</span>
-                  <span className="max-w-40 truncate">{item.label}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
+      <TemplateStepper steps={steps} current={safeStep} reached={reached} onSelect={jump} disabled={saving} />
 
-      <div className={`-mx-1 min-h-0 flex-1 px-1 pb-1 [scrollbar-width:thin] ${current.id === "groups" ? "flex flex-col gap-4 overflow-y-auto lg:overflow-hidden" : "space-y-5 overflow-y-auto"}`}>
+      {showContext && (
+        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+          <span className="inline-flex items-center gap-1.5"><Briefcase size={13} className="text-slate-400" aria-hidden="true" /><b className="font-semibold text-slate-800">{jabatanName || "-"}</b></span>
+          <span className="inline-flex items-center gap-1.5"><CalendarRange size={13} className="text-slate-400" aria-hidden="true" />{PATTERN_LABEL[form.pattern]} · {periodLabel(form)}{span && <span className="text-slate-400"> ({span.days} hari)</span>}</span>
+          <button type="button" onClick={() => go(0)} disabled={saving} className="ml-auto font-semibold text-blue-700 hover:underline disabled:opacity-50">Ubah di langkah 1</button>
+        </div>
+      )}
+
+      <div className={`-mx-1 min-h-0 flex-1 px-1 pb-1 scrollbar-thin ${current.id === "groups" ? "flex flex-col gap-3 overflow-y-auto lg:overflow-hidden" : "space-y-5 overflow-y-auto"}`}>
         {current.id === "info" && (<>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="space-y-1.5 text-xs font-medium text-slate-600">Nama Template*
@@ -233,6 +241,10 @@ export function TemplateWizard({
             </select>
             {patternHint && <span className="block text-[11px] font-normal text-slate-500">{patternHint}</span>}
           </label>
+          <div className="max-w-md">
+            <ValidityPicker form={form} onChange={patchForm} disabled={saving} />
+          </div>
+          {rangeAlert}
           <fieldset className="space-y-2">
             <legend className="text-xs font-medium text-slate-600">Tipe Jadwal*</legend>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -249,21 +261,18 @@ export function TemplateWizard({
         </>)}
 
         {current.id === "schedule" && (<>
-          {(!inlineValidity || Boolean(rangeError)) && <div className="max-w-md">{validityPicker}</div>}
           {rangeAlert}
-          <p className="text-xs text-slate-500">Atur shift untuk seluruh pegawai jabatan <b className="text-slate-700">{jabatanName}</b>.</p>
-          {renderScheduleEditor(form.days, form.dates, (days) => patchForm({ days }), (dates) => patchForm({ dates }), "regular", inlineValidity ? <div className="w-full sm:w-80">{validityPicker}</div> : undefined)}
+          {renderScheduleEditor(form.days, form.dates, (days) => patchForm({ days }), (dates) => patchForm({ dates }), "regular")}
         </>)}
 
         {current.id === "groups" && (<>
-          <div className="max-w-md shrink-0">{validityPicker}</div>
           {rangeAlert}
           <GroupStep groups={form.groups} pattern={form.pattern} range={range ?? { start: "0000-01-01", end: "9999-12-31" }} employees={employees} loading={needEmployees && !employeesLoaded} error={employeesError} notice={notice} onChange={(groups) => patchForm({ groups })} disabled={saving} renderSchedule={groupSchedule} />
         </>)}
 
-        {current.id === "review" && range && (
-          <ReviewStep form={form} range={range} units={unitsOf(form)} jabatanName={jabatanName} issues={reviewIssues} checking={checking} onGoToStep={go} />
-        )}
+        {current.id === "review" && (range
+          ? <ReviewStep form={form} range={range} units={unitsOf(form)} jabatanName={jabatanName} issues={reviewIssues} checking={checking} onGoToStep={go} />
+          : <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700"><span>{rangeError ?? "Masa berlaku jadwal belum lengkap."}</span><button type="button" onClick={() => go(0)} className="shrink-0 font-semibold underline underline-offset-2">Perbaiki</button></div>)}
       </div>
 
       {stepError && <div role="alert" className="shrink-0 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{stepError}</div>}

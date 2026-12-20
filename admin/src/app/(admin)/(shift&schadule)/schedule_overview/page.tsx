@@ -1,326 +1,147 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import {
-  CalendarPlus,
-  Clock3,
-  RefreshCw,
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  Filter,
-  X,
-} from "lucide-react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { CalendarPlus, Clock3, Filter, RefreshCw, Search, X } from "lucide-react";
 
 import { apiFetch } from "@/lib/auth";
 import { readError } from "@/lib/api-error";
-import {
-  addDays,
-  eachISODate,
-  formatDateID,
-  parseISODate,
-  todayISO,
-} from "@/lib/dates";
+import { addDays, eachISODate, formatDateID, parseISODate, startOfWeek, toISODate, todayISO } from "@/lib/dates";
 
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
 import { Toolbar } from "@/components/ui/toolbar";
 import { useToast } from "@/providers/toast-provider";
 
-import type {
-  DayEntry,
-  ScheduleResponse,
-  ScheduleRow,
-} from "@/components/schedules/types";
-
-import { contrastText } from "@/components/shift-schedule/types";
-
-import type {
-  JabatanLite,
-  Shift,
-  ShiftListResponse,
-} from "@/components/shift-schedule/types";
+import type { DayEntry, EmployeeLite, ScheduleResponse, ScheduleRow } from "@/components/schedules/types";
+import type { JabatanLite } from "@/components/shift-schedule/types";
 
 import { AssignmentFormModal } from "@/components/shift-schedule/assignment-form-modal";
 import type { AssignmentPrefill } from "@/components/shift-schedule/assignment-form-modal";
-
 import { OvertimeFormModal } from "@/components/overtime/overtime-form-modal";
 import type { OvertimePrefill } from "@/components/overtime/overtime-form-modal";
+import { DayActionModal } from "@/components/schedules/day-action-modal";
+import type { DayTarget } from "@/components/schedules/day-action-modal";
 
-import {
-  DayActionModal,
-  DayTarget,
-} from "@/components/schedules/day-action-modal";
+import { fetchAttendanceForUsers } from "@/components/schedules/attendance-api";
+import type { AttendanceByUser } from "@/components/schedules/attendance-api";
+import { datesOfMonth, monthLabel, parseMonthParam } from "@/components/schedules/month-grid";
+import { MonthNavigator } from "@/components/schedules/month-navigator";
+import { OverviewScheduleTable } from "@/components/schedules/overview-schedule-table";
+import type { TableMode } from "@/components/schedules/overview-schedule-table";
+import { StatusLegend } from "@/components/schedules/status-legend";
 
-import type { EmployeeLite } from "@/components/schedules/types";
+const mondayOf = (dateString: string) => toISODate(startOfWeek(parseISODate(dateString)));
 
-const LEAVE_LABEL = {
-  SAKIT: "Sakit",
-  IZIN: "Izin",
-  LAINNYA: "Izin",
-} as const;
-
-function toLocalISODate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
+function parseDateParam(value: string | null, fallback: string) {
+  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) && toISODate(parseISODate(value)) === value ? value : fallback;
 }
 
-function getMondayISO(dateString: string): string {
-  const date = parseISODate(dateString);
-  const offset = (date.getDay() + 6) % 7;
-
-  return toLocalISODate(addDays(date, -offset));
-}
-
-function OvertimeTag({ entry }: { entry: DayEntry }) {
-  if (entry.overtimes.length === 0) return null;
-
-  return (
-    <span
-      title={entry.overtimes
-        .map((item) => `${item.startTime}-${item.endTime}`)
-        .join(", ")}
-      className="mt-1 flex items-center justify-center gap-1 rounded-md bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700"
-    >
-      <Clock3 size={10} />
-      Lembur {entry.overtimes[0].startTime}
-      {entry.overtimes.length > 1
-        ? ` +${entry.overtimes.length - 1}`
-        : ""}
-    </span>
-  );
-}
-
-function ScheduleCell({ entry }: { entry: DayEntry | undefined }) {
-  if (!entry) {
-    return (
-      <span className="block h-10 animate-pulse rounded-md bg-slate-100" />
-    );
-  }
-
-  return (
-    <>
-      <ScheduleCellBody entry={entry} />
-      <OvertimeTag entry={entry} />
-    </>
-  );
-}
-
-function ScheduleCellBody({ entry }: { entry: DayEntry }) {
-  if (entry.leave) {
-    return (
-      <span className="inline-flex w-full items-center justify-center rounded-md bg-amber-100 px-2 py-1.5 text-[11px] font-bold text-amber-800">
-        {LEAVE_LABEL[entry.leave.type]}
-      </span>
-    );
-  }
-
-  if (entry.isDayOff) {
-    return (
-      <span className="inline-flex w-full items-center justify-center rounded-md bg-slate-200 px-2 py-1.5 text-[11px] font-bold text-slate-600">
-        Libur
-      </span>
-    );
-  }
-
-  if (entry.shifts.length === 0) {
-    return (
-      <span className="inline-flex w-full items-center justify-center rounded-md border border-dashed border-slate-300 px-2 py-1.5 text-[11px] text-slate-400">
-        –
-      </span>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-1">
-      {entry.shifts.map((shift) => (
-        <span
-          key={shift.id}
-          title={`${shift.name} ${shift.startTime}-${shift.endTime}`}
-          className="block rounded-md px-2 py-1 text-center leading-tight"
-          style={{
-            backgroundColor: shift.color,
-            color: contrastText(shift.color),
-          }}
-        >
-          <span className="block text-[11px] font-bold">
-            {shift.code}
-          </span>
-
-          <span className="block text-[10px] tabular-nums opacity-90">
-            {shift.startTime}–{shift.endTime}
-          </span>
-        </span>
-      ))}
-    </div>
-  );
-}
-
-export default function ScheduleOverviewPage() {
+function ScheduleOverviewContent() {
   const { toast } = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [today] = useState(() => todayISO());
-  const [selectedDate, setSelectedDate] = useState(today);
 
-  const initialWeekStart = useMemo(
-    () => getMondayISO(today),
-    [today]
-  );
+  // Tampilan utama = per minggu (7 hari). "Satu bulan penuh" adalah opsi di dropdown Filter.
+  const [viewMode, setViewMode] = useState<TableMode>(() => (searchParams.get("view") === "month" ? "month" : "week"));
+  const [selectedDate, setSelectedDate] = useState(() => parseDateParam(searchParams.get("date"), today));
+  const [month, setMonth] = useState(() => parseMonthParam(searchParams.get("month"), today.slice(0, 7)));
 
-  const weekStart = useMemo(
-    () => getMondayISO(selectedDate),
-    [selectedDate]
-  );
-
+  const initialWeekStart = useMemo(() => mondayOf(today), [today]);
+  const weekStart = useMemo(() => mondayOf(selectedDate), [selectedDate]);
   const canGoBack = weekStart !== initialWeekStart;
 
   const dates = useMemo(
-    () =>
-      eachISODate(
-        parseISODate(weekStart),
-        addDays(parseISODate(weekStart), 6)
-      ),
-    [weekStart]
+    () => (viewMode === "week" ? eachISODate(parseISODate(weekStart), addDays(parseISODate(weekStart), 6)) : datesOfMonth(month)),
+    [viewMode, weekStart, month],
   );
+  const rangeStart = dates[0];
+  const rangeEnd = dates[dates.length - 1];
 
-  const nextWeek = useCallback(() => {
-    setSelectedDate((current) =>
-      toLocalISODate(
-        addDays(parseISODate(current), 7)
-      )
-    );
-  }, []);
-
-  const previousWeek = useCallback(() => {
-    setSelectedDate((current) =>
-      toLocalISODate(
-        addDays(parseISODate(current), -7)
-      )
-    );
-  }, []);
+  const nextWeek = useCallback(() => setSelectedDate((current) => toISODate(addDays(parseISODate(current), 7))), []);
+  const previousWeek = useCallback(() => setSelectedDate((current) => toISODate(addDays(parseISODate(current), -7))), []);
 
   const [filterOpen, setFilterOpen] = useState(false);
-
   const [jabatanId, setJabatanId] = useState("");
   const [jabatan, setJabatan] = useState<JabatanLite[]>([]);
+  const hasFilter = viewMode !== "week" || selectedDate !== today || Boolean(jabatanId);
 
-  const hasFilter =
-    selectedDate !== today || Boolean(jabatanId);
+  const [rows, setRows] = useState<ScheduleRow[]>([]);
+  const [meta, setMeta] = useState({ total: 0, totalPages: 1 });
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const requestId = useRef(0);
+
+  const [dayTarget, setDayTarget] = useState<DayTarget | null>(null);
+  const [dayMenuOpen, setDayMenuOpen] = useState(false);
+  const [shiftPrefill, setShiftPrefill] = useState<AssignmentPrefill | null>(null);
+  const [shiftFormOpen, setShiftFormOpen] = useState(false);
+  const [overtimePrefill, setOvertimePrefill] = useState<OvertimePrefill | null>(null);
+  const [overtimeFormOpen, setOvertimeFormOpen] = useState(false);
 
   function resetFilters() {
+    setViewMode("week");
     setSelectedDate(today);
+    setMonth(today.slice(0, 7));
     setJabatanId("");
     setPage(1);
   }
 
-  const [rows, setRows] = useState<ScheduleRow[]>([]);
+  function changeViewMode(next: TableMode) {
+    if (next === viewMode) return;
+    if (next === "month") setMonth(selectedDate.slice(0, 7));
+    else setSelectedDate(month === today.slice(0, 7) ? today : `${month}-01`);
+    setViewMode(next);
+  }
 
-  const [meta, setMeta] = useState({
-    total: 0,
-    totalPages: 1,
-  });
-
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
-
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-
-  const [loading, setLoading] = useState(true);
-  const [refreshKey, setRefreshKey] = useState(0);
-
-  const requestId = useRef(0);
-
-  const [shifts, setShifts] = useState<Shift[]>([]);
-
-  const [dayTarget, setDayTarget] = useState<DayTarget | null>(null);
-  const [dayMenuOpen, setDayMenuOpen] = useState(false);
-
-  const [shiftPrefill, setShiftPrefill] =
-    useState<AssignmentPrefill | null>(null);
-
-  const [shiftFormOpen, setShiftFormOpen] = useState(false);
-
-  const [overtimePrefill, setOvertimePrefill] =
-    useState<OvertimePrefill | null>(null);
-
-  const [overtimeFormOpen, setOvertimeFormOpen] = useState(false);
+  // Simpan tampilan di URL agar tombol kembali dari halaman detail membawa pengguna ke tampilan yang sama.
+  const indexQuery = useMemo(() => {
+    const query = new URLSearchParams();
+    if (viewMode === "month") {
+      query.set("view", "month");
+      query.set("month", month);
+    } else if (selectedDate !== today) {
+      query.set("date", selectedDate);
+    }
+    return query.toString();
+  }, [viewMode, month, selectedDate, today]);
 
   useEffect(() => {
-    let active = true;
+    window.history.replaceState(null, "", indexQuery ? `${window.location.pathname}?${indexQuery}` : window.location.pathname);
+  }, [indexQuery]);
 
-    async function loadShifts() {
-      try {
-        const response = await apiFetch(
-          "/shifts?page=1&limit=100&status=ACTIVE"
-        );
-
-        if (response.ok && active) {
-          setShifts(
-            ((await response.json()) as ShiftListResponse).data
-          );
-        }
-      } catch {
-      }
-    }
-
-    void loadShifts();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const refresh = () => {
-    setRefreshKey((value) => value + 1);
-  };
+  const refresh = () => setRefreshKey((value) => value + 1);
 
   function openDay(user: EmployeeLite, entry: DayEntry) {
-    setDayTarget({
-      user,
-      date: entry.date,
-      entry,
-    });
-
+    setDayTarget({ user, date: entry.date, entry });
     setDayMenuOpen(true);
   }
 
   function openEditShift() {
     if (!dayTarget) return;
-
     const { user, entry } = dayTarget;
-
-    setShiftPrefill({
-      user,
-      date: entry.date,
-      isDayOff: entry.isDayOff,
-      note: entry.note,
-      shifts: entry.shifts,
-    });
-
+    setShiftPrefill({ user, date: entry.date, isDayOff: entry.isDayOff, note: entry.note, shifts: entry.shifts });
     setDayMenuOpen(false);
     setShiftFormOpen(true);
   }
 
   function openOvertimeForDay() {
     if (!dayTarget) return;
-
-    setOvertimePrefill({
-      user: dayTarget.user,
-      date: dayTarget.date,
-    });
-
+    setOvertimePrefill({ user: dayTarget.user, date: dayTarget.date });
     setDayMenuOpen(false);
     setOvertimeFormOpen(true);
   }
 
   function openUser(user: EmployeeLite) {
-    router.push(`/schedule_overview/${user.id}`);
+    const detail = new URLSearchParams({ month: (viewMode === "month" ? month : selectedDate).slice(0, 7) });
+    if (indexQuery) detail.set("from", indexQuery);
+    router.push(`/schedule_overview/${user.id}?${detail.toString()}`);
   }
 
   useEffect(() => {
@@ -328,45 +149,23 @@ export default function ScheduleOverviewPage() {
       setDebouncedSearch(search.trim());
       setPage(1);
     }, 350);
-
     return () => window.clearTimeout(timer);
   }, [search]);
 
   useEffect(() => {
     let active = true;
-
     async function loadJabatan() {
       try {
-        const response = await apiFetch(
-          "/jabatan?page=1&limit=100"
-        );
-
+        const response = await apiFetch("/jabatan?page=1&limit=100");
         if (!response.ok) return;
-
-        const body = (await response.json()) as {
-          data: {
-            id: number;
-            name: string;
-          }[];
-        };
-
-        if (active) {
-          setJabatan(
-            body.data.map((item) => ({
-              id: item.id,
-              name: item.name,
-            }))
-          );
-        }
+        const body = (await response.json()) as { data: { id: number; name: string }[] };
+        if (active) setJabatan(body.data.map((item) => ({ id: item.id, name: item.name })));
       } catch {
+        // Filter jabatan bersifat opsional.
       }
     }
-
     void loadJabatan();
-
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -374,82 +173,67 @@ export default function ScheduleOverviewPage() {
       const current = ++requestId.current;
       setLoading(true);
 
-      const params = new URLSearchParams({
-        startDate: dates[0],
-        endDate: dates[dates.length - 1],
-        page: String(page),
-        limit: String(limit),
-      });
-
-      if (debouncedSearch) {
-        params.set("search", debouncedSearch);
-      }
-
-      if (jabatanId) {
-        params.set("jabatanId", jabatanId);
-      }
+      const params = new URLSearchParams({ startDate: rangeStart, endDate: rangeEnd, page: String(page), limit: String(limit) });
+      if (debouncedSearch) params.set("search", debouncedSearch);
+      if (jabatanId) params.set("jabatanId", jabatanId);
 
       void (async () => {
         try {
-          const response = await apiFetch(
-            `/schedules?${params.toString()}`
-          );
-
-          if (!response.ok) {
-            throw new Error(await readError(response));
-          }
-
+          const response = await apiFetch(`/schedules?${params.toString()}`);
+          if (!response.ok) throw new Error(await readError(response));
           const body = (await response.json()) as ScheduleResponse;
-
           if (current !== requestId.current) return;
-
           setRows(body.data);
-
-          setMeta({
-            total: body.meta.total,
-            totalPages: body.meta.totalPages,
-          });
+          setMeta({ total: body.meta.total, totalPages: body.meta.totalPages });
         } catch (error) {
           if (current === requestId.current) {
-            toast({
-              type: "error",
-              title: "Gagal memuat jadwal",
-              description:
-                error instanceof Error
-                  ? error.message
-                  : "Periksa koneksi API.",
-            });
+            toast({ type: "error", title: "Gagal memuat jadwal", description: error instanceof Error ? error.message : "Periksa koneksi API." });
           }
         } finally {
-          if (current === requestId.current) {
-            setLoading(false);
-          }
+          if (current === requestId.current) setLoading(false);
         }
       })();
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, [
-    dates,
-    page,
-    limit,
-    debouncedSearch,
-    jabatanId,
-    toast,
-    refreshKey,
-  ]);
+  }, [rangeStart, rangeEnd, page, limit, debouncedSearch, jabatanId, toast, refreshKey]);
+
+  // Absensi pegawai pada halaman ini: sumber kotak warna validasi kehadiran di tanggal yang sudah lewat.
+  const userIds = useMemo(() => rows.map((row) => row.user.id), [rows]);
+  const attendanceKey = `${rangeStart}|${rangeEnd}|${userIds.join(",")}|${refreshKey}`;
+  const [attendance, setAttendance] = useState<{ key: string; data: AttendanceByUser } | null>(null);
+
+  useEffect(() => {
+    if (userIds.length === 0) return;
+    let active = true;
+    void fetchAttendanceForUsers(userIds, rangeStart, rangeEnd).then((data) => {
+      if (!active) return;
+      setAttendance({ key: attendanceKey, data });
+      if (Array.from(data.values()).every((value) => value === null)) {
+        toast({ type: "error", title: "Absensi tidak dapat dimuat", description: "Kotak validasi kehadiran pada tanggal lampau belum tampil." });
+      }
+    });
+    return () => { active = false; };
+  }, [attendanceKey, userIds, rangeStart, rangeEnd, toast]);
+
+  const attendanceByUser = attendance?.key === attendanceKey ? attendance.data : null;
+
+  const segment = (active: boolean) =>
+    `h-8 rounded-md text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${active ? "bg-white text-blue-700 shadow-sm" : "text-slate-600 hover:text-slate-800"}`;
 
   return (
     <section className="flex h-[calc(100dvh-152px)] min-h-[360px] flex-col gap-4">
-
       <div>
         <p className="ml-1 hidden text-sm text-slate-600 xl:block">
-          Jadwal <b className="text-slate-800">7 hari</b> ·{" "}
-          {formatDateID(dates[0], {
-            day: "numeric",
-            month: "short",
-          })}{" "}
-          – {formatDateID(dates[6])}
+          {viewMode === "week" ? (
+            <>
+              Jadwal <b className="text-slate-800">7 hari</b> · {formatDateID(dates[0], { day: "numeric", month: "short" })} – {formatDateID(dates[6])}
+            </>
+          ) : (
+            <>
+              Jadwal <b className="text-slate-800">satu bulan penuh</b> · {monthLabel(month)} ({dates.length} hari)
+            </>
+          )}
         </p>
       </div>
 
@@ -457,23 +241,11 @@ export default function ScheduleOverviewPage() {
         <Toolbar
           left={
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                onClick={() => {
-                  setShiftPrefill(null);
-                  setShiftFormOpen(true);
-                }}
-              >
+              <Button onClick={() => { setShiftPrefill(null); setShiftFormOpen(true); }}>
                 <CalendarPlus size={16} />
                 Tugaskan Shift
               </Button>
-
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setOvertimePrefill(null);
-                  setOvertimeFormOpen(true);
-                }}
-              >
+              <Button variant="secondary" onClick={() => { setOvertimePrefill(null); setOvertimeFormOpen(true); }}>
                 <Clock3 size={16} />
                 Tugaskan Lembur
               </Button>
@@ -481,297 +253,111 @@ export default function ScheduleOverviewPage() {
           }
           right={
             <>
-
               <div className="relative">
-                <Button
-                  variant="secondary"
-                  onClick={() => setFilterOpen((value) => !value)}
-                  aria-expanded={filterOpen}
-                  aria-haspopup="true"
-                >
+                <Button variant="secondary" onClick={() => setFilterOpen((value) => !value)} aria-expanded={filterOpen} aria-haspopup="true">
                   <Filter size={15} />
                   Filter
-
-                  {hasFilter && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
-                  )}
+                  {hasFilter && <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />}
                 </Button>
 
                 {filterOpen && (
                   <div className="absolute right-0 top-full z-30 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
-
                     <div className="mb-4 flex items-center justify-between">
-                      <p className="text-sm font-semibold text-slate-800">
-                        Filter Jadwal
-                      </p>
-
-                      <button
-                        type="button"
-                        onClick={() => setFilterOpen(false)}
-                        aria-label="Tutup filter"
-                        className="rounded p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                      >
+                      <p className="text-sm font-semibold text-slate-800">Filter Jadwal</p>
+                      <button type="button" onClick={() => setFilterOpen(false)} aria-label="Tutup filter" className="rounded p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
                         <X size={15} />
                       </button>
                     </div>
 
-                    <label className="mb-1 block text-xs font-medium text-slate-600">
-                      Tanggal Jadwal
-                    </label>
+                    <p className="mb-1 block text-xs font-medium text-slate-600">Tampilan Tabel</p>
+                    <div role="radiogroup" aria-label="Tampilan tabel" className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
+                      <button type="button" role="radio" aria-checked={viewMode === "week"} onClick={() => changeViewMode("week")} className={segment(viewMode === "week")}>Per minggu</button>
+                      <button type="button" role="radio" aria-checked={viewMode === "month"} onClick={() => changeViewMode("month")} className={segment(viewMode === "month")}>Satu bulan</button>
+                    </div>
 
-                    <input
-                      type="date"
-                      value={selectedDate}
-                      onChange={(event) => {
-                        if (event.target.value) {
-                          setSelectedDate(event.target.value);
-                          setPage(1);
-                        }
-                      }}
-                      className="mb-3 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm outline-none focus:border-blue-500"
-                    />
+                    {viewMode === "week" ? (
+                      <>
+                        <label htmlFor="filter-date" className="mb-1 block text-xs font-medium text-slate-600">Tanggal Jadwal</label>
+                        <input
+                          id="filter-date"
+                          type="date"
+                          value={selectedDate}
+                          onChange={(event) => {
+                            if (event.target.value) {
+                              setSelectedDate(event.target.value);
+                              setPage(1);
+                            }
+                          }}
+                          className="mb-3 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm outline-none focus:border-blue-500"
+                        />
+                        <p className="mb-3 text-[11px] text-slate-400">Kalender akan menampilkan Senin–Minggu pada minggu yang dipilih.</p>
+                      </>
+                    ) : (
+                      <p className="mb-3 text-[11px] text-slate-400">Pilih bulan lewat pemilih bulan di atas tabel. Tanggal 1 sampai akhir bulan ditampilkan sekaligus.</p>
+                    )}
 
-                    <p className="mb-3 text-[11px] text-slate-400">
-                      Kalender akan menampilkan Senin–Minggu
-                      pada minggu yang dipilih.
-                    </p>
-
-                    <label className="mb-1 block text-xs font-medium text-slate-600">
-                      Jabatan
-                    </label>
-
+                    <label htmlFor="filter-jabatan" className="mb-1 block text-xs font-medium text-slate-600">Jabatan</label>
                     <select
+                      id="filter-jabatan"
                       value={jabatanId}
-                      onChange={(event) => {
-                        setJabatanId(event.target.value);
-                        setPage(1);
-                      }}
+                      onChange={(event) => { setJabatanId(event.target.value); setPage(1); }}
                       className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm outline-none focus:border-blue-500"
                     >
                       <option value="">Semua jabatan</option>
-
-                      {jabatan.map((item) => (
-                        <option
-                          key={item.id}
-                          value={String(item.id)}
-                        >
-                          {item.name}
-                        </option>
-                      ))}
+                      {jabatan.map((item) => <option key={item.id} value={String(item.id)}>{item.name}</option>)}
                     </select>
 
                     <div className="mt-4 flex justify-end gap-2">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={resetFilters}
-                      >
-                        Reset
-                      </Button>
-
-                      <Button
-                        size="sm"
-                        onClick={() => setFilterOpen(false)}
-                      >
-                        Terapkan
-                      </Button>
+                      <Button size="sm" variant="ghost" onClick={resetFilters}>Reset</Button>
+                      <Button size="sm" onClick={() => setFilterOpen(false)}>Terapkan</Button>
                     </div>
                   </div>
                 )}
               </div>
 
               <div className="relative min-w-0 flex-1 sm:w-52 sm:flex-none">
-                <Search
-                  size={15}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                />
-
+                <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Cari pegawai..."
+                  aria-label="Cari pegawai"
                   className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
               </div>
 
-              <Button
-                variant="secondary"
-                onClick={refresh}
-                aria-label="Muat ulang"
-              >
-                <RefreshCw
-                  size={15}
-                  className={loading ? "animate-spin" : ""}
-                />
+              <Button variant="secondary" onClick={refresh} aria-label="Muat ulang">
+                <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
               </Button>
             </>
           }
         />
       </div>
 
+     
+
       <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-slate-200 bg-white [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin]">
-
-        <table
-          className="w-full min-w-[1020px] border-collapse text-left text-sm"
-          aria-busy={loading}
-        >
-          <thead className="sticky top-0 z-20 bg-blue-600 text-white">
-            <tr>
-
-              <th
-                rowSpan={2}
-                className="sticky left-0 z-30 w-56 min-w-56 border-b border-r border-blue-500 bg-blue-600 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white"
-              >
-                Nama
-              </th>
-
-              {canGoBack && (
-                <th
-                  rowSpan={2}
-                  className="w-11 min-w-11 border-b border-r border-blue-500 bg-blue-600 px-1 text-center"
-                >
-                  <button
-                    type="button"
-                    onClick={previousWeek}
-                    title="Lihat 7 hari sebelumnya"
-                    aria-label="Lihat minggu sebelumnya"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-white transition hover:bg-blue-500 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                  >
-                    <ChevronLeft size={20} />
-                  </button>
-                </th>
-              )}
-
-              {dates.map((date) => (
-                <th
-                  key={date}
-                  className={`px-2 pb-0.5 pt-2 text-center text-[11px] font-semibold uppercase tracking-wide ${
-                    date === today
-                      ? "bg-blue-700 text-white"
-                      : "text-white"
-                  }`}
-                >
-                  {formatDateID(date, {
-                    weekday: "long",
-                  })}
-                </th>
-              ))}
-
-              <th
-                rowSpan={2}
-                className="sticky right-0 z-30 w-11 min-w-11 border-b border-l border-blue-500 bg-blue-600 px-1 text-center"
-              >
-                <button
-                  type="button"
-                  onClick={nextWeek}
-                  title="Lihat 7 hari berikutnya"
-                  aria-label="Lihat minggu berikutnya"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-white transition hover:bg-blue-500 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                >
-                  <ChevronRight size={20} />
-                </button>
-              </th>
-            </tr>
-
-            <tr>
-              {dates.map((date) => (
-                <th
-                  key={date}
-                  className={`border-b border-blue-700 px-2 pb-2 pt-0.5 text-center text-xs font-medium ${
-                    date === today
-                      ? "bg-blue-700 font-bold text-white"
-                      : "text-white"
-                  }`}
-                >
-                  {formatDateID(date, {
-                    day: "numeric",
-                    month: "short",
-                  })}
-                </th>
-              ))}
-            </tr>
-          </thead>
-
-          <tbody>
-            {rows.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={8 + (canGoBack ? 1 : 0)}
-                  className="px-4 py-12 text-center text-sm text-slate-500"
-                >
-                  {loading
-                    ? "Memuat jadwal..."
-                    : "Tidak ada pegawai untuk ditampilkan."}
-                </td>
-              </tr>
-            ) : (
-              rows.map((row) => {
-                const byDate = new Map(
-                  row.days.map((entry) => [entry.date, entry])
-                );
-
-                return (
-                  <tr
-                    key={row.user.id}
-                    className="border-b border-slate-100 last:border-b-0"
-                  >
-
-                    <td className="sticky left-0 z-10 border-r border-slate-100 bg-white p-0 align-middle">
-                      <button
-                        type="button"
-                        onClick={() => openUser(row.user)}
-                        title="Lihat detail jadwal pegawai"
-                        className="block w-full px-4 py-2 text-left hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
-                      >
-                        <span className="block truncate font-medium text-slate-800">
-                          {row.user.nama}
-                        </span>
-
-                        <span className="block truncate text-xs text-slate-500">
-                          {row.user.employeeCode}
-                          {row.user.jabatan
-                            ? ` · ${row.user.jabatan.name}`
-                            : ""}
-                        </span>
-                      </button>
-                    </td>
-
-                    {canGoBack && (
-                      <td className="w-11 min-w-11 border-r border-slate-100 bg-slate-50/50" />
-                    )}
-
-                    {dates.map((date) => {
-                      const entry = byDate.get(date);
-
-                      return (
-                        <td
-                          key={date}
-                          className={`p-0 align-middle ${
-                            date === today ? "bg-blue-50/40" : ""
-                          }`}
-                        >
-                          <button
-                            type="button"
-                            disabled={!entry}
-                            onClick={() =>
-                              entry && openDay(row.user, entry)
-                            }
-                            title={`Atur jadwal ${row.user.nama} · ${formatDateID(date)}`}
-                            className="block w-full cursor-pointer px-1.5 py-2 text-left hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 disabled:cursor-default"
-                          >
-                            <ScheduleCell entry={entry} />
-                          </button>
-                        </td>
-                      );
-                    })}
-
-                    <td className="sticky right-0 z-10 w-11 min-w-11 border-l border-slate-100 bg-slate-50/50" />
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+        <OverviewScheduleTable
+          mode={viewMode}
+          rows={rows}
+          dates={dates}
+          today={today}
+          loading={loading}
+          startNumber={(page - 1) * limit}
+          attendanceByUser={attendanceByUser}
+          canGoBack={canGoBack}
+          onPreviousWeek={previousWeek}
+          onNextWeek={nextWeek}
+          onOpenUser={openUser}
+          onPickDay={openDay}
+        />
+      </div>
+        
+         <div className="-mt-1 flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        {viewMode === "month" ? <MonthNavigator month={month} today={today} onChange={setMonth} /> : <span />}
+        <div className="flex min-w-0 flex-col gap-1 lg:items-end">
+          <StatusLegend />
+        </div>
       </div>
 
       <div className="shrink-0">
@@ -782,10 +368,7 @@ export default function ScheduleOverviewPage() {
           total={meta.total}
           limit={limit}
           onPageChange={setPage}
-          onLimitChange={(value) => {
-            setLimit(value);
-            setPage(1);
-          }}
+          onLimitChange={(value) => { setLimit(value); setPage(1); }}
         />
       </div>
 
@@ -802,23 +385,27 @@ export default function ScheduleOverviewPage() {
         open={shiftFormOpen}
         editing={null}
         prefill={shiftPrefill}
-        shifts={shifts}
         onClose={() => setShiftFormOpen(false)}
-        onSaved={() => {
-          setShiftFormOpen(false);
-          refresh();
-        }}
+        onSaved={() => { setShiftFormOpen(false); refresh(); }}
       />
-
+      
       <OvertimeFormModal
         open={overtimeFormOpen}
         prefill={overtimePrefill}
         onClose={() => setOvertimeFormOpen(false)}
-        onSaved={() => {
-          setOvertimeFormOpen(false);
-          refresh();
-        }}
+        onSaved={() => { setOvertimeFormOpen(false); refresh(); }}
       />
+      
     </section>
+    
+  );
+}
+
+// useSearchParams membutuhkan batas Suspense agar `next build` tidak gagal.
+export default function ScheduleOverviewPage() {
+  return (
+    <Suspense fallback={null}>
+      <ScheduleOverviewContent />
+    </Suspense>
   );
 }

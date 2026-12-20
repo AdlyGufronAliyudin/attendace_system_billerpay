@@ -1,5 +1,5 @@
 import type { DateMap, DayDraft } from "./template-schedule-editor";
-import { MAX_GROUPS, WEEKDAYS, draftError, draftMinutes, draftToInput, lastDayOfMonth, rangeSpan } from "./types";
+import { MAX_GROUPS, WEEKDAYS, draftError, draftMinutes, draftToInput, formatRange, lastDayOfMonth, monthLabel, rangeSpan } from "./types";
 import type { ShiftDraft, TemplateMode, TemplatePattern } from "./types";
 
 export type GroupDraft = {
@@ -27,7 +27,7 @@ export type FormValues = {
 };
 
 export type StepId = "info" | "schedule" | "groups" | "review";
-export type StepDef = { id: StepId; label: string; groupKey?: string };
+export type StepDef = { id: StepId; label: string; description?: string; groupKey?: string };
 
 export const PRESET_DAYS = [
   { label: "7 hari ke depan", days: 7 },
@@ -110,10 +110,21 @@ export function rangeOf(form: FormValues): { start: string; end: string } | null
 
 export function buildSteps(form: FormValues): StepDef[] {
   return [
-    { id: "info", label: "Info Template" },
-    form.mode === "REGULAR" ? { id: "schedule", label: "Jadwal Shift" } : { id: "groups", label: "Grup & Penugasan" },
-    { id: "review", label: "Review" },
+    { id: "info", label: "Info & masa berlaku", description: "Identitas, pola, dan periode" },
+    form.mode === "REGULAR"
+      ? { id: "schedule", label: "Jadwal shift", description: "Pola kerja seluruh pegawai" }
+      : { id: "groups", label: "Grup & penugasan", description: "Anggota dan shift tiap grup" },
+    { id: "review", label: "Review", description: "Periksa lalu simpan" },
   ];
+}
+
+/** Teks ringkas masa berlaku, dipakai di ringkasan langkah 1 dan bilah konteks langkah berikutnya. */
+export function periodLabel(form: FormValues): string {
+  const range = rangeOf(form);
+  if (!range || range.end < range.start) return "Masa berlaku belum valid";
+  if (form.pattern === "MONTHLY") return form.startMonth === form.endMonth ? monthLabel(form.startMonth) : `${monthLabel(form.startMonth)} – ${monthLabel(form.endMonth)}`;
+  if (form.pattern === "YEARLY") return `Tahun ${form.year}`;
+  return formatRange(range.start, range.end);
 }
 
 export function rangeProblem(form: FormValues): string | null {
@@ -147,7 +158,7 @@ export function validateStep(step: StepDef, form: FormValues, groupsLoaded = tru
   if (step.id === "info") {
     if (form.name.trim().length < 2) return "Nama template minimal 2 karakter.";
     if (!form.jabatanId) return "Pilih jabatan untuk template ini.";
-    return null;
+    return rangeProblem(form);
   }
   const invalidRange = rangeProblem(form);
   if (invalidRange) return invalidRange;

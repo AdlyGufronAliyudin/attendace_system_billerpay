@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, CalendarPlus, CalendarRange, Clock, RefreshCw } from "lucide-react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft, CalendarRange, ChevronLeft, Clock, RefreshCw } from "lucide-react";
 
 import { apiFetch } from "@/lib/auth";
 import { readError } from "@/lib/api-error";
@@ -12,8 +12,9 @@ import { Toolbar } from "@/components/ui/toolbar";
 import { useToast } from "@/providers/toast-provider";
 
 import type { DayEntry, EmployeeLite, ScheduleResponse } from "@/components/schedules/types";
-import type { AttendanceReportItem, AttendanceReportResponse, LeaderboardResponse } from "@/components/reports/types";
+import type { AttendanceReportItem, LeaderboardResponse } from "@/components/reports/types";
 
+import { EmployeeAvatar } from "@/components/employees/employee-avatar";
 import { AssignmentFormModal } from "@/components/shift-schedule/assignment-form-modal";
 import type { AssignmentPrefill } from "@/components/shift-schedule/assignment-form-modal";
 import { OvertimeFormModal } from "@/components/overtime/overtime-form-modal";
@@ -23,32 +24,26 @@ import type { DayTarget } from "@/components/schedules/day-action-modal";
 import { UserMonthCalendar } from "@/components/schedules/user-month-calendar";
 import { UserManualTemplateModal } from "@/components/schedules/user-manual-template-modal";
 import { computeMonthStats } from "@/components/schedules/user-month-stats";
-import { datesOfMonth, formatHours, monthGrid, monthLabel } from "@/components/schedules/month-grid";
+import { fetchUserAttendance } from "@/components/schedules/attendance-api";
+import { LEGEND_ORDER, STATUS_META, StatusSwatch } from "@/components/schedules/day-status";
+import type { StatusKey } from "@/components/schedules/day-status";
+import { datesOfMonth, formatHours, monthGrid, monthLabel, parseMonthParam } from "@/components/schedules/month-grid";
 
 const BACK_HREF = "/schedule_overview";
 
 type Score = { rank: number; totalScore: number } | null;
 
-function SummaryRow({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+/** Satu baris ringkasan. Bila `status` diisi, baris juga berfungsi sebagai legend warna kalender. */
+function SummaryRow({ label, value, strong = false, status }: { label: string; value: string; strong?: boolean; status?: StatusKey }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 px-3 py-1.5">
-      <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className={`text-right text-sm tabular-nums ${strong ? "font-bold text-slate-900" : "font-semibold text-slate-800"}`}>{value}</dd>
+    <div className="flex items-center justify-between gap-3 px-3 py-1.5">
+      <dt className="flex min-w-0 items-center gap-2 text-xs text-slate-500">
+        {status && <StatusSwatch status={status} />}
+        <span className="truncate">{label}</span>
+      </dt>
+      <dd className={`shrink-0 text-right text-sm tabular-nums ${strong ? "font-bold text-slate-900" : "font-semibold text-slate-800"}`}>{value}</dd>
     </div>
   );
-}
-
-async function fetchAttendances(userId: number, startDate: string, endDate: string) {
-  const rows: AttendanceReportItem[] = [];
-  for (let page = 1; page <= 10; page += 1) {
-    const query = new URLSearchParams({ startDate, endDate, userId: String(userId), page: String(page), limit: "100" });
-    const response = await apiFetch(`/reports/attendance?${query.toString()}`);
-    if (!response.ok) throw new Error(await readError(response));
-    const body = (await response.json()) as AttendanceReportResponse;
-    rows.push(...body.data);
-    if (page >= body.meta.totalPages) break;
-  }
-  return rows;
 }
 
 async function fetchScore(userId: number, startDate: string, endDate: string): Promise<Score> {
@@ -60,17 +55,20 @@ async function fetchScore(userId: number, startDate: string, endDate: string): P
   return row ? { rank: row.rank, totalScore: row.totalScore } : null;
 }
 
-export default function UserScheduleDetailPage() {
+function UserScheduleDetailContent() {
   const router = useRouter();
   const params = useParams<{ userId: string }>();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const userId = Number(params.userId);
 
   const [today] = useState(() => todayISO());
-  const [month, setMonth] = useState(today.slice(0, 7));
+  const [month, setMonthState] = useState(() => parseMonthParam(searchParams.get("month"), today.slice(0, 7)));
   const [user, setUser] = useState<(EmployeeLite & { role: string }) | null>(null);
+  const [photoKey, setPhotoKey] = useState<string | null>(null);
   const [entries, setEntries] = useState<DayEntry[]>([]);
   const [attendances, setAttendances] = useState<AttendanceReportItem[]>([]);
+  const [attendanceKnown, setAttendanceKnown] = useState(true);
   const [score, setScore] = useState<Score>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -86,6 +84,26 @@ export default function UserScheduleDetailPage() {
   const [manualOpen, setManualOpen] = useState(false);
 
   const refresh = () => setRefreshKey((value) => value + 1);
+  const backHref = `${BACK_HREF}?month=${month}`;
+
+  const changeMonth = useCallback((next: string) => {
+    setMonthState(next);
+    window.history.replaceState(null, "", `?month=${next}`);
+  }, []);
+
+  // Foto profil: respons jadwal tidak memuat photoKey, jadi diambil dari data pegawai.
+  useEffect(() => {
+    if (!Number.isInteger(userId) || userId < 1) return;
+    let active = true;
+    void apiFetch(`/users/${userId}`)
+      .then(async (response) => {
+        if (!response.ok) return;
+        const body = (await response.json()) as { photoKey?: string | null };
+        if (active) setPhotoKey(body.photoKey ?? null);
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [userId]);
 
   const load = useCallback(async () => {
     if (!Number.isInteger(userId) || userId < 1) {
@@ -101,7 +119,7 @@ export default function UserScheduleDetailPage() {
     const [from, to] = [days[0], days[days.length - 1]];
     // Absensi & skor bersifat pelengkap: kegagalannya tidak boleh menggagalkan kalender.
     const extras = Promise.all([
-      fetchAttendances(userId, from, to).catch(() => null),
+      fetchUserAttendance(userId, from, to).catch(() => null),
       fetchScore(userId, from, to).catch(() => null),
     ]);
     try {
@@ -111,8 +129,9 @@ export default function UserScheduleDetailPage() {
       const [attendanceRows, scoreRow] = await extras;
       if (current !== requestId.current) return;
       setAttendances(attendanceRows ?? []);
+      setAttendanceKnown(attendanceRows !== null);
       setScore(scoreRow);
-      if (!attendanceRows) toast({ type: "error", title: "Absensi tidak dapat dimuat", description: "Tag kehadiran dan ringkasan mungkin belum lengkap." });
+      if (!attendanceRows) toast({ type: "error", title: "Absensi tidak dapat dimuat", description: "Validasi kehadiran dan ringkasan mungkin belum lengkap." });
       const row = body.data[0];
       if (!row) {
         setNotFound(true);
@@ -129,7 +148,10 @@ export default function UserScheduleDetailPage() {
     }
   }, [userId, month, toast]);
 
-  useEffect(() => { void load(); }, [load, refreshKey]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
+  }, [load, refreshKey]);
 
   function openDay(entry: DayEntry) {
     if (!user) return;
@@ -158,35 +180,36 @@ export default function UserScheduleDetailPage() {
     setOvertimeFormOpen(true);
   }
 
-  function openShiftForUser() {
-    setShiftPrefill(null);
-    setShiftFormOpen(true);
-  }
-
-  const stats = useMemo(() => computeMonthStats(entries, attendances, month), [entries, attendances, month]);
-
+  const stats = useMemo(() => computeMonthStats(entries, attendances, month, { today, attendanceKnown }), [entries, attendances, month, today, attendanceKnown]);
 
   if (notFound && !loading) {
     return (
       <section className="mx-auto flex max-w-md flex-col items-center gap-4 rounded-xl border border-slate-200 bg-white px-6 py-12 text-center">
         <p className="text-base font-semibold text-slate-800">Pegawai tidak ditemukan</p>
         <p className="text-sm text-slate-500">Pegawai mungkin sudah nonaktif atau tautan tidak valid.</p>
-        <Button variant="secondary" onClick={() => router.push(BACK_HREF)}><ArrowLeft size={15} />Kembali ke Kalender Jadwal</Button>
+        <Button variant="secondary" onClick={() => router.push(backHref)}><ArrowLeft size={15} />Kembali ke Kalender Jadwal</Button>
       </section>
     );
   }
 
   const scroll = "[scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin]";
+  const dayCount = (key: StatusKey) => (key === "alpa" && !stats.attendanceKnown ? "–" : `${stats.counts[key]} hari`);
 
   return (
     <section className="flex h-[calc(100dvh-152px)] min-h-[360px] flex-col gap-4">
       <div className="shrink-0">
         <Toolbar
           left={
-            <div className="min-w-0">
-              <p className="truncate text-base font-semibold text-slate-800">{user?.nama ?? "Memuat..."}</p>
-              <p className="truncate text-xs text-slate-500">{user ? `${user.employeeCode}${user.jabatan ? ` · ${user.jabatan.name}` : ""}` : "\u00A0"}</p>
-            </div>
+            <>
+              <Button variant="secondary" onClick={() => router.push(backHref)} aria-label="Kembali ke Kalender Jadwal" title="Kembali ke Kalender Jadwal" className="shrink-0 px-2.5">
+                <ChevronLeft size={18} />
+              </Button>
+              <EmployeeAvatar userId={user?.id} photoKey={photoKey} name={user?.nama ?? "pegawai"} className="h-10 w-10 rounded-full" />
+              <div className="min-w-0">
+                <p className="truncate text-base font-semibold text-slate-800">{user?.nama ?? "Memuat..."}</p>
+                <p className="truncate text-xs text-slate-500">{user ? (user.jabatan?.name ?? "Tanpa jabatan") : "\u00A0"}</p>
+              </div>
+            </>
           }
           right={
             <>
@@ -199,10 +222,10 @@ export default function UserScheduleDetailPage() {
       </div>
 
       <div className={`min-h-0 flex-1 overflow-auto rounded-lg border border-slate-200 bg-white p-4 ${scroll}`}>
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_230px]">
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_250px]">
           <div className="space-y-2">
-            <UserMonthCalendar month={month} entries={entries} attendances={attendances} today={today} loading={loading} onMonthChange={setMonth} onPickDay={openDay} />
-            <p className="text-[11px] text-slate-400">Klik tanggal untuk menugaskan shift atau lembur.</p>
+            <UserMonthCalendar month={month} entries={entries} attendances={attendances} attendanceKnown={attendanceKnown} today={today} loading={loading} onMonthChange={changeMonth} onPickDay={openDay} />
+            <p className="text-[11px] text-slate-400">Klik tanggal untuk menugaskan shift atau lembur. Tanggal yang sudah lewat menampilkan validasi kehadiran; arahkan kursor ke sel untuk melihat jadwal shift-nya.</p>
           </div>
 
           <aside className="space-y-2">
@@ -215,9 +238,9 @@ export default function UserScheduleDetailPage() {
               <SummaryRow label="Jam kerja" value={formatHours(stats.workMinutes)} />
               <SummaryRow label="Jam lembur" value={formatHours(stats.overtime)} />
               <SummaryRow label="Jam telat" value={formatHours(stats.lateMinutes)} />
-              <SummaryRow label="Izin" value={`${stats.izin} hari`} />
-              <SummaryRow label="Sakit" value={`${stats.sakit} hari`} />
-              <SummaryRow label="Cuti" value={`${stats.cuti} hari`} />
+              <div className="divide-y divide-slate-100" role="group" aria-label="Keterangan warna kalender">
+                {LEGEND_ORDER.map((key) => <SummaryRow key={key} status={key} label={STATUS_META[key].legend} value={dayCount(key)} />)}
+              </div>
               <SummaryRow label="Total masuk" value={`${stats.present} hari`} />
               <SummaryRow strong label="Score" value={score ? `${score.totalScore} · #${score.rank}` : `${attendances.filter((item) => item.date.startsWith(month)).reduce((sum, item) => sum + item.score, 0)}`} />
             </dl>
@@ -225,15 +248,22 @@ export default function UserScheduleDetailPage() {
         </div>
       </div>
 
-      <div className="flex shrink-0 border-t border-slate-100 pt-3">
-        <Button variant="secondary" onClick={() => router.push(BACK_HREF)}><ArrowLeft size={15} />Kembali ke Kalender Jadwal</Button>
-      </div>
-
       <DayActionModal open={dayMenuOpen} target={dayTarget} onClose={() => setDayMenuOpen(false)} onEditShift={openEditShift} onAssignOvertime={openOvertimeForDay} onChanged={refresh} />
+
+      <AssignmentFormModal open={shiftFormOpen} editing={null} prefill={shiftPrefill} onClose={() => setShiftFormOpen(false)} onSaved={() => { setShiftFormOpen(false); refresh(); }} />
 
       <OvertimeFormModal open={overtimeFormOpen} prefill={overtimePrefill} fixedUser={user} onClose={() => setOvertimeFormOpen(false)} onSaved={() => { setOvertimeFormOpen(false); refresh(); }} />
 
       <UserManualTemplateModal open={manualOpen} user={user} initialPattern="WEEKLY" anchorMonth={month} onClose={() => setManualOpen(false)} onSaved={() => { setManualOpen(false); refresh(); }} />
     </section>
+  );
+}
+
+// useSearchParams membutuhkan batas Suspense agar `next build` tidak gagal.
+export default function UserScheduleDetailPage() {
+  return (
+    <Suspense fallback={null}>
+      <UserScheduleDetailContent />
+    </Suspense>
   );
 }

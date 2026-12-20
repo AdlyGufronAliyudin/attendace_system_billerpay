@@ -25,6 +25,8 @@ export type EmployeeLite = {
   employeeCode: string;
   nama: string;
   jabatan?: { id: number; name: string } | null;
+  /** Nama file foto profil (dari GET /schedules); null/undefined = belum ada foto. */
+  photoKey?: string | null;
 };
 
 export type ScheduleRow = {

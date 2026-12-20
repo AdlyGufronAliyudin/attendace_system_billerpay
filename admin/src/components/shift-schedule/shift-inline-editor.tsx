@@ -40,6 +40,22 @@ export function ShiftInlineEditor({
 
   return (
     <div className="min-w-0 flex-1 space-y-2">
+      {/* Pilihan cepat di atas: pilih preset dulu, lalu sesuaikan detailnya di bawah bila perlu. */}
+      <div className="space-y-1">
+        <p className="text-[11px] font-medium text-slate-500">Pilih cepat</p>
+        <div className="flex flex-wrap gap-1.5">
+          {PRESETS.map((preset) => {
+            const active = activePreset?.label === preset.label;
+            return (
+              <button key={preset.label} type="button" disabled={disabled} aria-pressed={active} onClick={() => applyPreset(preset.label)} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-60 ${active ? "border-blue-600 bg-blue-50 font-semibold text-blue-700" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"}`}>
+                <span className="size-2.5 rounded-full" style={{ backgroundColor: preset.color }} aria-hidden="true" />
+                {preset.label}
+                <span className="tabular-nums text-slate-400">{preset.startTime}–{preset.endTime}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
       {value.slice(0, 1).map((draft) => {
         const error = draft.name.trim() === "" && draft.startTime !== draft.endTime ? null : draftError(draft);
         const overnight = draft.startTime !== "" && draft.endTime !== "" && draft.endTime < draft.startTime;
@@ -78,13 +94,6 @@ export function ShiftInlineEditor({
           </div>
         );
       })}
-      <label className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-500">
-        <span>Quick akses:</span>
-        <select value={activePreset?.label ?? ""} disabled={disabled} onChange={(event) => applyPreset(event.target.value)} className={`${fieldClass} w-auto min-w-52 max-w-full`}>
-          <option value="">Pilih shift cepat...</option>
-          {PRESETS.map((preset) => <option key={preset.label} value={preset.label}>{preset.label} ({preset.startTime}–{preset.endTime})</option>)}
-        </select>
-      </label>
     </div>
   );
 }

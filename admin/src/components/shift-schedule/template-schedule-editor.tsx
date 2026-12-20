@@ -1,22 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { ReactNode } from "react";
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Copy } from "lucide-react";
+import { ArrowLeft, ChevronDown, Copy } from "lucide-react";
 import { addDays, endOfMonth, eachISODate, parseISODate, startOfMonth, startOfWeek } from "@/lib/dates";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { BlankCell, CalendarGrid, CalendarLegend, DayCell, MonthNav, isoWeekday, uniqueShifts } from "./calendar-ui";
 import { ShiftInlineEditor } from "./shift-inline-editor";
 import { shiftDate } from "./template-form";
-import { WEEKDAYS, cloneDrafts, contrastText, draftError, draftMinutes, formatWorkMinutes, monthLabel, newShiftDraft } from "./types";
+import { WEEKDAYS, cloneDrafts, draftError, draftMinutes, formatWorkMinutes, monthLabel, newShiftDraft } from "./types";
 import type { ShiftDraft } from "./types";
 
 export type DayDraft = { weekday: number; work: boolean; shifts: ShiftDraft[] };
 export type DateMap = Record<string, ShiftDraft[]>;
-
-function isoWeekday(date: string) {
-  return ((parseISODate(date).getDay() + 6) % 7) + 1;
-}
 
 export function WeeklyEditor({ days, onChange, disabled }: { days: DayDraft[]; onChange: (next: DayDraft[]) => void; disabled?: boolean }) {
   const [openDay, setOpenDay] = useState<number | null>(null);
@@ -177,30 +173,16 @@ export function MonthCalendarEditor({
         </div>
         <span className="text-slate-400">Klik tanggal untuk mengisi jadwal. Default: libur.</span>
       </div>
-      <div className="overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2 [scrollbar-width:thin]">
-        <div className="grid min-w-[560px] grid-cols-7 gap-1.5">
-          {WEEKDAYS.map((weekday) => <div key={weekday.value} className={`py-1 text-center text-[11px] font-semibold uppercase tracking-wide ${weekday.value >= 6 ? "text-red-500" : "text-slate-500"}`}>{weekday.short}</div>)}
-          {cells.map((date) => {
-            const dayNumber = parseISODate(date).getDate();
-            if (!date.startsWith(month)) return <div key={date} className="min-h-[68px] rounded-lg border border-dashed border-slate-200" />;
-            const inRange = date >= rangeStart && date <= rangeEnd;
-            const shifts = dates[date];
-            const isSelected = activeDate === date;
-            if (!inRange) return <div key={date} title="Di luar masa berlaku" className="min-h-[68px] rounded-lg border border-dashed border-slate-200 p-1.5 text-[11px] text-slate-300">{dayNumber}</div>;
-            return (
-              <button key={date} type="button" disabled={disabled} onClick={() => select(date)} aria-pressed={isSelected} className={`relative flex min-h-[68px] flex-col overflow-hidden rounded-lg border text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${isSelected ? "ring-2 ring-blue-600 ring-offset-1" : ""} ${shifts ? "border-transparent" : "border-slate-300 bg-slate-200 hover:bg-slate-300"}`}>
-                {shifts && <span className="absolute inset-0 flex flex-col" aria-hidden="true">{shifts.map((shift) => <span key={shift.key} className="flex-1" style={{ backgroundColor: shift.color }} />)}</span>}
-                <span className="relative px-1.5 pt-1"><span className="inline-flex size-5 items-center justify-center rounded-full bg-white/85 text-[11px] font-bold text-slate-700">{dayNumber}</span></span>
-                <span className="relative mt-auto flex flex-col gap-0.5 px-1.5 pb-1">
-                  {shifts
-                    ? shifts.map((shift) => <span key={shift.key} className="block truncate text-[10px] font-bold leading-tight" style={{ color: contrastText(shift.color) }}>{shift.name.trim() || "Shift"} <span className="font-normal tabular-nums opacity-90">{shift.startTime}</span></span>)
-                    : <span className="text-[11px] font-bold text-slate-600">Libur</span>}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <CalendarGrid>
+        {cells.map((date) => {
+          const dayNumber = parseISODate(date).getDate();
+          if (!date.startsWith(month)) return <BlankCell key={date} />;
+          if (date < rangeStart || date > rangeEnd) return <DayCell key={date} day={dayNumber} state="outside" />;
+          const shifts = dates[date];
+          return <DayCell key={date} day={dayNumber} state={shifts ? "work" : "off"} shifts={shifts} selected={activeDate === date} disabled={disabled} onClick={() => select(date)} />;
+        })}
+      </CalendarGrid>
+      <CalendarLegend shifts={uniqueShifts(inMonthDates.flatMap((date) => dates[date] ?? []))} />
 
       <Modal open={Boolean(activeDate)} onClose={() => select(null)}
         title={activeDate ? parseISODate(activeDate).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "Atur jadwal"}
@@ -241,7 +223,7 @@ export function monthsBetween(startMonth: string, endMonth: string) {
   return result;
 }
 
-export function MonthlyEditor({ rangeStart, rangeEnd, dates, onChange, disabled, validity }: { rangeStart: string; rangeEnd: string; dates: DateMap; onChange: (next: DateMap) => void; disabled?: boolean; validity?: ReactNode }) {
+export function MonthlyEditor({ rangeStart, rangeEnd, dates, onChange, disabled }: { rangeStart: string; rangeEnd: string; dates: DateMap; onChange: (next: DateMap) => void; disabled?: boolean }) {
   const months = useMemo(() => monthsBetween(rangeStart.slice(0, 7), rangeEnd.slice(0, 7)), [rangeStart, rangeEnd]);
   const [selectedMonth, setSelectedMonth] = useState("");
   const month = months.includes(selectedMonth) ? selectedMonth : months[0];
@@ -250,13 +232,9 @@ export function MonthlyEditor({ rangeStart, rangeEnd, dates, onChange, disabled,
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        {validity ?? <span />}
-        <div className="flex items-center gap-1.5">
-          <Button type="button" size="sm" variant="secondary" onClick={() => setSelectedMonth(months[index - 1])} disabled={index <= 0} aria-label="Bulan sebelumnya"><ChevronLeft size={15} /></Button>
-          <span className="min-w-32 text-center text-sm font-semibold capitalize text-slate-700">{monthLabel(month)}</span>
-          <Button type="button" size="sm" variant="secondary" onClick={() => setSelectedMonth(months[index + 1])} disabled={index >= months.length - 1} aria-label="Bulan berikutnya"><ChevronRight size={15} /></Button>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-medium text-slate-600">Jadwal per Tanggal* <span className="font-normal text-slate-400">· bulan {index + 1} dari {months.length}</span></p>
+        <MonthNav label={monthLabel(month)} onPrev={() => setSelectedMonth(months[index - 1])} onNext={() => setSelectedMonth(months[index + 1])} canPrev={index > 0} canNext={index < months.length - 1} />
       </div>
       <MonthCalendarEditor key={month} month={month} rangeStart={rangeStart} rangeEnd={rangeEnd} dates={dates} onChange={onChange} disabled={disabled} />
     </div>

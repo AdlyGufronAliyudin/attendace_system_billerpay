@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Info, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
 import { addDays, endOfMonth, eachISODate, parseISODate, startOfMonth, startOfWeek } from "@/lib/dates";
-import { Button } from "@/components/ui/button";
+import { BlankCell, CalendarGrid, CalendarLegend, CELL_MIN_HEIGHT, DayCell, DayNumber, MonthNav, isoWeekday, uniqueShifts } from "./calendar-ui";
 import { monthsBetween } from "./template-schedule-editor";
 import { scheduleSummary } from "./template-form";
 import { unitShifts } from "./template-validation";
@@ -11,10 +11,6 @@ import type { Issue, ScheduleUnit } from "./template-validation";
 import type { FormValues } from "../shift-schedule/template-form";
 import { MODE_OPTIONS, PATTERN_OPTIONS, WEEKDAYS, contrastText, draftMinutes, formatRange, formatWorkMinutes, monthLabel, rangeSpan } from "./types";
 import type { ShiftDraft } from "./types";
-
-function isoWeekday(date: string) {
-  return ((parseISODate(date).getDay() + 6) % 7) + 1;
-}
 
 function weekdayShifts(form: FormValues, unit: ScheduleUnit, range: { start: string; end: string }, weekday: number): ShiftDraft[] {
   if (form.pattern === "WEEKLY") {
@@ -69,6 +65,12 @@ function Preview({ form, units, range }: { form: FormValues; units: ScheduleUnit
     return { work, off, minutes };
   })();
 
+  const legendShifts = uniqueShifts(
+    cells
+      .filter((date) => date.startsWith(month) && date >= range.start && date <= range.end)
+      .flatMap((date) => (active ? [active] : units).flatMap((unit) => unitShifts(form.pattern, unit, date) ?? [])),
+  );
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -79,58 +81,41 @@ function Preview({ form, units, range }: { form: FormValues; units: ScheduleUnit
             ))}
           </div>
           : <span />}
-        <div className="flex items-center gap-1.5">
-          <Button type="button" size="sm" variant="secondary" onClick={() => setMonthIndex(Math.max(0, monthIndex - 1))} disabled={monthIndex <= 0} aria-label="Bulan sebelumnya"><ChevronLeft size={15} /></Button>
-          <span className="min-w-32 text-center text-sm font-semibold capitalize text-slate-700">{monthLabel(month)}</span>
-          <Button type="button" size="sm" variant="secondary" onClick={() => setMonthIndex(Math.min(months.length - 1, monthIndex + 1))} disabled={monthIndex >= months.length - 1} aria-label="Bulan berikutnya"><ChevronRight size={15} /></Button>
-        </div>
+        <MonthNav label={monthLabel(month)} onPrev={() => setMonthIndex(Math.max(0, monthIndex - 1))} onNext={() => setMonthIndex(Math.min(months.length - 1, monthIndex + 1))} canPrev={monthIndex > 0} canNext={monthIndex < months.length - 1} />
       </div>
 
       {monthStats && (
         <p className="text-xs text-slate-600"><b className="text-slate-800">{monthStats.work}</b> hari kerja · <b className="text-slate-800">{monthStats.off}</b> libur · total jam kerja bulan ini <b className="text-slate-800">{formatWorkMinutes(monthStats.minutes)}</b></p>
       )}
 
-      <div className="overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2 [scrollbar-width:thin]">
-        <div className="grid min-w-[640px] grid-cols-7 gap-1.5">
-          {WEEKDAYS.map((weekday) => <div key={weekday.value} className={`py-1 text-center text-[11px] font-semibold uppercase tracking-wide ${weekday.value >= 6 ? "text-red-500" : "text-slate-500"}`}>{weekday.short}</div>)}
-          {cells.map((date) => {
-            const dayNumber = parseISODate(date).getDate();
-            if (!date.startsWith(month) || date < range.start || date > range.end) {
-              return <div key={date} className="min-h-[84px] rounded-lg border border-dashed border-slate-200 p-1.5 text-[11px] text-slate-300">{date.startsWith(month) ? dayNumber : ""}</div>;
-            }
-            if (active) {
-              const shifts = unitShifts(form.pattern, active, date);
-              const label = shifts ? shifts.map((shift) => shift.name.trim() || "Shift").join(" / ") : "Libur";
-              return (
-                <div key={date} className={`relative flex min-h-[84px] flex-col overflow-hidden rounded-lg border ${shifts ? "border-transparent" : "border-slate-300 bg-slate-200"}`}>
-                  {shifts && <span className="absolute inset-0 flex flex-col" aria-hidden="true">{shifts.map((shift) => <span key={shift.key} className="flex-1" style={{ backgroundColor: shift.color }} />)}</span>}
-                  <span className="relative flex px-1.5 pt-1.5"><span className="block max-w-full truncate rounded-md bg-white/85 px-1.5 py-0.5 text-[11px] font-bold text-slate-700" title={`(${dayNumber}) ${label}`}>({dayNumber}) {label}</span></span>
-                  {shifts && (
-                    <span className="relative mt-auto flex flex-col gap-0.5 px-1.5 pb-1.5">
-                      {shifts.map((shift) => <span key={shift.key} className="block leading-tight" style={{ color: contrastText(shift.color) }}><span className="block truncate text-[10px] font-semibold tabular-nums">{shift.startTime}–{shift.endTime}</span><span className="block truncate text-[10px] opacity-90">Kerja {formatWorkMinutes(draftMinutes(shift))}</span></span>)}
-                    </span>
-                  )}
-                </div>
-              );
-            }
-            return (
-              <div key={date} className="flex min-h-[84px] flex-col gap-0.5 rounded-lg border border-slate-200 bg-white p-1">
-                <span className="inline-flex size-5 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-700">{dayNumber}</span>
-                {units.map((unit) => {
-                  const shifts = unitShifts(form.pattern, unit, date);
-                  return (
-                    <span key={unit.key} className="flex items-center gap-1 truncate text-[10px] leading-tight text-slate-600" title={`${unit.label}: ${shifts ? shifts.map((shift) => shift.name).join(", ") : "Libur"}`}>
-                      <span className="size-2 shrink-0 rounded-sm" style={{ backgroundColor: shifts?.[0]?.color ?? "#CBD5E1" }} />
-                      <span className="truncate"><b className="font-semibold">{unit.label}</b> {shifts ? shifts.map((shift) => shift.name.trim() || "Shift").join("/") : "Libur"}</span>
-                    </span>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
+      <CalendarGrid>
+        {cells.map((date) => {
+          if (!date.startsWith(month)) return <BlankCell key={date} />;
+          const dayNumber = parseISODate(date).getDate();
+          if (date < range.start || date > range.end) return <DayCell key={date} day={dayNumber} state="outside" />;
+          if (active) {
+            const shifts = unitShifts(form.pattern, active, date);
+            return <DayCell key={date} day={dayNumber} state={shifts ? "work" : "off"} shifts={shifts?.map((shift) => ({ ...shift, note: `Kerja ${formatWorkMinutes(draftMinutes(shift))}` })) ?? []} />;
+          }
+          return (
+            <div key={date} className={`${CELL_MIN_HEIGHT} flex flex-col gap-0.5 rounded-lg border border-slate-200 bg-white p-1.5`}>
+              <DayNumber day={dayNumber} />
+              {units.map((unit) => {
+                const shifts = unitShifts(form.pattern, unit, date);
+                return (
+                  <span key={unit.key} className="flex items-center gap-1 truncate text-[10px] leading-tight text-slate-600" title={`${unit.label}: ${shifts ? shifts.map((shift) => shift.name).join(", ") : "Libur"}`}>
+                    <span className="size-2 shrink-0 rounded-sm" style={{ backgroundColor: shifts?.[0]?.color ?? "#CBD5E1" }} />
+                    <span className="truncate"><b className="font-semibold">{unit.label}</b> {shifts ? shifts.map((shift) => shift.name.trim() || "Shift").join("/") : "Libur"}</span>
+                  </span>
+                );
+              })}
+            </div>
+          );
+        })}
+      </CalendarGrid>
+      <CalendarLegend shifts={legendShifts}>
+        {!active && <span className="text-slate-400">Pilih tab grup untuk melihat detail jam tiap hari.</span>}
+      </CalendarLegend>
     </div>
   );
 }

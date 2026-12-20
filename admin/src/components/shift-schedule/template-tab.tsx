@@ -302,7 +302,7 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
 
       </>)}
 
-      <Modal open={formOpen} onClose={() => !saving && setCloseConfirmOpen(true)} fixedHeight title={editing ? "Edit Template Jadwal" : "Buat Template Jadwal"} description="Ikuti langkah-langkah berikut: info template, pengaturan shift, lalu review sebelum disimpan." width="max-w-5xl" closeDisabled={saving}>
+      <Modal open={formOpen} onClose={() => !saving && setCloseConfirmOpen(true)} fixedHeight height="h-[min(52rem,calc(100dvh-2rem))]" title={editing ? "Edit Template Jadwal" : "Buat Template Jadwal"} description="Ikuti 3 langkah berikut: info & masa berlaku, pengaturan shift, lalu review sebelum disimpan." width="max-w-5xl" closeDisabled={saving}>
         {formOpen && (
           <TemplateWizard
             form={form}

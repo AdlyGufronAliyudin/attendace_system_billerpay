@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { basename } from 'node:path';
 import { Prisma } from '../generated/prisma/client.js';
 import { LeaveStatus, OvertimeStatus, Role } from '../generated/prisma/enums.js';
 import type { LeaveType } from '../generated/prisma/enums.js';
@@ -304,6 +305,7 @@ export class SchedulesService {
           employeeCode: true,
           nama: true,
           role: true,
+          photoPath: true,
           jabatan: { select: { id: true, name: true } },
         },
         orderBy: [{ nama: 'asc' }, { id: 'asc' }],
@@ -316,7 +318,11 @@ export class SchedulesService {
     const schedule = await this.resolve(users.map((user) => user.id), start, end);
 
     return {
-      data: users.map((user) => ({ user, days: schedule.get(user.id) ?? [] })),
+      // Path file di server tidak dikirim ke klien; cukup photoKey (sama seperti modul users).
+      data: users.map(({ photoPath, ...user }) => ({
+        user: { ...user, photoKey: photoPath ? basename(photoPath) : null },
+        days: schedule.get(user.id) ?? [],
+      })),
       meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
   }

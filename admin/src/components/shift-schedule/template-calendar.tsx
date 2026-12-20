@@ -1,15 +1,12 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { ArrowLeft, CalendarRange, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
+import { ArrowLeft, CalendarRange, Pencil } from "lucide-react";
 import { addDays, endOfMonth, eachISODate, parseISODate, startOfMonth, startOfWeek, toISODate, todayISO } from "@/lib/dates";
 import { Button } from "@/components/ui/button";
-import { MODE_OPTIONS, PATTERN_OPTIONS, WEEKDAYS, contrastText, formatRange, rangeSpan } from "./types";
+import { BlankCell, CalendarGrid, CalendarLegend, DayCell, MonthNav, isoWeekday } from "./calendar-ui";
+import { MODE_OPTIONS, PATTERN_OPTIONS, formatRange, rangeSpan } from "./types";
 import type { ScheduleTemplate, TemplateDayShift } from "./types";
-
-function isoWeekday(date: Date) {
-  return ((date.getDay() + 6) % 7) + 1;
-}
 
 function monthDate(value: string) {
   const [year, month] = value.split("-").map(Number);
@@ -50,7 +47,7 @@ export function TemplateCalendar({ template, onBack, onEdit }: { template: Sched
   const scheduleOf = useCallback((date: string): { inRange: boolean; isDayOff: boolean; shifts: TemplateDayShift[] } => {
     if (date < template.startDate || date > template.endDate) return { inRange: false, isDayOff: false, shifts: [] };
     if (template.pattern === "WEEKLY") {
-      const day = dayByWeekday.get(isoWeekday(parseISODate(date)));
+      const day = dayByWeekday.get(isoWeekday(date));
       return { inRange: true, isDayOff: Boolean(day?.isDayOff), shifts: day?.isDayOff ? [] : (day?.shifts ?? []) };
     }
     const entry = dayByDate.get(date);
@@ -126,48 +123,32 @@ export function TemplateCalendar({ template, onBack, onEdit }: { template: Sched
           <span><b className="text-slate-800">{summary.off}</b> libur</span>
           {summary.unset > 0 && <span className="text-amber-700"><b>{summary.unset}</b> belum diatur</span>}
         </div>
-        <div className="flex items-center gap-1.5">
-          <Button variant="secondary" size="sm" onClick={() => move(-1)} disabled={!canPrev} aria-label="Bulan sebelumnya"><ChevronLeft size={15} /></Button>
-          <Button variant="secondary" size="sm" onClick={() => setCurrent(thisMonth)} disabled={!todayInRange || current === thisMonth}>Bulan ini</Button>
-          <Button variant="secondary" size="sm" onClick={() => move(1)} disabled={!canNext} aria-label="Bulan berikutnya"><ChevronRight size={15} /></Button>
-          <span className="ml-2 min-w-36 text-sm font-semibold capitalize text-slate-700">{title}</span>
-        </div>
+        <MonthNav label={title} onPrev={() => move(-1)} onNext={() => move(1)} canPrev={canPrev} canNext={canNext} onToday={() => setCurrent(thisMonth)} todayDisabled={!todayInRange || current === thisMonth} />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2 [scrollbar-width:thin]">
-        <div className="grid min-w-[640px] grid-cols-7 gap-1.5">
-          {WEEKDAYS.map((weekday) => <div key={weekday.value} className={`py-1 text-center text-[11px] font-semibold uppercase tracking-wide ${weekday.value >= 6 ? "text-red-500" : "text-slate-500"}`}>{weekday.label}</div>)}
-          {dates.map((date) => {
-            const inMonth = date.startsWith(current);
-            const dayNumber = parseISODate(date).getDate();
-            const isToday = date === today;
-            if (!inMonth) {
-              return <div key={date} className="min-h-[84px] rounded-lg border border-dashed border-slate-200 p-1.5 text-[11px] text-slate-300">{dayNumber}</div>;
-            }
-            const day = scheduleOf(date);
-            if (!day.inRange) {
-              return <div key={date} title="Di luar masa berlaku" className="min-h-[84px] rounded-lg border border-dashed border-slate-200 p-1.5 text-[11px] text-slate-300">{dayNumber}</div>;
-            }
-            const hasShifts = !day.isDayOff && day.shifts.length > 0;
-            return (
-              <div key={date} className={`relative flex min-h-[84px] flex-col overflow-hidden rounded-lg border ${isToday ? "ring-2 ring-blue-600 ring-offset-1" : ""} ${day.isDayOff ? "border-slate-300 bg-slate-200" : hasShifts ? "border-transparent" : "border-dashed border-slate-300 bg-white"}`}>
-                {hasShifts && <span className="absolute inset-0 flex flex-col" aria-hidden="true">{day.shifts.map((item) => <span key={item.id} className="flex-1" style={{ backgroundColor: item.shift.color }} />)}</span>}
-                <span className="relative px-1.5 pt-1"><span className={`inline-flex size-5 items-center justify-center rounded-full text-[11px] font-bold ${isToday ? "bg-blue-600 text-white" : "bg-white/85 text-slate-700"}`}>{dayNumber}</span></span>
-                <span className="relative mt-auto flex flex-col gap-0.5 px-1.5 pb-1.5">
-                  {day.isDayOff ? <span className="text-[11px] font-bold text-slate-600">Libur</span>
-                    : hasShifts ? day.shifts.map((item) => <span key={item.id} className="leading-tight" style={{ color: contrastText(item.shift.color) }}><span className="block truncate text-[11px] font-bold">{item.shift.name}</span><span className="block text-[10px] tabular-nums opacity-90">{item.shift.startTime}–{item.shift.endTime}</span></span>)
-                    : <span className="text-[11px] text-slate-400">Belum diatur</span>}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <CalendarGrid className="min-h-0 flex-1">
+        {dates.map((date) => {
+          if (!date.startsWith(current)) return <BlankCell key={date} />;
+          const dayNumber = parseISODate(date).getDate();
+          const day = scheduleOf(date);
+          if (!day.inRange) return <DayCell key={date} day={dayNumber} state="outside" />;
+          const hasShifts = !day.isDayOff && day.shifts.length > 0;
+          return (
+            <DayCell
+              key={date}
+              day={dayNumber}
+              today={date === today}
+              state={day.isDayOff ? "off" : hasShifts ? "work" : "unset"}
+              shifts={day.shifts.map((item) => ({ key: item.id, name: item.shift.name, startTime: item.shift.startTime, endTime: item.shift.endTime, color: item.shift.color }))}
+            />
+          );
+        })}
+      </CalendarGrid>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-600">
-        {usedShifts.map((shift) => <span key={shift.id} className="inline-flex items-center gap-1.5"><span className="size-3 rounded" style={{ backgroundColor: shift.color }} />{shift.name} <span className="tabular-nums text-slate-400">{shift.startTime}–{shift.endTime}</span></span>)}
-        <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-slate-200 ring-1 ring-slate-300" />Libur</span>
-        <span className="text-slate-400">Kalender ini adalah pola template; penugasan manual per pegawai dapat menimpanya.</span>
+      <div className="shrink-0">
+        <CalendarLegend shifts={usedShifts} showUnset={summary.unset > 0}>
+          <span className="text-slate-400">Kalender ini adalah pola template; penugasan manual per pegawai dapat menimpanya.</span>
+        </CalendarLegend>
       </div>
       {template.description && <p className="shrink-0 text-xs leading-5 text-slate-500">{template.description}</p>}
     </div>
