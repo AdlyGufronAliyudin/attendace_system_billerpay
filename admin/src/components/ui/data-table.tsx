@@ -30,6 +30,7 @@ export function DataTable<T>({
   loading,
   loadingMessage = "Memuat data...",
   emptyMessage = "Tidak ada data untuk ditampilkan.",
+  hoverable = false,
 }: {
   columns: DataTableColumn<T>[];
   rows: T[];
@@ -37,6 +38,7 @@ export function DataTable<T>({
   loading?: boolean;
   loadingMessage?: string;
   emptyMessage?: string;
+  hoverable?: boolean;
 }) {
   const minWidth = columns.reduce((total, column) => total + (column.width ?? 0), 0) || 760;
 
@@ -63,9 +65,9 @@ export function DataTable<T>({
           ) : rows.map((row, index) => (
             <tr key={rowKey(row)} className="group">
               {columns.map((column, columnIndex) => {
-                const sticky = stickyProps(columns, columnIndex, "z-[5] bg-white");
+                const sticky = stickyProps(columns, columnIndex, `z-[5] bg-white ${hoverable ? "group-hover:bg-slate-50" : ""}`);
                 return (
-                  <td key={column.key} style={sticky.style} className={`border-b border-slate-100 px-4 py-1 text-xs text-slate-700 ${column.className ?? ""} ${sticky.className}`}>
+                  <td key={column.key} style={sticky.style} className={`border-b border-slate-100 px-4 py-1 text-xs text-slate-700 ${hoverable ? "group-hover:bg-slate-50" : ""} ${column.className ?? ""} ${sticky.className}`}>
                     {column.render(row, index)}
                   </td>
                 );

@@ -35,7 +35,7 @@ const wilayahFields: { level: WilayahLevel; label: string; parent?: WilayahLevel
   { level: "village", label: "Desa/Kelurahan", parent: "district" },
 ];
 
-type PendingDocument = { key: number; type: DocumentType; file: File };
+const documentTypes = Object.keys(documentTypeLabel) as DocumentType[];
 
 type FormState = {
   employeeCode: string;
@@ -113,10 +113,8 @@ export function EmployeeForm({
   const [manageJabatanOpen, setManageJabatanOpen] = useState(false);
 
   const [documents, setDocuments] = useState<EmployeeDocument[]>(employee?.documents ?? []);
-  const [pending, setPending] = useState<PendingDocument[]>([]);
-  const [documentType, setDocumentType] = useState<DocumentType>("KTP");
-  const fileInput = useRef<HTMLInputElement>(null);
-  const pendingKey = useRef(0);
+  const [pending, setPending] = useState<Partial<Record<DocumentType, File>>>({});
+  const fileInputs = useRef<Partial<Record<DocumentType, HTMLInputElement | null>>>({});
 
   const [created, setCreated] = useState<{ id: number; temporaryPassword: string | null; message: string } | null>(null);
   const [revealPassword, setRevealPassword] = useState(false);
@@ -196,7 +194,7 @@ export function EmployeeForm({
     }
   }
 
-  function addPending(file: File | undefined) {
+  function addPending(type: DocumentType, file: File | undefined) {
     if (!file) return;
     if (!/\.(jpe?g|png|pdf)$/i.test(file.name)) {
       toast({ type: "error", title: "Format tidak didukung", description: "Dokumen harus berupa JPG, PNG, atau PDF." });
@@ -207,7 +205,15 @@ export function EmployeeForm({
       return;
     }
     onDirty();
-    setPending((current) => [...current, { key: ++pendingKey.current, type: documentType, file }]);
+    setPending((current) => ({ ...current, [type]: file }));
+  }
+
+  function clearPending(type: DocumentType) {
+    setPending((current) => {
+      const next = { ...current };
+      delete next[type];
+      return next;
+    });
   }
 
   async function removeDocument(document: EmployeeDocument) {
@@ -223,15 +229,20 @@ export function EmployeeForm({
 
   async function uploadPending(userId: number) {
     const failed: string[] = [];
-    for (const item of pending) {
+    for (const type of documentTypes) {
+      const file = pending[type];
+      if (!file) continue;
       const body = new FormData();
-      body.set("type", item.type);
-      body.set("file", item.file);
+      body.set("type", type);
+      body.set("file", file);
       try {
         const response = await apiFetch(`/users/${userId}/documents`, { method: "POST", body });
         if (!response.ok) throw new Error(await readError(response));
+        // satu file per jenis dokumen: hapus dokumen lama setelah yang baru berhasil diunggah
+        const old = documents.find((item) => item.type === type);
+        if (old) await apiFetch(`/users/${userId}/documents/${old.id}`, { method: "DELETE" }).catch(() => undefined);
       } catch {
-        failed.push(item.file.name);
+        failed.push(file.name);
       }
     }
     return failed;
@@ -390,6 +401,43 @@ export function EmployeeForm({
           </p>
         </Section>
 
+        <div className="space-y-4">
+          <div className="border-b border-slate-100 pb-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Dokumen</p>
+            <p className="mt-1 text-[11px] text-slate-400">Satu file untuk setiap jenis dokumen. JPG, PNG, atau PDF, maksimal 5 MB. Memilih file baru akan mengganti file lama.</p>
+          </div>
+          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+            {documentTypes.map((type) => {
+              const saved = documents.find((item) => item.type === type);
+              const file = pending[type];
+              return (
+                <li key={type} className={`flex flex-wrap items-center gap-3 px-3 py-2.5 text-sm ${file ? "bg-blue-50/40" : ""}`}>
+                  <FileText size={16} className={`shrink-0 ${file ? "text-blue-500" : "text-slate-400"}`} />
+                  <div className="min-w-0 flex-1 basis-48">
+                    <p className="font-medium text-slate-700">{documentTypeLabel[type]}</p>
+                    {file ? (
+                      <p className="truncate text-xs text-blue-600">{file.name} ({formatFileSize(file.size)}){saved ? " · akan mengganti file lama" : ""}</p>
+                    ) : saved ? (
+                      <button type="button" onClick={() => void openEmployeeDocument(employee!.id, saved).catch(() => toast({ type: "error", title: "Gagal membuka dokumen" }))} className="block max-w-full truncate text-left text-xs text-slate-500 hover:text-blue-600">{saved.originalName} ({formatFileSize(saved.size)})</button>
+                    ) : (
+                      <p className="text-xs text-slate-400">Belum ada file</p>
+                    )}
+                  </div>
+                  <input ref={(node) => { fileInputs.current[type] = node; }} type="file" accept={DOCUMENT_ACCEPT} className="hidden" onChange={(e) => { addPending(type, e.target.files?.[0]); e.target.value = ""; }} />
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button type="button" variant="secondary" size="sm" onClick={() => fileInputs.current[type]?.click()} disabled={saving}><Upload size={14} />{saved || file ? "Ganti file" : "Pilih file"}</Button>
+                    {file ? (
+                      <button type="button" onClick={() => clearPending(type)} aria-label={`Batalkan ${documentTypeLabel[type]}`} className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>
+                    ) : saved ? (
+                      <button type="button" onClick={() => void removeDocument(saved)} aria-label={`Hapus ${documentTypeLabel[type]}`} className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
         <Section title="Akun login">
           <label className={labelClass}>Username*
             <input required minLength={3} maxLength={50} value={form.username} onChange={(e) => set("username", e.target.value)} placeholder="Masukkan username" className={inputClass} />
@@ -409,44 +457,6 @@ export function EmployeeForm({
             </select>
           </label>
         </Section>
-
-        <div className="space-y-4">
-          <p className="border-b border-slate-100 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Dokumen</p>
-          <div className="flex flex-wrap items-end gap-2">
-            <label className={`${labelClass} w-44`}>Jenis dokumen
-              <select value={documentType} onChange={(e) => setDocumentType(e.target.value as DocumentType)} className={inputClass}>
-                {(Object.keys(documentTypeLabel) as DocumentType[]).map((type) => <option key={type} value={type}>{documentTypeLabel[type]}</option>)}
-              </select>
-            </label>
-            <input ref={fileInput} type="file" accept={DOCUMENT_ACCEPT} className="hidden" onChange={(e) => { addPending(e.target.files?.[0]); e.target.value = ""; }} />
-            <Button type="button" variant="secondary" className="h-10" onClick={() => fileInput.current?.click()} disabled={saving}><Upload size={15} />Pilih file</Button>
-            <p className="pb-2 text-[11px] text-slate-400">JPG, PNG, atau PDF, maksimal 5 MB per file.</p>
-          </div>
-          {documents.length + pending.length === 0 ? (
-            <p className="text-sm text-slate-400">Belum ada dokumen.</p>
-          ) : (
-            <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
-              {documents.map((document) => (
-                <li key={`d${document.id}`} className="flex items-center gap-3 px-3 py-2 text-sm">
-                  <FileText size={16} className="shrink-0 text-slate-400" />
-                  <button type="button" onClick={() => void openEmployeeDocument(employee!.id, document).catch(() => toast({ type: "error", title: "Gagal membuka dokumen" }))} className="min-w-0 flex-1 truncate text-left text-slate-700 hover:text-blue-600">
-                    <span className="font-medium">{documentTypeLabel[document.type]}</span> · {document.originalName}
-                  </button>
-                  <span className="shrink-0 text-xs text-slate-400">{formatFileSize(document.size)}</span>
-                  <button type="button" onClick={() => void removeDocument(document)} aria-label="Hapus dokumen" className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>
-                </li>
-              ))}
-              {pending.map((item) => (
-                <li key={`p${item.key}`} className="flex items-center gap-3 bg-blue-50/40 px-3 py-2 text-sm">
-                  <FileText size={16} className="shrink-0 text-blue-500" />
-                  <span className="min-w-0 flex-1 truncate text-slate-700"><span className="font-medium">{documentTypeLabel[item.type]}</span> · {item.file.name}</span>
-                  <span className="shrink-0 text-xs text-slate-400">{formatFileSize(item.file.size)}</span>
-                  <button type="button" onClick={() => setPending((current) => current.filter((entry) => entry.key !== item.key))} aria-label="Batalkan dokumen" className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={15} /></button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
       </div>
 
       <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 pt-4">

@@ -8,7 +8,7 @@ import type { DayEntry } from "./types";
 
 /**
  * Sel kalender jadwal (dipakai tabel bulanan dan kalender detail pegawai).
- *  - ±75% tinggi: blok warna shift. Tanggal yang sudah lewat menampilkan status kehadiran (✓ Hadir, Terlambat, Alpa, Izin, ...).
+ *  - ±75% tinggi: blok warna shift. Di kalender detail, tanggal yang sudah lewat tampil abu-abu "Terlewat".
  *  - ±25% tinggi: strip netral berisi kotak-kotak warna kecil sebagai validasi kehadiran (arti warna ada di legend/ringkasan).
  */
 export function DayCell({
@@ -19,7 +19,7 @@ export function DayCell({
   dayNumber,
   label,
   onClick,
-  pastStatus = true,
+  markPast = true,
   heightClass,
 }: {
   entry: DayEntry | undefined;
@@ -31,8 +31,8 @@ export function DayCell({
   dayNumber?: number;
   label: string;
   onClick?: () => void;
-  /** false: tanggal lampau tetap menampilkan nama shift (tanpa ✓/✕); kotak validasi kecil tetap tampil. */
-  pastStatus?: boolean;
+  /** false: tanggal lampau tetap menampilkan jadwal, bukan "Terlewat". Kotak validasi kecil selalu tampil. */
+  markPast?: boolean;
   /** Menimpa tinggi bawaan (mis. "h-[76px]"). */
   heightClass?: string;
 }) {
@@ -47,7 +47,7 @@ export function DayCell({
     );
   }
 
-  const view = buildDayView(entry, attendances, today, { pastStatus });
+  const view = buildDayView(entry, attendances, today, { markPast });
   const isToday = entry.date === today;
   const interactive = Boolean(onClick);
   const badge = dayNumber === undefined ? null : (
@@ -93,6 +93,15 @@ function MainBlock({ main, compact, badge }: { main: DayMain; compact: boolean; 
     );
   }
 
+  if (main.kind === "missed") {
+    return (
+      <span className={`flex min-h-0 flex-[3] flex-col px-1 ${compact ? "" : "py-1"} ${STATUS_META.libur.soft}`}>
+        {badge && <span className="self-start">{badge}</span>}
+        <span className={`flex min-h-0 flex-1 items-center justify-center font-semibold ${compact ? "text-[10px]" : "text-[11px]"}`}>Terlewat</span>
+      </span>
+    );
+  }
+
   if (main.kind === "status") {
     const meta = STATUS_META[main.status];
     const Icon = meta.icon;
@@ -105,7 +114,6 @@ function MainBlock({ main, compact, badge }: { main: DayMain; compact: boolean; 
             <Icon size={compact ? 11 : 13} strokeWidth={3} aria-hidden="true" className={`shrink-0 ${background ? meta.iconColor : ""}`} />
             <span className="truncate">{compact ? meta.short : main.label}</span>
           </span>
-          {main.sub && <span className={`tabular-nums ${compact ? "text-[9px]" : "text-[10px]"} ${background ? "rounded bg-white/85 px-1 text-slate-700" : "opacity-80"}`}>{main.sub}</span>}
         </span>
       </span>
     );

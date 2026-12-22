@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { Eye, EyeOff, FileText, Pencil } from "lucide-react";
+import { FileText, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -22,8 +22,6 @@ import {
 
 const tabs = ["Data pribadi", "Alamat", "Kepegawaian", "Dokumen"] as const;
 type Tab = (typeof tabs)[number];
-
-const mask = "••••••••••••";
 
 function Fields({ fields }: { fields: [string, ReactNode][] }) {
   return (
@@ -54,11 +52,9 @@ export function EmployeeDetailModal({
   const { toast } = useToast();
   const { employee, loading, error } = useEmployee(employeeId, refreshKey);
   const [tab, setTab] = useState<Tab>("Data pribadi");
-  const [reveal, setReveal] = useState(false);
 
   const profile = employee?.profile;
   const documents = employee?.documents ?? [];
-  const sensitive = (value: string | null | undefined) => (value ? (reveal ? value : mask) : null);
 
   return (
     <Modal open onClose={onClose} title="Kartu Pegawai" width="max-w-4xl">
@@ -103,15 +99,15 @@ export function EmployeeDetailModal({
                   <div role="tabpanel" className="min-h-60 p-4">
                     {tab === "Data pribadi" && (
                       <Fields fields={[
-                        ["NIK", sensitive(profile?.nik)],
+                        ["NIK", profile?.nik],
                         ["Nama lengkap", employee.nama],
-                        ["No HP", sensitive(profile?.noHp)],
+                        ["No HP", profile?.noHp],
                         ["Pendidikan terakhir", profile?.pendidikan],
                       ]} />
                     )}
                     {tab === "Alamat" && (
                       <Fields fields={[
-                        ["Alamat", sensitive(profile?.alamat)],
+                        ["Alamat", profile?.alamat],
                         ["RT/RW", formatRtRw(profile?.rt, profile?.rw)],
                         ["Desa/Kelurahan", profile?.desa],
                         ["Kecamatan", profile?.kecamatan],
@@ -152,10 +148,7 @@ export function EmployeeDetailModal({
             </article>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-            <Button variant="ghost" onClick={() => setReveal((value) => !value)} aria-pressed={reveal}>
-              {reveal ? <EyeOff size={16} /> : <Eye size={16} />}{reveal ? "Sembunyikan data" : "Tampilkan data"}
-            </Button>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
             <div className="flex gap-2">
               <Button variant="secondary" onClick={() => onToggleStatus(employee)}>{employee.isActive ? "Nonaktifkan" : "Aktifkan"}</Button>
               <Button onClick={onEdit}><Pencil size={15} />Ubah Data</Button>

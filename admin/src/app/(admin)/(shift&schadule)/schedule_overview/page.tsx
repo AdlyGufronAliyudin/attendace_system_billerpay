@@ -44,8 +44,8 @@ function ScheduleOverviewContent() {
 
   const [today] = useState(() => todayISO());
 
-  // Tampilan utama = per minggu (7 hari). "Satu bulan penuh" adalah opsi di dropdown Filter.
-  const [viewMode, setViewMode] = useState<TableMode>(() => (searchParams.get("view") === "month" ? "month" : "week"));
+  // Tampilan utama = satu bulan penuh. "Per minggu" adalah opsi di dropdown Filter.
+  const [viewMode, setViewMode] = useState<TableMode>(() => (searchParams.get("view") === "week" ? "week" : "month"));
   const [selectedDate, setSelectedDate] = useState(() => parseDateParam(searchParams.get("date"), today));
   const [month, setMonth] = useState(() => parseMonthParam(searchParams.get("month"), today.slice(0, 7)));
 
@@ -66,7 +66,7 @@ function ScheduleOverviewContent() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [jabatanId, setJabatanId] = useState("");
   const [jabatan, setJabatan] = useState<JabatanLite[]>([]);
-  const hasFilter = viewMode !== "week" || selectedDate !== today || Boolean(jabatanId);
+  const hasFilter = viewMode !== "month" || month !== today.slice(0, 7) || Boolean(jabatanId);
 
   const [rows, setRows] = useState<ScheduleRow[]>([]);
   const [meta, setMeta] = useState({ total: 0, totalPages: 1 });
@@ -86,7 +86,7 @@ function ScheduleOverviewContent() {
   const [overtimeFormOpen, setOvertimeFormOpen] = useState(false);
 
   function resetFilters() {
-    setViewMode("week");
+    setViewMode("month");
     setSelectedDate(today);
     setMonth(today.slice(0, 7));
     setJabatanId("");
@@ -103,11 +103,11 @@ function ScheduleOverviewContent() {
   // Simpan tampilan di URL agar tombol kembali dari halaman detail membawa pengguna ke tampilan yang sama.
   const indexQuery = useMemo(() => {
     const query = new URLSearchParams();
-    if (viewMode === "month") {
-      query.set("view", "month");
+    if (viewMode === "week") {
+      query.set("view", "week");
+      if (selectedDate !== today) query.set("date", selectedDate);
+    } else if (month !== today.slice(0, 7)) {
       query.set("month", month);
-    } else if (selectedDate !== today) {
-      query.set("date", selectedDate);
     }
     return query.toString();
   }, [viewMode, month, selectedDate, today]);
@@ -271,8 +271,8 @@ function ScheduleOverviewContent() {
 
                     <p className="mb-1 block text-xs font-medium text-slate-600">Tampilan Tabel</p>
                     <div role="radiogroup" aria-label="Tampilan tabel" className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
-                      <button type="button" role="radio" aria-checked={viewMode === "week"} onClick={() => changeViewMode("week")} className={segment(viewMode === "week")}>Per minggu</button>
                       <button type="button" role="radio" aria-checked={viewMode === "month"} onClick={() => changeViewMode("month")} className={segment(viewMode === "month")}>Satu bulan</button>
+                      <button type="button" role="radio" aria-checked={viewMode === "week"} onClick={() => changeViewMode("week")} className={segment(viewMode === "week")}>Per minggu</button>
                     </div>
 
                     {viewMode === "week" ? (

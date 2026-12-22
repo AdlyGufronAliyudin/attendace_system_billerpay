@@ -84,7 +84,9 @@ function UserScheduleDetailContent() {
   const [manualOpen, setManualOpen] = useState(false);
 
   const refresh = () => setRefreshKey((value) => value + 1);
-  const backHref = `${BACK_HREF}?month=${month}`;
+  // Disimpan saat halaman dibuka, karena ganti bulan menimpa query URL.
+  const [from] = useState(() => searchParams.get("from"));
+  const backHref = from?.includes("view=week") ? `${BACK_HREF}?${from}` : `${BACK_HREF}?month=${month}`;
 
   const changeMonth = useCallback((next: string) => {
     setMonthState(next);
@@ -225,7 +227,7 @@ function UserScheduleDetailContent() {
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_250px]">
           <div className="space-y-2">
             <UserMonthCalendar month={month} entries={entries} attendances={attendances} attendanceKnown={attendanceKnown} today={today} loading={loading} onMonthChange={changeMonth} onPickDay={openDay} />
-            <p className="text-[11px] text-slate-400">Klik tanggal untuk menugaskan shift atau lembur. Tanggal yang sudah lewat menampilkan validasi kehadiran; arahkan kursor ke sel untuk melihat jadwal shift-nya.</p>
+            <p className="text-[11px] text-slate-400">Klik tanggal untuk menugaskan shift atau lembur. Tanggal yang sudah lewat ditandai Terlewat; arahkan kursor ke sel untuk melihat jadwal shift-nya.</p>
           </div>
 
           <aside className="space-y-2">

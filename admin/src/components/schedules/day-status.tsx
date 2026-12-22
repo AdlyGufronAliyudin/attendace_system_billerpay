@@ -76,11 +76,12 @@ export type DayTag = { key: StatusKey; label: string; title: string };
 
 export type DayMain =
   | { kind: "shift"; shifts: ShiftBrief[] }
-  | { kind: "status"; status: StatusKey; label: string; sub?: string; shifts: ShiftBrief[] }
+  | { kind: "status"; status: StatusKey; label: string; shifts: ShiftBrief[] }
+  | { kind: "missed" }
   | { kind: "empty" };
 
 export type DayView = {
-  /** Isi blok utama sel (±75% tinggi): jadwal shift, atau status kehadiran untuk tanggal yang sudah lewat. */
+  /** Isi blok utama sel (±75% tinggi): jadwal shift, status izin/libur, atau "Terlewat". */
   main: DayMain;
   /** Kotak warna kecil di strip netral (±25% tinggi). */
   tags: DayTag[];
@@ -96,10 +97,10 @@ export function buildDayView(
   entry: DayEntry,
   attendances: AttendanceReportItem[] | null,
   today: string,
-  /** pastStatus=false: tanggal lampau tetap menampilkan nama shift di blok utama (tanpa ✓/✕); validasi tetap ada di kotak kecil. */
-  options: { pastStatus?: boolean } = {},
+  /** markPast=false: tanggal lampau tetap menampilkan jadwalnya (dipakai tabel index). */
+  options: { markPast?: boolean } = {},
 ): DayView {
-  const pastStatus = options.pastStatus ?? true;
+  const markPast = options.markPast ?? true;
   const past = entry.date < today;
   const known = attendances !== null;
   const items = attendances ?? [];
@@ -114,8 +115,6 @@ export function buildDayView(
   }
 
   const late = items.filter((item) => item.status === "LATE");
-  const lateTotal = late.reduce((sum, item) => sum + item.lateMinutes, 0);
-  const firstCheckIn = items.map((item) => item.checkInAt).sort()[0];
 
   if (items.length > 0) {
     if (late.length > 0) {
@@ -136,17 +135,13 @@ export function buildDayView(
   }
 
   let main: DayMain;
-  if (entry.leave) {
+  if (markPast && past) {
+    main = { kind: "missed" };
+  } else if (entry.leave) {
     const key = LEAVE_STATUS[entry.leave.type];
     main = { kind: "status", status: key, label: STATUS_META[key].label, shifts: [] };
   } else if (entry.isDayOff) {
     main = { kind: "status", status: "libur", label: STATUS_META.libur.label, shifts: [] };
-  } else if (pastStatus && hasShifts && past && items.length > 0) {
-    main = late.length > 0
-      ? { kind: "status", status: "terlambat", label: STATUS_META.terlambat.label, sub: `+${minutesText(lateTotal)}`, shifts: entry.shifts }
-      : { kind: "status", status: "hadir", label: STATUS_META.hadir.label, sub: clock(firstCheckIn), shifts: entry.shifts };
-  } else if (pastStatus && hasShifts && past && known) {
-    main = { kind: "status", status: "alpa", label: STATUS_META.alpa.label, shifts: entry.shifts };
   } else if (hasShifts) {
     main = { kind: "shift", shifts: entry.shifts };
   } else {
@@ -156,7 +151,8 @@ export function buildDayView(
   const scheduleLine = hasShifts
     ? entry.shifts.map((shift) => `${shift.name} ${shift.startTime}–${shift.endTime}`).join(", ")
     : entry.leave || entry.isDayOff ? "" : "Belum ada jadwal";
-  const title = [scheduleLine, ...tags.map((tag) => tag.title)].filter(Boolean).join("\n");
+  const details = main.kind === "missed" ? ["Terlewat"] : tags.map((tag) => tag.title);
+  const title = [scheduleLine, ...details].filter(Boolean).join("\n");
 
   return { main, tags, title };
 }
