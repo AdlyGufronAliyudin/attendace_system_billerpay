@@ -1,6 +1,7 @@
 "use client";
 
-import { CalendarRange, Filter, Plus, RefreshCw, Search, X } from "lucide-react";
+import { selectClass } from "@/shared/components/ui/filter-popover";
+import { CalendarRange, Plus } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Modal } from "@/shared/components/ui/modal";
 import { Pagination } from "@/shared/components/ui/pagination";
@@ -17,13 +18,19 @@ import { TemplateActionCell } from "@/features/shift-templates/components/templa
 import { useTemplateTab } from "@/features/shift-templates/hooks/use-template-tab";
 
 export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
-  const { items, meta, page, setPage, limit, setLimit, search, setSearch, debouncedSearch, jabatanFilter, setJabatanFilter, filterOpen, setFilterOpen, loading, setRefreshKey, formOpen, setFormOpen, editing, form, setForm, saving, statusTarget, setStatusTarget, deleteTarget, setDeleteTarget, detailTarget, setDetailTarget, jabatanPickerOpen, setJabatanPickerOpen, closeConfirmOpen, setCloseConfirmOpen, jabatanOptions, reloadJabatanOptions, selectJabatanId, openCreate, openEdit, selectedJabatan, handleSave, handleToggleStatus, handleDelete, patternLabel, modeLabel } = useTemplateTab(jabatan);
+  const { items, meta, page, setPage, limit, setLimit, search, setSearch, debouncedSearch, jabatanFilter, setJabatanFilter, loading, setRefreshKey, formOpen, setFormOpen, editing, form, setForm, saving, statusTarget, setStatusTarget, deleteTarget, setDeleteTarget, detailTarget, setDetailTarget, jabatanPickerOpen, setJabatanPickerOpen, closeConfirmOpen, setCloseConfirmOpen, jabatanOptions, reloadJabatanOptions, selectJabatanId, openCreate, openEdit, selectedJabatan, handleSave, handleToggleStatus, handleDelete, patternLabel, modeLabel } = useTemplateTab(jabatan);
 
   const columns: DataTableColumn<ScheduleTemplate>[] = [
+     {
+      key: "no",
+      header: "No",
+      className: "w-[2%]",
+      render: (_row, index) => (page - 1) * limit + index + 1,
+    },
     {
       key: "name",
       header: "Nama Template",
-      className: "w-[22%]",
+      className: "w-[35%]",
       render: (template) => (
         <div className="min-w-0">
           <p className="truncate font-medium text-slate-800">{template.name}</p>
@@ -38,7 +45,7 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
     {
       key: "jabatan",
       header: "Jabatan",
-      className: "w-[18%]",
+      className: "w-[10%]",
       render: (template) => (
         <span className="text-slate-700">{template.jabatan.name}</span>
       ),
@@ -46,12 +53,10 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
     {
       key: "pattern",
       header: "Pola",
-      className: "w-[12%]",
+      className: "w-[6%]",
       render: (template) => (
         <div className="space-y-1">
-          <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
-            {patternLabel(template.pattern)}
-          </span>
+        
           <p className="text-xs text-slate-500">
             {template.mode === "GROUP_ROTATION"
               ? `Rotasi ${template.groups.length} grup`
@@ -63,7 +68,7 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
     {
       key: "period",
       header: "Masa Berlaku",
-      className: "w-[25%]",
+      className: "w-[12%]",
       render: (template) => {
         const info = rangeSpan(template.startDate, template.endDate);
         return (
@@ -71,11 +76,11 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
             <p className="text-slate-600">
               <CalendarRange
                 size={13}
-                className="mr-1 inline align-[-2px] text-slate-400"
+                className="mr-1 inline align-[-2px] text-slate-500"
               />
               {formatRange(template.startDate, template.endDate)}
             </p>
-            {info && <p className="text-xs text-slate-500">{info.days} hari</p>}
+            {info && <p className="text-xs px-6 text-slate-500">{info.days} hari</p>}
           </div>
         );
       },
@@ -83,7 +88,7 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
     {
       key: "status",
       header: "Status",
-      className: "w-[10%]",
+      className: "w-[2%]",
       render: (template) => (
         <span
           className={`rounded-full px-2.5 py-1 text-xs font-medium ${template.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}
@@ -95,7 +100,7 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
     {
       key: "actions",
       header: "Aksi",
-      className: "w-[12%] text-center",
+      className: "w-[2%] text-center",
       render: (template) => (
         <TemplateActionCell
           template={template}
@@ -120,43 +125,15 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
         <>
           <div className="shrink-0">
             <Toolbar
-              left={
-                <Button size="md" className="!text-[13px]"  onClick={openCreate}>
-                  <Plus size={14} />
-                  Penugasan 
-                </Button>
-              }
-              right={
-                <>
-                  <div className="relative">
-                    <Button
-                      variant="secondary"
-                      onClick={() => setFilterOpen((value) => !value)}
-                      aria-expanded={filterOpen}
-                        className="rounded-md p-1 text-slate-500 hover:bg-slate-100"
-                    >
-                      <Filter size={14} />
-        
-                      {jabatanFilter && (
-                        <span className="size-1.5 rounded-full bg-blue-600" />
-                      )}
-                    </Button>
-                    {filterOpen && (
-                      <div className="absolute right-0 top-full z-30 mt-2 w-60 rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
-                        <div className="mb-3 flex items-center justify-between">
-                          <p className="text-sm font-semibold text-slate-800">
-                            Filter Template
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => setFilterOpen(false)}
-                            aria-label="Tutup filter"
-                            className="rounded p-1 text-slate-400 hover:bg-slate-100"
-                          >
-                            <X size={15} />
-                          </button>
-                        </div>
-                        <label className="mb-1 block text-xs font-medium text-slate-600">
+          actions={[{ label: "Penugasan", icon: <Plus size={14} />, onClick: openCreate }]}
+          filter={{
+            title: "Filter Template",
+            width: "w-60",
+            active: Boolean(jabatanFilter),
+            onReset: () => { setJabatanFilter(""); setPage(1); },
+            content: (
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-600">
                           Jabatan
                         </label>
                         <select
@@ -166,7 +143,7 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
                             setPage(1);
                           }}
                           aria-label="Filter jabatan"
-                          className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                          className={`${selectClass}`}
                         >
                           <option value="">Semua jabatan</option>
                           {jabatanOptions.map((item) => (
@@ -175,53 +152,12 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
                             </option>
                           ))}
                         </select>
-                        <div className="mt-3 flex justify-end">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                              setJabatanFilter("");
-                              setPage(1);
-                            }}
-                          >
-                            Reset
-                          </Button>
-                          <Button
-                            size="sm"
-                            onClick={() => setFilterOpen(false)}
-                          >
-                            Terapkan
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                  <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
-                    <Search
-                      size={15}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                    />
-                    <input
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                      placeholder="Cari template / jabatan..."
-                      aria-label="Cari template"
-              className="h-8 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-3 !text-xs text-slate-700 outline-none placeholder:!text-xs placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                    />
-                  </div>
-                  <Button
-                    variant="secondary"
-                    onClick={() => setRefreshKey((value) => value + 1)}
-                    aria-label="Muat ulang"
-                  >
-                    <RefreshCw
-                      size={14}
-                      className={loading ? "animate-spin" : ""}
-                    />
-                  </Button>
-                </>
-              }
-            />
+              </div>
+            ),
+          }}
+          search={{ value: search, onChange: setSearch, placeholder: "Cari template / jabatan..." }}
+          refresh={{ loading, onClick: () => setRefreshKey((value) => value + 1) }}
+        />
           </div>
 
           <div className="min-h-0 flex-1">

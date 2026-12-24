@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/shared/components/ui/required-mark";
 import { Eye, EyeOff } from "lucide-react";
 import type { EmployeeRole } from "@/features/employees/types";
 import { inputClass, labelClass } from "@/features/employees/utils/employee-form-state";
@@ -13,7 +14,7 @@ export function AccountSection({ ctrl }: { ctrl: EmployeeFormController }) {
     <>
         <Section title="Akun login">
           <label className={labelClass}>
-            Username*
+            Username<RequiredMark />
             <input
               required
               minLength={3}
@@ -26,7 +27,7 @@ export function AccountSection({ ctrl }: { ctrl: EmployeeFormController }) {
           </label>
           <label className={labelClass}>
             {isEdit ? "Password baru" : "Password"}{" "}
-            <span className="font-normal text-slate-400">(opsional)</span>
+            <span className="font-normal text-slate-500">(opsional)</span>
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
@@ -48,16 +49,11 @@ export function AccountSection({ ctrl }: { ctrl: EmployeeFormController }) {
                 aria-label={
                   showPassword ? "Sembunyikan password" : "Tampilkan password"
                 }
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-400 hover:bg-slate-100"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-500 hover:bg-slate-100"
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
-            <span className="block text-[11px] font-normal text-slate-400">
-              {isEdit
-                ? "Minimal 8 karakter. Jika diisi, pegawai harus login ulang."
-                : "Minimal 8 karakter. Jika kosong, sistem membuat password sementara."}
-            </span>
           </label>
           <label className={labelClass}>
             Role akun

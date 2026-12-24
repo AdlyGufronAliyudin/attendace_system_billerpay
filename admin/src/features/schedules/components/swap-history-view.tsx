@@ -2,11 +2,8 @@
 
 import { useState } from "react";
 import { ArrowLeftRight } from "lucide-react";
-import { Button } from "@/shared/components/ui/button";
 import type { DataTableColumn } from "@/shared/components/ui/data-table";
 import { ListPage } from "@/shared/components/ui/list-page";
-import { RefreshButton } from "@/shared/components/ui/refresh-button";
-import { SearchInput } from "@/shared/components/ui/search-input";
 import { usePaginatedList } from "@/shared/hooks/use-paginated-list";
 import { formatDateID, formatDateTimeID } from "@/shared/lib/dates";
 import { schedulesApi } from "@/features/schedules/api/schedules-api";
@@ -43,13 +40,11 @@ export function SwapHistoryView() {
       itemLabel="riwayat"
       loadingMessage="Memuat riwayat tukar jadwal..."
       emptyMessage="Belum ada riwayat tukar jadwal."
-      toolbarLeft={<Button onClick={() => setModalOpen(true)}><ArrowLeftRight size={16} />Tukar Jadwal</Button>}
-      toolbarRight={
-        <>
-          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Cari nama / kode pegawai..." />
-          <RefreshButton loading={list.loading} onClick={list.reload} />
-        </>
-      }
+      toolbar={{
+        actions: [{ label: "Tukar Jadwal", icon: <ArrowLeftRight size={14} />, onClick: () => setModalOpen(true) }],
+        search: { value: list.search, onChange: list.setSearch, placeholder: "Cari nama / kode pegawai..." },
+        refresh: { loading: list.loading, onClick: list.reload },
+      }}
     >
       <SwapModal open={modalOpen} onClose={() => setModalOpen(false)} onSaved={() => { setModalOpen(false); list.setPage(1); list.reload(); }} />
     </ListPage>

@@ -137,7 +137,7 @@ export function AdminShell({ children, initialCollapsed }: { children: React.Rea
           {children}
         </main>
 
-        <footer className="flex h-12 shrink-0 items-center justify-between border-t border-slate-100 bg-white px-4 text-[11px] text-slate-400 sm:px-6 lg:px-7">
+        <footer className="flex h-12 shrink-0 items-center justify-between border-t border-slate-100 bg-white px-4 text-micro text-slate-500 sm:px-6 lg:px-7">
           <span>© {new Date().getFullYear()} Billerpay</span>
           <span>Attendance Management System</span>
         </footer>

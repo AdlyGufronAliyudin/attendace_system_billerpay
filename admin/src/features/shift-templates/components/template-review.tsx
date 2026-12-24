@@ -32,7 +32,7 @@ function workDayLabel(form: FormValues, unit: ScheduleUnit, range: { start: stri
 const issueStyle = {
   error: { box: "border-red-200 bg-red-50 text-red-800", Icon: XCircle },
   warning: { box: "border-amber-200 bg-amber-50 text-amber-800", Icon: AlertTriangle },
-  info: { box: "border-blue-100 bg-blue-50 text-blue-800", Icon: Info },
+  info: { box: "border-brand-100 bg-brand-50 text-brand-800", Icon: Info },
 } as const;
 
 function Preview({ form, units, range }: { form: FormValues; units: ScheduleUnit[]; range: { start: string; end: string } }) {
@@ -77,7 +77,7 @@ function Preview({ form, units, range }: { form: FormValues; units: ScheduleUnit
         {grouped
           ? <div role="tablist" aria-label="Grup yang dipratinjau" className="flex flex-wrap gap-1">
             {[{ key: "all", label: "Semua grup" }, ...units].map((unit) => (
-              <button key={unit.key} type="button" role="tab" aria-selected={tab === unit.key} onClick={() => setTab(unit.key)} className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${tab === unit.key ? "bg-blue-600 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>{unit.label}</button>
+              <button key={unit.key} type="button" role="tab" aria-selected={tab === unit.key} onClick={() => setTab(unit.key)} className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${tab === unit.key ? "bg-brand-600 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>{unit.label}</button>
             ))}
           </div>
           : <span />}
@@ -103,7 +103,7 @@ function Preview({ form, units, range }: { form: FormValues; units: ScheduleUnit
               {units.map((unit) => {
                 const shifts = unitShifts(form.pattern, unit, date);
                 return (
-                  <span key={unit.key} className="flex items-center gap-1 truncate text-[10px] leading-tight text-slate-600" title={`${unit.label}: ${shifts ? shifts.map((shift) => shift.name).join(", ") : "Libur"}`}>
+                  <span key={unit.key} className="flex items-center gap-1 truncate text-micro leading-tight text-slate-600" title={`${unit.label}: ${shifts ? shifts.map((shift) => shift.name).join(", ") : "Libur"}`}>
                     <span className="size-2 shrink-0 rounded-sm" style={{ backgroundColor: shifts?.[0]?.color ?? "#CBD5E1" }} />
                     <span className="truncate"><b className="font-semibold">{unit.label}</b> {shifts ? shifts.map((shift) => shift.name.trim() || "Shift").join("/") : "Libur"}</span>
                   </span>
@@ -114,7 +114,7 @@ function Preview({ form, units, range }: { form: FormValues; units: ScheduleUnit
         })}
       </CalendarGrid>
       <CalendarLegend shifts={legendShifts}>
-        {!active && <span className="text-slate-400">Pilih tab grup untuk melihat detail jam tiap hari.</span>}
+        {!active && <span className="text-slate-500">Pilih tab grup untuk melihat detail jam tiap hari.</span>}
       </CalendarLegend>
     </div>
   );
@@ -172,16 +172,16 @@ export function ReviewStep({
                   </p>
                   <p className="text-xs text-slate-600">{workDayLabel(form, unit, range)} · total jam kerja <b className="text-slate-800">{formatWorkMinutes(summary.minutes)}{weekly ? " / minggu" : ""}</b></p>
                 </div>
-                <div className="overflow-x-auto [scrollbar-width:thin]">
+                <div className="overflow-x-auto">
                   <div className="grid min-w-[560px] grid-cols-7 gap-1.5">
                     {WEEKDAYS.map((weekday) => {
                       const shifts = weekdayShifts(form, unit, range, weekday.value);
                       return (
                         <div key={weekday.value} className="flex flex-col gap-1">
-                          <span className={`text-center text-[11px] font-semibold uppercase tracking-wide ${weekday.value >= 6 ? "text-red-500" : "text-slate-500"}`}>{weekday.label}</span>
+                          <span className={`text-center text-micro font-semibold uppercase tracking-wide ${weekday.value >= 6 ? "text-red-500" : "text-slate-500"}`}>{weekday.label}</span>
                           {shifts.length > 0
-                            ? shifts.map((shift) => <span key={shift.key} title={`${shift.startTime}–${shift.endTime}`} className="flex min-h-10 items-center justify-center rounded-lg px-1.5 py-1 text-center text-[11px] font-bold leading-tight" style={{ backgroundColor: shift.color, color: contrastText(shift.color) }}>{shift.name.trim() || "Shift"}</span>)
-                            : <span className="flex min-h-10 items-center justify-center rounded-lg bg-slate-200 px-1.5 py-1 text-center text-[11px] font-bold text-slate-600 ring-1 ring-slate-300">Libur</span>}
+                            ? shifts.map((shift) => <span key={shift.key} title={`${shift.startTime}–${shift.endTime}`} className="flex min-h-10 items-center justify-center rounded-lg px-1.5 py-1 text-center text-micro font-bold leading-tight" style={{ backgroundColor: shift.color, color: contrastText(shift.color) }}>{shift.name.trim() || "Shift"}</span>)
+                            : <span className="flex min-h-10 items-center justify-center rounded-lg bg-slate-200 px-1.5 py-1 text-center text-micro font-bold text-slate-600 ring-1 ring-slate-300">Libur</span>}
                         </div>
                       );
                     })}

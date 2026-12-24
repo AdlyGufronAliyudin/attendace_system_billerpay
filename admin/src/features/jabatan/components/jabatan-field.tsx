@@ -1,5 +1,7 @@
 "use client";
 
+import { RequiredMark } from "@/shared/components/ui/required-mark";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Briefcase, Check, ChevronDown, Search, X } from "lucide-react";
 import type { JabatanOption } from "@/features/jabatan/types";
@@ -55,7 +57,7 @@ export function JabatanField({
 
   return (
     <div className={`space-y-1.5 text-xs font-medium text-slate-600 ${className}`}>
-      <span>Jabatan <span className="text-red-500">{required ? "*" : ""}</span></span>
+      <span>Jabatan{required && <RequiredMark />}</span>
       <div className="flex items-center gap-2">
         <div
           ref={containerRef}
@@ -69,6 +71,7 @@ export function JabatanField({
           className="relative min-w-0 flex-1"
         >
           <div
+          
             role="button"
             tabIndex={disabled ? -1 : 0}
             aria-expanded={open}
@@ -90,11 +93,11 @@ export function JabatanField({
                 });
               }
             }}
-            className={`flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border bg-white px-3 text-left text-sm font-normal outline-none transition ${
-              open ? "border-blue-500 ring-2 ring-blue-100" : "border-slate-200 hover:border-slate-300"
+            className={`flex h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border bg-white px-3 text-left text-xs font-normal outline-none transition ${
+              open ? "border-brand-500 ring-2 ring-brand-100" : "border-slate-200 hover:border-slate-300"
             } ${disabled ? "pointer-events-none opacity-60" : ""}`}
           >
-            <span className={`truncate ${value ? "text-slate-800" : "text-slate-400"}`}>
+            <span className={`truncate ${value ? "text-slate-800" : "text-slate-500"} !text-xs`}>
               {value ? value.name : "Pilih jabatan"}
             </span>
             <div className="flex shrink-0 items-center gap-1">
@@ -106,14 +109,14 @@ export function JabatanField({
                     onClear();
                   }}
                   aria-label="Kosongkan jabatan"
-                  className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                  className="rounded p-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-600"
                 >
                   <X size={14} />
                 </button>
               )}
               <ChevronDown
                 size={15}
-                className={`text-slate-400 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+                className={`text-slate-500 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
               />
             </div>
           </div>
@@ -121,28 +124,28 @@ export function JabatanField({
           {open && (
             <div className="absolute left-0 right-0 top-full z-50 mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
               <div className="relative border-b border-slate-100">
-                <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                 <input
                   type="text"
                   autoFocus
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Cari jabatan..."
-                  className="h-9 w-full bg-transparent pl-8 pr-8 text-sm font-normal text-slate-700 outline-none placeholder:text-slate-400"
+                  className="h-9 w-full bg-transparent pl-8 pr-8 text-xs font-normal text-slate-700 outline-none placeholder:text-slate-500"
                 />
                 {query && (
                   <button
                     type="button"
                     onClick={() => setQuery("")}
                     aria-label="Hapus pencarian"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-600"
                   >
                     <X size={13} />
                   </button>
                 )}
               </div>
 
-              <ul role="listbox" className="max-h-48 overflow-y-auto py-1 [scrollbar-width:thin]">
+              <ul role="listbox" className="max-h-48 overflow-y-auto py-1 text-xs font-normal">
                 {filteredOptions.length === 0 ? (
                   <li className="px-3 py-3 text-center text-xs font-normal text-slate-500">
                     {options.length === 0 ? "Belum ada data jabatan." : "Jabatan tidak ditemukan."}
@@ -159,12 +162,12 @@ export function JabatanField({
                             setOpen(false);
                             setQuery("");
                           }}
-                          className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm font-normal transition hover:bg-slate-50 ${
-                            selected ? "bg-blue-50/60 font-medium text-blue-700" : "text-slate-700"
+                          className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-normal transition hover:bg-slate-50 ${
+                            selected ? "bg-brand-50/60 font-medium text-brand-700" : "text-slate-700"
                           }`}
                         >
                           <span className="truncate">{option.name}</span>
-                          {selected && <Check size={15} className="shrink-0 text-blue-600" />}
+                          {selected && <Check size={15} className="shrink-0 text-brand-600" />}
                         </button>
                       </li>
                     );
@@ -181,7 +184,7 @@ export function JabatanField({
           disabled={disabled}
           title="Kelola Jabatan"
           aria-label="Kelola Jabatan"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800 disabled:opacity-60"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800 disabled:opacity-60"
         >
           <Briefcase size={16} />
         </button>

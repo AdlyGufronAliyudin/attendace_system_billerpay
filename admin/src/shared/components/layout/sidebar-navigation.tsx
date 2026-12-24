@@ -15,7 +15,7 @@ export function SidebarNavigation({ collapsed, onNavigate }: { collapsed: boolea
   });
 
   return (
-    <nav aria-label="Navigasi utama" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin]">
+    <nav aria-label="Navigasi utama" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3">
       <div className="space-y-3">
         {navigationGroups.map((group, index) => {
           const key = group.label ?? `group-${index}`;
@@ -26,7 +26,7 @@ export function SidebarNavigation({ collapsed, onNavigate }: { collapsed: boolea
                 <button
                   type="button"
                   onClick={() => group.collapsible && setOpenGroups((current) => ({ ...current, [key]: !isOpen }))}
-                  className="mb-1 flex min-h-8 w-full items-center justify-between px-2 text-left text-xs font-medium text-slate-400 hover:text-slate-600"
+                  className="mb-1 flex min-h-8 w-full items-center justify-between px-2 text-left text-xs font-medium text-slate-500 hover:text-slate-600"
                   aria-expanded={group.collapsible ? isOpen : undefined}
                 >
                   <span className="text-sm">{group.label}</span>
@@ -45,9 +45,9 @@ export function SidebarNavigation({ collapsed, onNavigate }: { collapsed: boolea
                         onClick={onNavigate}
                         title={collapsed ? item.label : undefined}
                         aria-current={active ? "page" : undefined}
-                        className={`group flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors ${collapsed ? "justify-center px-0" : ""} ${active ? "bg-blue-50 font-medium text-blue-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
+                        className={`group flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors ${collapsed ? "justify-center px-0" : ""} ${active ? "bg-brand-50 font-medium text-brand-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
                       >
-                        <Icon size={19} strokeWidth={1.8} className={active ? "text-blue-600" : "text-slate-400 group-hover:text-slate-600"} />
+                        <Icon size={19} strokeWidth={1.8} className={active ? "text-brand-600" : "text-slate-500 group-hover:text-slate-600"} />
                         {!collapsed && <span className="truncate">{item.label}</span>}
                       </Link>
                     );

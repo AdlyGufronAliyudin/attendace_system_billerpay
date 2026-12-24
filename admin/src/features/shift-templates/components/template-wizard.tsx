@@ -1,5 +1,7 @@
 "use client";
 
+import { RequiredMark } from "@/shared/components/ui/required-mark";
+import { fieldClass } from "@/shared/components/ui/field-styles";
 import { shiftTemplatesApi } from "@/features/shift-templates/api/shift-templates-api";
 import { apiRequest } from "@/shared/api/api-client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -19,9 +21,7 @@ import type { Issue, OverlapState } from "@/features/shift-templates/utils/templ
 import { MODE_OPTIONS, PATTERN_OPTIONS, rangeSpan } from "@/features/shift-templates/types";
 import type { ScheduleTemplate, TemplateMode, TemplatePattern } from "@/features/shift-templates/types";
 
-const inputClass = "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
-
-const PATTERN_LABEL: Record<TemplatePattern, string> = { WEEKLY: "Per Minggu", MONTHLY: "Per Bulan", YEARLY: "Per Tahun" };
+const PATTERN_LABEL: Record<TemplatePattern, string> = { WEEKLY: "Per hari", MONTHLY: "Per tanggal", YEARLY: "Per Tahun" };
 
 type EmployeeState = { jabatanId: string; list: EmployeeLite[] | null; error: string };
 
@@ -118,7 +118,6 @@ export function TemplateWizard({
 
   const reviewIssues: Issue[] = useMemo(() => {
     if (!onReview) return [];
-    // Masa berlaku kini diisi di langkah 1; bila tidak valid, tahan penyimpanan dan arahkan ke sana.
     if (!range || rangeError) return [{ level: "error", step: 0, message: rangeError ?? "Masa berlaku jadwal belum lengkap." }];
     const blocking: Issue[] = [];
     steps.forEach((item, index) => {
@@ -214,40 +213,40 @@ export function TemplateWizard({
 
       {showContext && (
         <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-          <span className="inline-flex items-center gap-1.5"><Briefcase size={13} className="text-slate-400" aria-hidden="true" /><b className="font-semibold text-slate-800">{jabatanName || "-"}</b></span>
-          <span className="inline-flex items-center gap-1.5"><CalendarRange size={13} className="text-slate-400" aria-hidden="true" />{PATTERN_LABEL[form.pattern]} · {periodLabel(form)}{span && <span className="text-slate-400"> ({span.days} hari)</span>}</span>
-          <button type="button" onClick={() => go(0)} disabled={saving} className="ml-auto font-semibold text-blue-700 hover:underline disabled:opacity-50">Ubah di langkah 1</button>
+          <span className="inline-flex items-center gap-1.5"><Briefcase size={13} className="text-slate-500" aria-hidden="true" /><b className="font-semibold text-slate-800">{jabatanName || "-"}</b></span>
+          <span className="inline-flex items-center gap-1.5"><CalendarRange size={13} className="text-slate-500" aria-hidden="true" />{PATTERN_LABEL[form.pattern]} · {periodLabel(form)}{span && <span className="text-slate-500"> ({span.days} hari)</span>}</span>
+          <button type="button" onClick={() => go(0)} disabled={saving} className="ml-auto font-semibold text-brand-700 hover:underline disabled:opacity-50">Ubah di langkah 1</button>
         </div>
       )}
 
-      <div className={`-mx-1 min-h-0 flex-1 px-1 pb-1 scrollbar-thin ${current.id === "groups" ? "flex flex-col gap-3 overflow-y-auto lg:overflow-hidden" : "space-y-5 overflow-y-auto"}`}>
+      <div className={`-mx-1 min-h-0 flex-1 px-1 pb-1 scrollbar-thin ${current.id === "groups" ? "flex flex-col gap-3 overflow-y-auto lg:overflow-hidden" : "space-y-4 overflow-y-auto"}`}>
         {current.id === "info" && (<>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className="space-y-1.5 text-xs font-medium text-slate-600">Nama Template*
-              <input required minLength={2} maxLength={100} value={form.name} onChange={(event) => patchForm({ name: event.target.value })} placeholder="Contoh: Customer Service Triwulan 1" className={inputClass} />
+            <label className="space-y-1.5 text-xs font-medium text-slate-600">Nama Template<RequiredMark />
+              <input required minLength={2} maxLength={100} value={form.name} onChange={(event) => patchForm({ name: event.target.value })} placeholder="Contoh: Customer Service Triwulan 1" className={fieldClass} />
             </label>
             {jabatanField}
           </div>
-          <label className="block space-y-1.5 text-xs font-medium text-slate-600">Deskripsi <span className="font-normal text-slate-400">(opsional)</span>
-            <textarea maxLength={500} rows={2} value={form.description} onChange={(event) => patchForm({ description: event.target.value })} className="w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+          <label className="block space-y-1.5 text-xs font-medium text-slate-600">Deskripsi <span className="font-normal text-slate-500">(opsional)</span>
+            <textarea maxLength={500} rows={4} value={form.description} onChange={(event) => patchForm({ description: event.target.value })} className="w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-xs font-normal text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100" />
           </label>
-          <label className="block space-y-1.5 text-xs font-medium text-slate-600">Tipe Template*
-            <select value={form.pattern} disabled={saving} onChange={(event) => changePattern(event.target.value as TemplatePattern)} className={inputClass}>
+          <label className="block space-y-1.5 text-xs font-medium text-slate-600">Tipe Template<RequiredMark />
+            <select value={form.pattern} disabled={saving} onChange={(event) => changePattern(event.target.value as TemplatePattern)} className={fieldClass}>
               {PATTERN_OPTIONS.map((option) => <option key={option.value} value={option.value}>{PATTERN_LABEL[option.value]}</option>)}
             </select>
-            {patternHint && <span className="block text-[11px] font-normal text-slate-500">{patternHint}</span>}
+            {patternHint && <span className="block text-micro font-normal text-slate-500">{patternHint}</span>}
           </label>
           <div className="max-w-md">
             <ValidityPicker form={form} onChange={patchForm} disabled={saving} />
           </div>
           {rangeAlert}
           <fieldset className="space-y-2">
-            <legend className="text-xs font-medium text-slate-600">Tipe Jadwal*</legend>
+            <legend className="text-xs font-medium text-slate-600">Tipe Jadwal<RequiredMark /></legend>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {MODE_OPTIONS.map((option) => (
-                <label key={option.value} className={`cursor-pointer rounded-xl border p-3 transition ${form.mode === option.value ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600" : "border-slate-200 bg-white hover:border-slate-300"}`}>
+                <label key={option.value} className={`cursor-pointer rounded-xl border p-3 transition ${form.mode === option.value ? "border-brand-600 bg-brand-50 ring-1 ring-brand-600" : "border-slate-200 bg-white hover:border-slate-300"}`}>
                   <span className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-                    <input type="radio" name="mode" value={option.value} checked={form.mode === option.value} disabled={saving} onChange={() => changeMode(option.value)} className="size-4 accent-blue-600" />{option.label}
+                    <input type="radio" name="mode" value={option.value} checked={form.mode === option.value} disabled={saving} onChange={() => changeMode(option.value)} className="size-4 accent-brand-600" />{option.label}
                   </span>
                   <span className="mt-1 block text-xs leading-5 text-slate-500">{option.hint}</span>
                 </label>
@@ -274,12 +273,12 @@ export function TemplateWizard({
       {stepError && <div role="alert" className="shrink-0 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{stepError}</div>}
 
       <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-100 pt-4">
-        <Button type="button" variant="secondary" onClick={onCancel} disabled={saving}>Batal</Button>
+        <Button type="button" className="!text-sm" variant="secondary" onClick={onCancel} disabled={saving}>Batal</Button>
         <div className="flex gap-2">
           {safeStep > 0 && <Button type="button" variant="secondary" onClick={() => go(safeStep - 1)} disabled={saving}><ArrowLeft size={15} />Kembali</Button>}
           {isLast
-            ? <Button type="submit" loading={saving} disabled={hasBlocking || checking}><Save size={15} />{editing ? "Simpan Perubahan" : "Buat Template"}</Button>
-            : <Button type="submit" disabled={saving}>Lanjut<ArrowRight size={15} /></Button>}
+            ? <Button type="submit" className="!text-sm"  loading={saving} disabled={hasBlocking || checking}><Save size={15} />{editing ? "Simpan" : "Buat"}</Button>
+            : <Button type="submit" className="!text-sm"  disabled={saving}>Lanjut<ArrowRight size={12} /></Button>}
         </div>
       </div>
     </form>

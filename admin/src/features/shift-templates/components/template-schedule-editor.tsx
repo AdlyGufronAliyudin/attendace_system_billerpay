@@ -32,10 +32,10 @@ export function WeeklyEditor({ days, onChange, disabled }: { days: DayDraft[]; o
 
   return (
     <div className="space-y-3">
-      <div className="rounded-lg border border-blue-100 bg-blue-50/70 px-3 py-2 text-xs text-blue-800">
+      <div className="rounded-lg border border-brand-100 bg-brand-50/70 px-3 py-2 text-xs text-brand-800">
         <b>Ringkasan pola:</b> {workDays} hari kerja, {offDays} hari libur. <b>Total jam kerja per minggu: {formatWorkMinutes(totalMinutes)}</b>.
       </div>
-      <p className="text-xs font-medium text-slate-600">Jadwal Mingguan* <span className="font-normal text-slate-400">· centang hari masuk, sisanya libur</span></p>
+      <p className="text-xs font-medium text-slate-600">Jadwal Mingguan* <span className="font-normal text-slate-500">· centang hari masuk, sisanya libur</span></p>
       <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
         {WEEKDAYS.map((weekday) => {
           const day = days.find((item) => item.weekday === weekday.value)!;
@@ -47,10 +47,10 @@ export function WeeklyEditor({ days, onChange, disabled }: { days: DayDraft[]; o
             <div key={weekday.value} className="px-3 py-2.5">
               <div className="flex items-center gap-3">
                 <label className="flex w-28 shrink-0 cursor-pointer items-start gap-2">
-                  <input type="checkbox" checked={day.work} disabled={disabled} onChange={(event) => toggle(day, event.target.checked)} className="mt-0.5 size-4 accent-blue-600" />
+                  <input type="checkbox" checked={day.work} disabled={disabled} onChange={(event) => toggle(day, event.target.checked)} className="mt-0.5 size-4 accent-brand-600" />
                   <span>
                     <span className="block text-sm font-semibold text-slate-700">{weekday.label}</span>
-                    <span className={`block text-[11px] ${!day.work ? "text-slate-400" : problem ? "font-medium text-red-600" : "text-blue-600"}`}>{!day.work ? "Libur" : problem ? "Tidak valid" : "Kerja"}</span>
+                    <span className={`block text-micro ${!day.work ? "text-slate-500" : problem ? "font-medium text-red-600" : "text-brand-600"}`}>{!day.work ? "Libur" : problem ? "Tidak valid" : "Kerja"}</span>
                   </span>
                 </label>
                 <div className="min-w-0 flex-1 text-xs text-slate-600">
@@ -61,7 +61,7 @@ export function WeeklyEditor({ days, onChange, disabled }: { days: DayDraft[]; o
                       <span>Total jam kerja: <b className="text-slate-800">{minutes > 0 ? formatWorkMinutes(minutes) : "-"}</b></span>
                       {problem && <span className="text-red-600">{problem}</span>}
                     </div>
-                  ) : <span className="text-slate-400">Tidak ada jadwal kerja.</span>}
+                  ) : <span className="text-slate-500">Tidak ada jadwal kerja.</span>}
                 </div>
                 {day.work && (
                   <Button type="button" size="sm" variant={expanded ? "primary" : "secondary"} disabled={disabled} aria-expanded={expanded} onClick={() => setOpenDay(expanded ? null : weekday.value)}>
@@ -167,11 +167,11 @@ export function MonthCalendarEditor({
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
         <span><b className="text-slate-800">{workCount}</b> hari masuk · <b className="text-slate-800">{inMonthDates.length - workCount}</b> libur · total jam kerja <b className="text-slate-800">{formatWorkMinutes(totalMinutes)}</b></span>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-slate-400">Rotasi pola:</span>
+          <span className="text-slate-500">Rotasi pola:</span>
           <Button type="button" size="sm" variant="secondary" disabled={disabled || inMonthDates.length < 2} onClick={() => rotatePattern(-1)}>Geser −1 hari</Button>
           <Button type="button" size="sm" variant="secondary" disabled={disabled || inMonthDates.length < 2} onClick={() => rotatePattern(1)}>Geser +1 hari</Button>
         </div>
-        <span className="text-slate-400">Klik tanggal untuk mengisi jadwal. Default: libur.</span>
+        <span className="text-slate-500">Klik tanggal untuk mengisi jadwal. Default: libur.</span>
       </div>
       <CalendarGrid>
         {cells.map((date) => {
@@ -190,7 +190,7 @@ export function MonthCalendarEditor({
         {activeDate && (
           <div className="space-y-4">
             <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-800">
-              <input type="checkbox" checked={Boolean(dates[activeDate])} disabled={disabled} onChange={(event) => setDate(activeDate, event.target.checked ? [newShiftDraft()] : null)} className="size-4 accent-blue-600" />
+              <input type="checkbox" checked={Boolean(dates[activeDate])} disabled={disabled} onChange={(event) => setDate(activeDate, event.target.checked ? [newShiftDraft()] : null)} className="size-4 accent-brand-600" />
               Hari kerja
             </label>
             {dates[activeDate]
@@ -233,7 +233,7 @@ export function MonthlyEditor({ rangeStart, rangeEnd, dates, onChange, disabled 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-medium text-slate-600">Jadwal per Tanggal* <span className="font-normal text-slate-400">· bulan {index + 1} dari {months.length}</span></p>
+        <p className="text-xs font-medium text-slate-600">Jadwal per Tanggal* <span className="font-normal text-slate-500">· bulan {index + 1} dari {months.length}</span></p>
         <MonthNav label={monthLabel(month)} onPrev={() => setSelectedMonth(months[index - 1])} onNext={() => setSelectedMonth(months[index + 1])} canPrev={index > 0} canNext={index < months.length - 1} />
       </div>
       <MonthCalendarEditor key={month} month={month} rangeStart={rangeStart} rangeEnd={rangeEnd} dates={dates} onChange={onChange} disabled={disabled} />
@@ -259,15 +259,15 @@ export function YearlyEditor({ year, rangeStart, rangeEnd, dates, onChange, disa
 
   return (
     <div className="space-y-2">
-      <p className="text-xs font-medium text-slate-600">Jadwal per Bulan* <span className="font-normal text-slate-400">· klik bulan untuk mengatur kalendernya. Default: libur.</span></p>
+      <p className="text-xs font-medium text-slate-600">Jadwal per Bulan* <span className="font-normal text-slate-500">· klik bulan untuk mengatur kalendernya. Default: libur.</span></p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
         {months.map((month) => {
           const monthDates = Object.keys(dates).filter((date) => date.startsWith(month) && date >= rangeStart && date <= rangeEnd);
           const total = eachISODate(parseISODate(`${month}-01`), endOfMonth(parseISODate(`${month}-01`))).filter((date) => date >= rangeStart && date <= rangeEnd).length;
           return (
-            <button key={month} type="button" disabled={disabled || total === 0} onClick={() => setOpenMonth(month)} className="rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-blue-400 hover:bg-blue-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-40">
+            <button key={month} type="button" disabled={disabled || total === 0} onClick={() => setOpenMonth(month)} className="rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-brand-400 hover:bg-brand-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-40">
               <span className="block text-sm font-semibold capitalize text-slate-800">{monthLabel(month).split(" ")[0]}</span>
-              <span className={`mt-1 block text-xs ${monthDates.length > 0 ? "font-medium text-blue-700" : "text-slate-500"}`}>{monthDates.length > 0 ? `${monthDates.length} hari masuk` : "Semua libur"}</span>
+              <span className={`mt-1 block text-xs ${monthDates.length > 0 ? "font-medium text-brand-700" : "text-slate-500"}`}>{monthDates.length > 0 ? `${monthDates.length} hari masuk` : "Semua libur"}</span>
             </button>
           );
         })}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toErrorMessage } from "@/shared/api/api-client";
 import { TextField } from "@/shared/components/ui/text-field";
 import { overtimeApi } from "@/features/overtime/api/overtime-api";
@@ -23,15 +23,17 @@ export function OvertimeFormModal({ open, prefill = null, fixedUser = null, onCl
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
-    if (prefill) {
+  const source = open ? prefill ?? fixedUser : null;
+  const [prevSource, setPrevSource] = useState<typeof source>(null);
+  if (source !== prevSource) {
+    setPrevSource(source);
+    if (open && prefill) {
       setUsers([prefill.user]);
       setDate(prefill.date);
-    } else if (fixedUser) {
+    } else if (open && fixedUser) {
       setUsers([fixedUser]);
     }
-  }, [open, prefill, fixedUser]);
+  }
 
   const shownUser = prefill?.user ?? fixedUser;
 
@@ -74,16 +76,16 @@ export function OvertimeFormModal({ open, prefill = null, fixedUser = null, onCl
         {shownUser ? (
           <div className="rounded-lg bg-slate-50 px-3 py-2.5 text-sm"><p className="font-medium text-slate-800">{shownUser.nama}</p><p className="text-xs text-slate-500">{shownUser.employeeCode}{shownUser.jabatan ? ` · ${shownUser.jabatan.name}` : ""}</p></div>
         ) : (
-          <EmployeeSelect label="Pegawai*" selected={users} onChange={setUsers} disabled={saving} />
+          <EmployeeSelect label="Pegawai" required selected={users} onChange={setUsers} disabled={saving} />
         )}
-        <TextField label="Tanggal*" type="date" required value={date} disabled={Boolean(prefill) || saving} onChange={(event) => setDate(event.target.value)} />
+        <TextField label="Tanggal" required type="date" value={date} disabled={Boolean(prefill) || saving} onChange={(event) => setDate(event.target.value)} />
         <SlotPreview userId={users[0]?.id ?? null} date={date} />
         <div className="grid gap-3 sm:grid-cols-2">
-          <TextField label="Jam mulai*" type="time" required value={startTime} onChange={(event) => setStartTime(event.target.value)} />
-          <TextField label="Jam selesai*" type="time" required value={endTime} onChange={(event) => setEndTime(event.target.value)} />
+          <TextField label="Jam mulai" required type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} />
+          <TextField label="Jam selesai" required type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} />
         </div>
         {startTime && endTime && endTime <= startTime && <p className="text-xs text-slate-500">Jam selesai lebih awal dari jam mulai, lembur dihitung sampai hari berikutnya.</p>}
-        <TextField label="Alasan*" required minLength={3} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Contoh: Stock opname akhir bulan" />
+        <TextField label="Alasan" required minLength={3} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Contoh: Stock opname akhir bulan" />
         <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
           <Button type="button" variant="secondary" onClick={close} disabled={saving}>Batal</Button>
           <Button type="submit" loading={saving}>Tugaskan</Button>

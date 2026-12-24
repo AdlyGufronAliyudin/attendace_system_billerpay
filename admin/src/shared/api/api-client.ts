@@ -25,3 +25,10 @@ export async function apiRequest<T>(path: string, { method = "GET", body, query 
 export function toErrorMessage(error: unknown, fallback = "Silakan coba kembali.") {
   return error instanceof Error ? error.message : fallback;
 }
+
+/** Untuk berkas (foto, dokumen, lampiran). */
+export async function apiBlob(path: string) {
+  const response = await apiFetch(path);
+  if (!response.ok) throw new Error(await readError(response));
+  return response.blob();
+}

@@ -1,15 +1,14 @@
 "use client";
 
+import { reportsApi } from "@/features/reports/api/reports-api";
 import { useEffect, useState } from "react";
-import { apiFetch } from "@/shared/lib/auth";
-import { readError } from "@/shared/lib/api-error";
 import { formatDateID } from "@/shared/lib/dates";
 import { Badge } from "@/shared/components/ui/badge";
 import { Modal } from "@/shared/components/ui/modal";
 import { leaveTypeLabel } from "@/features/leave-requests/types";
-import type { LeaveItem, LeaveListResponse } from "@/features/leave-requests/types";
+import type { LeaveItem } from "@/features/leave-requests/types";
 import { attendanceStatusLabel, attendanceStatusVariant, formatTimeID } from "@/features/reports/types";
-import type { AttendanceReportItem, AttendanceReportResponse } from "@/features/reports/types";
+import type { AttendanceReportItem } from "@/features/reports/types";
 
 type DayData = { attendances: AttendanceReportItem[]; leaves: LeaveItem[] };
 
@@ -41,14 +40,7 @@ export function DayDetailModal({
       }
       if (jabatanId) attendanceParams.set("jabatanId", jabatanId);
       try {
-        const [attendanceResponse, leaveResponse] = await Promise.all([
-          apiFetch(`/reports/attendance?${attendanceParams.toString()}`),
-          apiFetch(`/leave-requests?${leaveParams.toString()}`),
-        ]);
-        if (!attendanceResponse.ok) throw new Error(await readError(attendanceResponse));
-        if (!leaveResponse.ok) throw new Error(await readError(leaveResponse));
-        const attendanceBody = (await attendanceResponse.json()) as AttendanceReportResponse;
-        const leaveBody = (await leaveResponse.json()) as LeaveListResponse;
+        const [attendanceBody, leaveBody] = await Promise.all([reportsApi.dayAttendance(attendanceParams), reportsApi.dayLeaves(leaveParams)]);
         const leaves = jabatanId ? leaveBody.data.filter((leave) => String(leave.user.jabatan?.id ?? "") === jabatanId) : leaveBody.data;
         if (active) setData({ attendances: attendanceBody.data, leaves });
       } catch (cause) {

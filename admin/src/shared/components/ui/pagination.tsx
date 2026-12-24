@@ -66,7 +66,7 @@ export function Pagination({ page, totalPages, total, limit, onPageChange, onLim
           aria-label="Jumlah data per halaman"
           value={limit}
           onChange={(e) => onLimitChange(Number(e.target.value))}
-          className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-700 outline-none focus:border-blue-400"
+          className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-700 outline-none focus:border-brand-400"
         >
           {[10, 20, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
@@ -79,7 +79,7 @@ export function Pagination({ page, totalPages, total, limit, onPageChange, onLim
         {pageNumbers.map((p, index) => {
           if (p === "...") {
             return (
-              <span key={`dots-${index}`} className="inline-flex h-8 w-8 items-center justify-center text-sm text-slate-400">
+              <span key={`dots-${index}`} className="inline-flex h-8 w-8 items-center justify-center text-sm text-slate-500">
                 ...
               </span>
             );
@@ -92,7 +92,7 @@ export function Pagination({ page, totalPages, total, limit, onPageChange, onLim
               onClick={() => onPageChange(p as number)}
               className={`${button} ${
                 isActive
-                  ? "bg-blue-600 border-blue-600 font-semibold text-white"
+                  ? "bg-brand-600 border-brand-600 font-semibold text-white"
                   : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
               }`}
               aria-current={isActive ? "page" : undefined}

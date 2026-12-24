@@ -50,7 +50,7 @@ export function MonthPicker({ month, today, onChange }: { month: string; today: 
     triggerRef.current?.focus();
   }
 
-  const yearButton = "inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-40";
+  const yearButton = "inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-40";
 
   return (
     <div ref={rootRef} className="relative">
@@ -61,11 +61,11 @@ export function MonthPicker({ month, today, onChange }: { month: string; today: 
         aria-haspopup="dialog"
         aria-expanded={open}
         title="Pilih bulan"
-        className="inline-flex h-8 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold capitalize text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        className="inline-flex h-8 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold capitalize text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
       >
-        <CalendarDays size={15} className="text-slate-400" aria-hidden="true" />
+        <CalendarDays size={15} className="text-slate-500" aria-hidden="true" />
         {monthLabel(month)}
-        <ChevronDown size={14} className={`text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        <ChevronDown size={14} className={`text-slate-500 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
 
       {open && (
@@ -87,7 +87,7 @@ export function MonthPicker({ month, today, onChange }: { month: string; today: 
                   onClick={() => pick(index)}
                   aria-pressed={selected}
                   aria-label={monthLabel(`${year}-${String(index + 1).padStart(2, "0")}`)}
-                  className={`h-9 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${selected ? "bg-blue-600 text-white" : isCurrent ? "bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200 hover:bg-blue-100" : "text-slate-700 hover:bg-slate-100"}`}
+                  className={`h-9 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${selected ? "bg-brand-600 text-white" : isCurrent ? "bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-200 hover:bg-brand-100" : "text-slate-700 hover:bg-slate-100"}`}
                 >
                   {name}
                 </button>
@@ -109,9 +109,9 @@ export function MonthStepper({ month, today, onChange }: { month: string; today:
   const current = today.slice(0, 7);
   return (
     <div className="flex items-center gap-1.5">
-      <Button variant="secondary" size="sm" onClick={() => onChange(shiftMonth(month, -1))} aria-label="Bulan sebelumnya"><ChevronLeft size={15} /></Button>
-      <Button variant="secondary" size="sm" onClick={() => onChange(current)} disabled={month === current}>Bulan ini</Button>
-      <Button variant="secondary" size="sm" onClick={() => onChange(shiftMonth(month, 1))} aria-label="Bulan berikutnya"><ChevronRight size={15} /></Button>
+      <Button variant="secondary" size="sm" className="min-h-8" onClick={() => onChange(shiftMonth(month, -1))} aria-label="Bulan sebelumnya"><ChevronLeft size={15} /></Button>
+      <Button variant="secondary" size="sm" className="min-h-8" onClick={() => onChange(current)} disabled={month === current}>Bulan ini</Button>
+      <Button variant="secondary" size="sm" className="min-h-8" onClick={() => onChange(shiftMonth(month, 1))} aria-label="Bulan berikutnya"><ChevronRight size={15} /></Button>
     </div>
   );
 }

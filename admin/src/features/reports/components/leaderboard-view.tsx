@@ -2,13 +2,11 @@
 
 import { Trophy } from "lucide-react";
 import type { DataTableColumn } from "@/shared/components/ui/data-table";
-import { FilterPopover, fieldLabelClass, selectClass } from "@/shared/components/ui/filter-popover";
-import { PeriodFilter, currentMonthRange } from "@/shared/components/ui/period-filter";
-import { SearchInput } from "@/shared/components/ui/search-input";
+import { fieldLabelClass, selectClass } from "@/shared/components/ui/filter-popover";
+import { currentMonthRange } from "@/shared/components/ui/period-filter";
 import { useJabatanOptions } from "@/features/reports/hooks/use-jabatan-options";
 import type { LeaderboardItem } from "@/features/reports/types";
 import { ListPage } from "@/shared/components/ui/list-page";
-import { RefreshButton } from "@/shared/components/ui/refresh-button";
 import { EmployeeCell } from "@/shared/components/ui/employee-cell";
 import { usePaginatedList } from "@/shared/hooks/use-paginated-list";
 import { reportsApi } from "@/features/reports/api/reports-api";
@@ -47,10 +45,14 @@ export function LeaderboardView() {
       itemLabel="pegawai"
       loadingMessage="Memuat leaderboard..."
       emptyMessage="Belum ada data pegawai untuk diperingkat."
-      toolbarLeft={<PeriodFilter value={list.filters} onChange={({ startDate, endDate }) => list.updateFilters({ startDate, endDate })} />}
-      toolbarRight={
+      toolbar={{
+        period: { value: list.filters, onChange: ({ startDate, endDate }) => list.updateFilters({ startDate, endDate }) },
+        filter: {
+          title: "Filter Leaderboard",
+          active: Boolean(list.filters.jabatanId),
+          onReset: () => list.updateFilters({ jabatanId: "" }),
+          content: (
             <>
-              <FilterPopover title="Filter Leaderboard" active={Boolean(list.filters.jabatanId)} onReset={() => list.updateFilters({ jabatanId: "" })}>
                 <div>
                   <label className={fieldLabelClass}>Jabatan</label>
                   <select value={list.filters.jabatanId} onChange={(event) => list.updateFilters({ jabatanId: event.target.value })} aria-label="Filter jabatan" className={selectClass}>
@@ -58,11 +60,12 @@ export function LeaderboardView() {
                     {jabatanOptions.map((jabatan) => <option key={jabatan.id} value={String(jabatan.id)}>{jabatan.name}</option>)}
                   </select>
                 </div>
-              </FilterPopover>
-              <SearchInput value={list.search} onChange={list.setSearch} placeholder="Cari pegawai..." />
-              <RefreshButton loading={list.loading} onClick={list.reload} />
             </>
-          }
+          ),
+        },
+        search: { value: list.search, onChange: list.setSearch, placeholder: "Cari pegawai..." },
+        refresh: { loading: list.loading, onClick: list.reload },
+      }}
       banner={
         podium.length > 0 && (
         <div className="grid shrink-0 gap-3 sm:grid-cols-3">
@@ -70,7 +73,7 @@ export function LeaderboardView() {
             <div key={item.user.id} className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${podiumTone[item.rank] ?? "border-slate-200 bg-white"}`}>
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/80"><Trophy size={20} /></span>
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-semibold uppercase tracking-wide">Peringkat {item.rank}</p>
+                <p className="text-micro font-semibold uppercase tracking-wide">Peringkat {item.rank}</p>
                 <p className="truncate text-sm font-semibold text-slate-800">{item.user.nama}</p>
                 <p className="truncate text-xs text-slate-500">{item.user.jabatan?.name ?? item.user.employeeCode}</p>
               </div>

@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { CheckCircle2, ChevronRight, CircleAlert, MousePointerClick, Plus, Search, Shuffle, Trash2, UserPlus, UserX, Users, X } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
+import { fieldClass as baseFieldClass } from "@/shared/components/ui/field-styles";
 import type { EmployeeLite } from "@/features/schedules/types";
 import { newGroupDraft, scheduleProblem, scheduleSummary } from "@/features/shift-templates/utils/template-form";
 import type { GroupDraft } from "@/features/shift-templates/utils/template-form";
 import { MAX_GROUPS, formatWorkMinutes } from "@/features/shift-templates/types";
 import type { TemplatePattern } from "@/features/shift-templates/types";
 
-const fieldClass = "h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-normal text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60";
+const fieldClass = `${baseFieldClass} disabled:opacity-60`;
 
 /**
  * Langkah "Grup & penugasan" (tipe jadwal Rotasi Grup).
@@ -143,21 +144,21 @@ export function GroupStep({
             <span><b className={pool.length > 0 ? "text-amber-700" : "text-emerald-700"}>{pool.length}</b> anggota belum punya grup{pool.length === 0 && <span className="text-slate-500"> · semua pegawai sudah masuk grup</span>}</span>
           </p>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[11px] text-slate-500">{groups.length}/{MAX_GROUPS} grup</span>
+            <span className="mr-1 text-micro text-slate-500">{groups.length}/{MAX_GROUPS} grup</span>
             <Button type="button" size="sm" variant="secondary" disabled={disabled || pool.length === 0} onClick={distribute} title="Bagikan pegawai yang belum punya grup secara merata ke semua grup"><Shuffle size={13} />Bagi rata</Button>
             <Button type="button" size="sm" variant="secondary" disabled={disabled || groups.length >= MAX_GROUPS} onClick={addGroup} title={groups.length >= MAX_GROUPS ? `Maksimal ${MAX_GROUPS} grup` : "Tambah grup baru"}><Plus size={13} />Tambah grup</Button>
           </div>
         </div>
         {pool.length > 0 && (
-          <ul className="mt-2 flex max-h-16 flex-wrap gap-1 overflow-y-auto [scrollbar-width:thin]">
-            {pool.map((employee) => <li key={employee.id} className="rounded-full border border-amber-200 bg-white px-2 py-0.5 text-[11px] text-slate-600">{employee.nama}</li>)}
+          <ul className="mt-2 flex max-h-16 flex-wrap gap-1 overflow-y-auto">
+            {pool.map((employee) => <li key={employee.id} className="rounded-full border border-amber-200 bg-white px-2 py-0.5 text-micro text-slate-600">{employee.nama}</li>)}
           </ul>
         )}
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-5 lg:grid-rows-[minmax(0,1fr)]">
         {/* 2. Daftar kotak grup */}
-        <div className="space-y-2.5 lg:col-span-2 lg:min-h-0 lg:overflow-y-auto lg:pr-1 [scrollbar-width:thin]">
+        <div className="space-y-2.5 lg:col-span-2 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           {rows.map(({ group, index, summary, problem, name }) => {
             const isActive = openKey === group.key;
             const picking = pickerKey === group.key;
@@ -175,28 +176,28 @@ export function GroupStep({
                   scrollOnSelect.current = false;
                   setActiveKey(group.key);
                 }}
-                className={`cursor-pointer rounded-xl border bg-white p-3 transition ${isActive ? "border-blue-500 bg-blue-50/30 ring-1 ring-blue-500" : "border-slate-200 hover:border-slate-300 hover:bg-slate-50/60"}`}
+                className={`cursor-pointer rounded-xl border bg-white p-3 transition ${isActive ? "border-brand-500 bg-brand-50/30 ring-1 ring-brand-500" : "border-slate-200 hover:border-slate-300 hover:bg-slate-50/60"}`}
               >
                 {/* Nama grup + tombol tambah anggota + hapus */}
                 <div className="flex items-center gap-2">
                   <input value={group.name} maxLength={60} disabled={disabled} onChange={(event) => patchGroup(group.key, { name: event.target.value })} placeholder={`Nama grup ${index + 1}`} aria-label={`Nama grup ${index + 1}`} className={fieldClass} />
                   <Button type="button" size="sm" className="shrink-0" variant={picking ? "primary" : "secondary"} disabled={disabled || pool.length === 0} onClick={() => openPicker(group.key)} title={pool.length === 0 ? "Semua pegawai sudah masuk grup" : "Pilih pegawai yang belum punya grup"}><UserPlus size={13} />Tambah anggota</Button>
-                  <button type="button" onClick={(event) => { event.stopPropagation(); removeGroup(group.key); }} disabled={disabled || groups.length <= 2} aria-label={`Hapus ${name}`} title={groups.length <= 2 ? "Minimal 2 grup" : "Hapus grup"} className="shrink-0 rounded-md p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400"><Trash2 size={15} /></button>
+                  <button type="button" onClick={(event) => { event.stopPropagation(); removeGroup(group.key); }} disabled={disabled || groups.length <= 2} aria-label={`Hapus ${name}`} title={groups.length <= 2 ? "Minimal 2 grup" : "Hapus grup"} className="shrink-0 rounded-md p-2 text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-500"><Trash2 size={15} /></button>
                 </div>
 
                 {/* Anggota: ikon users + jumlah, lalu daftar nama */}
                 <div className="mt-2.5">
-                  <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700"><Users size={13} className="text-slate-400" aria-hidden="true" />{group.memberIds.length}<span className="font-normal text-slate-500">anggota</span></p>
+                  <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700"><Users size={13} className="text-slate-500" aria-hidden="true" />{group.memberIds.length}<span className="font-normal text-slate-500">anggota</span></p>
                   {group.memberIds.length > 0 ? (
-                    <ul className="max-h-32 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200 bg-white [scrollbar-width:thin]">
+                    <ul className="max-h-32 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200 bg-white">
                       {group.memberIds.map((id) => {
                         const member = byId.get(id);
                         const memberName = member?.nama ?? `Pegawai #${id}`;
                         return (
                           <li key={id} className="flex items-center gap-2 py-1 pl-2.5 pr-1 text-xs">
                             <span className="min-w-0 flex-1 truncate text-slate-800">{memberName}</span>
-                            {member && <span className="shrink-0 text-[11px] text-slate-400">{member.employeeCode}</span>}
-                            <button type="button" disabled={disabled} onClick={() => patchGroup(group.key, { memberIds: group.memberIds.filter((item) => item !== id) })} aria-label={`Keluarkan ${memberName} dari ${name}`} className="shrink-0 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X size={12} /></button>
+                            {member && <span className="shrink-0 text-micro text-slate-500">{member.employeeCode}</span>}
+                            <button type="button" disabled={disabled} onClick={() => patchGroup(group.key, { memberIds: group.memberIds.filter((item) => item !== id) })} aria-label={`Keluarkan ${memberName} dari ${name}`} className="shrink-0 rounded-full p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"><X size={12} /></button>
                           </li>
                         );
                       })}
@@ -209,16 +210,16 @@ export function GroupStep({
                 {picking && (
                   <div className="mt-2.5 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-2">
                     <div className="relative">
-                      <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
                       <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama / kode pegawai" aria-label="Cari pegawai" className={`${fieldClass} pl-8`} />
                     </div>
-                    <ul className="max-h-40 space-y-1 overflow-y-auto pr-1 [scrollbar-width:thin]">
+                    <ul className="max-h-40 space-y-1 overflow-y-auto pr-1">
                       {visiblePool.map((employee) => (
                         <li key={employee.id}>
-                          <label className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm ${selected.has(employee.id) ? "border-blue-300 bg-blue-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}>
-                            <input type="checkbox" className="size-4 accent-blue-600" checked={selected.has(employee.id)} onChange={() => toggle(employee.id)} />
+                          <label className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm ${selected.has(employee.id) ? "border-brand-300 bg-brand-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}>
+                            <input type="checkbox" className="size-4 accent-brand-600" checked={selected.has(employee.id)} onChange={() => toggle(employee.id)} />
                             <span className="min-w-0 flex-1 truncate text-slate-800">{employee.nama}</span>
-                            <span className="shrink-0 text-[11px] text-slate-400">{employee.employeeCode}</span>
+                            <span className="shrink-0 text-micro text-slate-500">{employee.employeeCode}</span>
                           </label>
                         </li>
                       ))}
@@ -232,7 +233,7 @@ export function GroupStep({
                 )}
 
                 {/* Status shift grup: terlihat tanpa harus membuka form */}
-                <p className="mt-2.5 flex items-center gap-2 border-t border-slate-100 pt-2 text-[11px]">
+                <p className="mt-2.5 flex items-center gap-2 border-t border-slate-100 pt-2 text-micro">
                   {summary.workDays === 0 ? (
                     <span className="inline-flex items-center gap-1 font-medium text-amber-700"><CircleAlert size={12} aria-hidden="true" />Shift belum diatur</span>
                   ) : problem ? (
@@ -243,7 +244,7 @@ export function GroupStep({
                       <span className="truncate">{summary.workDays} {weekly ? "hari kerja/minggu" : "tanggal kerja"} · {formatWorkMinutes(summary.minutes)}{weekly ? "/minggu" : ""}</span>
                     </span>
                   )}
-                  <ChevronRight size={14} aria-hidden="true" className={`ml-auto shrink-0 max-lg:rotate-90 ${isActive ? "text-blue-600" : "text-slate-300"}`} />
+                  <ChevronRight size={14} aria-hidden="true" className={`ml-auto shrink-0 max-lg:rotate-90 ${isActive ? "text-brand-600" : "text-slate-300"}`} />
                 </p>
               </section>
             );
@@ -251,12 +252,12 @@ export function GroupStep({
         </div>
 
         {/* 3. Form penugasan shift grup yang dipilih */}
-        <div ref={detailRef} className="min-w-0 lg:col-span-3 lg:min-h-0 lg:overflow-y-auto lg:pr-1 [scrollbar-width:thin]">
+        <div ref={detailRef} className="min-w-0 lg:col-span-3 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           {openRow ? (
-            <section aria-label={`Penugasan shift ${openRow.name}`} className="rounded-xl border border-blue-200 bg-white">
+            <section aria-label={`Penugasan shift ${openRow.name}`} className="rounded-xl border border-brand-200 bg-white">
               <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-slate-100 bg-white px-4 py-3">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-600">Penugasan shift</p>
+                  <p className="text-micro font-semibold uppercase tracking-wide text-brand-600">Penugasan shift</p>
                   <h4 className="truncate text-sm font-semibold text-slate-800">{openRow.name}</h4>
                   <p className="text-xs text-slate-500">{openRow.group.memberIds.length} pegawai{openRow.summary.workDays > 0 && ` · ${openRow.summary.workDays} ${weekly ? "hari kerja/minggu" : "tanggal kerja"} · ${formatWorkMinutes(openRow.summary.minutes)}${weekly ? "/minggu" : ""}`}</p>
                 </div>
@@ -272,7 +273,7 @@ export function GroupStep({
               <ul className="mt-5 w-full max-w-sm space-y-1.5 text-left" aria-label="Status shift tiap grup">
                 {rows.map(({ group, summary, name, ready }) => (
                   <li key={group.key}>
-                    <button type="button" onClick={() => setActiveKey(group.key)} className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs transition hover:border-blue-300 hover:bg-blue-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                    <button type="button" onClick={() => setActiveKey(group.key)} className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs transition hover:border-brand-300 hover:bg-brand-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
                       {ready ? <CheckCircle2 size={14} className="shrink-0 text-emerald-600" aria-hidden="true" /> : <CircleAlert size={14} className="shrink-0 text-amber-600" aria-hidden="true" />}
                       <span className="min-w-0 flex-1 truncate font-medium text-slate-700">{name}</span>
                       <span className={ready ? "text-emerald-700" : "text-amber-700"}>{ready ? `${summary.workDays} ${weekly ? "hari kerja" : "tanggal kerja"}` : "Belum lengkap"}</span>

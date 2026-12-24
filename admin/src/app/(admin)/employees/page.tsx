@@ -1,8 +1,8 @@
 "use client";
 
+import { employeesApi } from "@/features/employees/api/employees-api";
+import { jabatanApi } from "@/features/jabatan/api/jabatan-api";
 import { useCallback, useEffect, useState } from "react";
-import { apiFetch } from "@/shared/lib/auth";
-import { readError } from "@/shared/lib/api-error";
 import { Button } from "@/shared/components/ui/button";
 import { Modal } from "@/shared/components/ui/modal";
 import { Pagination } from "@/shared/components/ui/pagination";
@@ -11,8 +11,8 @@ import type { EmployeeFilters } from "@/features/employees/components/employee-t
 import { EmployeeTable } from "@/features/employees/components/employee-table";
 import { EmployeeDetailModal } from "@/features/employees/components/employee-detail-modal";
 import { EmployeeFormModal } from "@/features/employees/components/employee-form-modal";
-import type { JabatanListResponse, JabatanOption } from "@/features/jabatan/types";
-import type { Employee, EmployeeListResponse } from "@/features/employees/types";
+import type { JabatanOption } from "@/features/jabatan/types";
+import type { Employee } from "@/features/employees/types";
 import { useToast } from "@/shared/providers/toast-provider";
 
 type Popup =
@@ -41,12 +41,8 @@ export default function EmployeesPage() {
 
   useEffect(() => {
     let active = true;
-    void apiFetch("/jabatan?page=1&limit=100")
-      .then(async (response) => {
-        if (!response.ok) throw new Error(await readError(response));
-        const result = (await response.json()) as JabatanListResponse;
-        if (active) setJabatanOptions(result.data.map((item) => ({ id: item.id, name: item.name })));
-      })
+    void jabatanApi.options()
+      .then((items) => { if (active) setJabatanOptions(items); })
       .catch(() => { if (active) setJabatanOptions([]); });
     return () => { active = false; };
   }, []);
@@ -73,9 +69,7 @@ export default function EmployeesPage() {
     if (filters.jabatanId) params.set("jabatanId", filters.jabatanId);
 
     try {
-      const response = await apiFetch(`/users?${params.toString()}`);
-      if (!response.ok) throw new Error(await readError(response));
-      const result = (await response.json()) as EmployeeListResponse;
+      const result = await employeesApi.list(params);
       setEmployees(result.data);
       setTotal(result.meta.total);
       setTotalPages(result.meta.totalPages);
@@ -100,12 +94,7 @@ export default function EmployeesPage() {
     if (!statusTarget) return;
     setSaving(true);
     try {
-      const response = await apiFetch(`/users/${statusTarget.id}/status`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isActive: !statusTarget.isActive }),
-      });
-      if (!response.ok) throw new Error(await readError(response));
+      await employeesApi.setStatus(statusTarget.id, !statusTarget.isActive);
       toast({ type: "success", title: statusTarget.isActive ? "Akun dinonaktifkan" : "Akun diaktifkan" });
       setRefreshKey((value) => value + 1);
     } catch (error) {
@@ -117,7 +106,7 @@ export default function EmployeesPage() {
   }
 
   return (
-    <section className="flex h-[calc(100dvh-152px)] min-h-[300px] flex-col gap-4">
+    <section className="flex h-(--page-height) min-h-[300px] flex-col gap-4">
       <div className="shrink-0">
         <EmployeeToolbar
           search={search}

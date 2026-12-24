@@ -1,6 +1,6 @@
-import { apiRequest } from "@/shared/api/api-client";
-import type { JabatanListResponse } from "@/features/jabatan/types";
-import type { DocumentType, Employee } from "@/features/employees/types";
+import { apiBlob, apiRequest } from "@/shared/api/api-client";
+import type { EmployeeLite } from "@/features/schedules/types";
+import type { DocumentType, Employee, EmployeeListResponse } from "@/features/employees/types";
 
 export type SaveEmployeeResult = { data: Employee; temporaryPassword?: string | null; passwordWasGenerated?: boolean };
 
@@ -11,7 +11,12 @@ function toFormData(fields: Record<string, string | Blob>) {
 }
 
 export const employeesApi = {
-  jabatanList: () => apiRequest<JabatanListResponse>("/jabatan", { query: { page: 1, limit: 100 } }),
+  list: (params: URLSearchParams) => apiRequest<EmployeeListResponse>(`/users?${params}`),
+  search: (params: URLSearchParams) => apiRequest<{ data: EmployeeLite[] }>(`/users?${params}`),
+  get: (id: number) => apiRequest<Employee>(`/users/${id}`),
+  setStatus: (id: number, isActive: boolean) => apiRequest(`/users/${id}/status`, { method: "PATCH", body: { isActive } }),
+  photo: (id: number) => apiBlob(`/users/${id}/photo`),
+  documentFile: (id: number, documentId: number) => apiBlob(`/users/${id}/documents/${documentId}/file`),
   save: (id: number | undefined, body: Record<string, unknown>) =>
     apiRequest<SaveEmployeeResult>(id ? `/users/${id}` : "/users", { method: id ? "PATCH" : "POST", body }),
   uploadPhoto: (id: number, file: File) => apiRequest(`/users/${id}/photo`, { method: "POST", body: toFormData({ file }) }),

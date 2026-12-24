@@ -35,7 +35,7 @@ export function TemplateStepper({
           const visited = index <= reached && !isCurrent;
 
           const tone = isCurrent
-            ? "bg-white text-blue-700 shadow-sm ring-2 ring-blue-500"
+            ? "bg-white text-brand-700 shadow-sm ring-2 ring-brand-500"
             : visited
               ? "text-slate-600 hover:text-slate-800"
               : "text-slate-500";
@@ -48,7 +48,7 @@ export function TemplateStepper({
                 onClick={() => onSelect(index)}
                 aria-current={isCurrent ? "step" : undefined}
                 title={step.description}
-                className={`flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md px-2 py-2 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-default ${tone}`}
+                className={`flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md px-2 py-2 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-default ${tone}`}
               >
                 {visited && <Check size={14} strokeWidth={3} className="shrink-0 text-emerald-600" aria-hidden="true" />}
                 <span className="text-xs font-medium leading-tight sm:text-sm">{step.label}</span>

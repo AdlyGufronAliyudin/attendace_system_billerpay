@@ -63,7 +63,7 @@ export function Modal({
     >
       <div className={`${fixedHeight ? "shrink-0" : "sticky top-0 z-10"} flex items-start justify-between gap-4 border-b border-slate-100 bg-white px-5 py-4`}>
         <div className="min-w-0"><h2 className="text-base font-semibold">{title}</h2>{description && <p className="mt-1 text-sm text-slate-500">{description}</p>}</div>
-        <button type="button" disabled={closeDisabled} onClick={onClose} aria-label="Tutup dialog" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 disabled:opacity-40"><X size={18}/></button>
+        <button type="button" disabled={closeDisabled} onClick={onClose} aria-label="Tutup dialog" className="flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40"><X size={18}/></button>
       </div>
       <div className={fixedHeight ? "flex min-h-0 flex-1 flex-col p-5" : "p-5"}>{children}</div>
     </dialog>,

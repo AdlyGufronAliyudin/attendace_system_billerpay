@@ -1,5 +1,6 @@
 "use client";
 
+import { jabatanApi } from "@/features/jabatan/api/jabatan-api";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getMe } from "@/shared/lib/auth";
 import type { AuthUser } from "@/shared/lib/auth";
@@ -71,10 +72,7 @@ export function useEmployeeForm({ employee, onSaved, onCancel, onDirty, onSaving
 
   const loadJabatanOptions = useCallback(async () => {
     try {
-      const result = await employeesApi.jabatanList();
-      setJabatanOptions(
-        result.data.map((item) => ({ id: item.id, name: item.name })),
-      );
+      setJabatanOptions(await jabatanApi.options());
     } catch {
       setJabatanOptions([]);
     }

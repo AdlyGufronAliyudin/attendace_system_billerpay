@@ -33,7 +33,7 @@ export const STATUS_META: Record<StatusKey, StatusMeta> = {
   alpa: { short: "Alpa", label: "Alpa", legend: "Alpa (tidak hadir)", icon: X, box: "bg-red-600", soft: "bg-red-100 text-red-800", iconColor: "text-red-600" },
   izin: { short: "Izin", label: "Izin", legend: "Izin", icon: FileCheck2, box: "bg-amber-400", soft: "bg-amber-100 text-amber-800", iconColor: "text-amber-600" },
   sakit: { short: "Sakit", label: "Sakit", legend: "Sakit", icon: Thermometer, box: "bg-pink-500", soft: "bg-pink-100 text-pink-800", iconColor: "text-pink-600" },
-  cuti: { short: "Cuti", label: "Cuti", legend: "Cuti", icon: Palmtree, box: "bg-blue-500", soft: "bg-blue-100 text-blue-800", iconColor: "text-blue-600" },
+  cuti: { short: "Cuti", label: "Cuti", legend: "Cuti", icon: Palmtree, box: "bg-brand-500", soft: "bg-brand-100 text-brand-800", iconColor: "text-brand-600" },
   libur: { short: "Libur", label: "Libur", legend: "Libur", icon: CalendarOff, box: "bg-slate-400", soft: "bg-slate-200 text-slate-600", iconColor: "text-slate-500" },
   lembur: { short: "Lembur", label: "Lembur", legend: "Lembur", icon: Hourglass, box: "bg-violet-500", soft: "bg-violet-100 text-violet-800", iconColor: "text-violet-600" },
   "tanpa-checkout": { short: "Tanpa check-out", label: "Tanpa check-out", legend: "Tanpa check-out", icon: LogOut, box: "bg-cyan-600", soft: "bg-cyan-100 text-cyan-800", iconColor: "text-cyan-700" },

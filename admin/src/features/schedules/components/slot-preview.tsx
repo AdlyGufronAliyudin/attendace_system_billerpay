@@ -30,14 +30,14 @@ export function SlotPreview({ userId, date }: { userId: number | null; date: str
     return () => { active = false; };
   }, [key, userId, date]);
 
-  if (!key) return <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-400">Pilih pegawai dan tanggal untuk melihat jadwalnya.</p>;
+  if (!key) return <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">Pilih pegawai dan tanggal untuk melihat jadwalnya.</p>;
   if (!state || state.key !== key) return <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">Memuat jadwal...</p>;
   if (state.error) return <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{state.error}</p>;
   if (!state.entry) return <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">Jadwal tidak ditemukan.</p>;
 
   const unavailable = state.entry.source === "NONE" || Boolean(state.entry.leave);
   return (
-    <p className={`rounded-lg px-3 py-2 text-xs ${unavailable ? "bg-amber-50 text-amber-700" : "bg-blue-50 text-blue-700"}`}>
+    <p className={`rounded-lg px-3 py-2 text-xs ${unavailable ? "bg-amber-50 text-amber-700" : "bg-brand-50 text-brand-700"}`}>
       <span className="font-semibold">Jadwal saat ini:</span> {describeEntry(state.entry)}
     </p>
   );

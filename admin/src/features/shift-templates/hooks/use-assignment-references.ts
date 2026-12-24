@@ -1,5 +1,6 @@
 "use client";
 
+import { jabatanApi } from "@/features/jabatan/api/jabatan-api";
 import { useEffect, useState } from "react";
 import { shiftTemplatesApi } from "@/features/shift-templates/api/shift-templates-api";
 import type { JabatanLite, Shift } from "@/features/shift-templates/types";
@@ -14,8 +15,8 @@ export function useAssignmentReferences() {
     shiftTemplatesApi.activeShifts()
       .then((body) => { if (active) setShifts(body.data); })
       .catch(() => undefined);
-    shiftTemplatesApi.jabatanList()
-      .then((body) => { if (active) setJabatan(body.data.map(({ id, name }) => ({ id, name }))); })
+    jabatanApi.options()
+      .then((items) => { if (active) setJabatan(items); })
       .catch(() => undefined);
     return () => { active = false; };
   }, []);

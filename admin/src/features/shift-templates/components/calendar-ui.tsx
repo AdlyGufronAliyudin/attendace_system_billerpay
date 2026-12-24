@@ -26,7 +26,7 @@ export function WeekdayHeader() {
   return (
     <>
       {WEEKDAYS.map((weekday) => (
-        <div key={weekday.value} className={`py-1 text-center text-[11px] font-semibold uppercase tracking-wide ${weekday.value >= 6 ? "text-red-500" : "text-slate-500"}`}>{weekday.short}</div>
+        <div key={weekday.value} className={`py-1 text-center text-micro font-semibold uppercase tracking-wide ${weekday.value >= 6 ? "text-red-500" : "text-slate-500"}`}>{weekday.short}</div>
       ))}
     </>
   );
@@ -34,7 +34,7 @@ export function WeekdayHeader() {
 
 export function CalendarGrid({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2 [scrollbar-width:thin] ${className}`}>
+    <div className={`overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2 ${className}`}>
       <div className="grid min-w-[560px] grid-cols-7 gap-1.5">
         <WeekdayHeader />
         {children}
@@ -45,7 +45,7 @@ export function CalendarGrid({ children, className = "" }: { children: ReactNode
 
 export function DayNumber({ day, today = false }: { day: number; today?: boolean }) {
   return (
-    <span className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${today ? "bg-blue-600 text-white" : "bg-white/85 text-slate-700"}`}>{day}</span>
+    <span className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full text-micro font-bold ${today ? "bg-brand-600 text-white" : "bg-white/85 text-slate-700"}`}>{day}</span>
   );
 }
 
@@ -73,12 +73,12 @@ export function DayCell({
   onClick?: () => void;
 }) {
   if (state === "outside") {
-    return <div title={title ?? "Di luar masa berlaku"} className={`${CELL_MIN_HEIGHT} rounded-lg border border-dashed border-slate-200 p-1.5 text-[11px] text-slate-300`}>{day}</div>;
+    return <div title={title ?? "Di luar masa berlaku"} className={`${CELL_MIN_HEIGHT} rounded-lg border border-dashed border-slate-200 p-1.5 text-micro text-slate-300`}>{day}</div>;
   }
 
   const work = state === "work" && shifts.length > 0;
   const surface = work ? "border-transparent" : state === "off" ? "border-slate-300 bg-slate-200" : "border-dashed border-slate-300 bg-white";
-  const ring = selected || today ? "ring-2 ring-blue-600 ring-offset-1" : "";
+  const ring = selected || today ? "ring-2 ring-brand-600 ring-offset-1" : "";
   const label = title ?? `${day}: ${work ? shifts.map((shift) => `${shift.name.trim() || "Shift"} ${shift.startTime}–${shift.endTime}`).join(", ") : state === "off" ? "Libur" : "Belum diatur"}`;
 
   const content = (
@@ -89,14 +89,14 @@ export function DayCell({
         {work
           ? shifts.map((shift) => (
             <span key={shift.key} className="leading-tight" style={{ color: contrastText(shift.color) }}>
-              <span className="block truncate text-[11px] font-bold">{shift.name.trim() || "Shift"}</span>
-              <span className="block text-[10px] tabular-nums opacity-90">{shift.startTime}–{shift.endTime}</span>
-              {shift.note && <span className="block truncate text-[10px] opacity-90">{shift.note}</span>}
+              <span className="block truncate text-micro font-bold">{shift.name.trim() || "Shift"}</span>
+              <span className="block text-micro tabular-nums opacity-90">{shift.startTime}–{shift.endTime}</span>
+              {shift.note && <span className="block truncate text-micro opacity-90">{shift.note}</span>}
             </span>
           ))
           : state === "off"
-            ? <span className="text-[11px] font-bold text-slate-600">Libur</span>
-            : <span className="text-[11px] text-slate-400">Belum diatur</span>}
+            ? <span className="text-micro font-bold text-slate-600">Libur</span>
+            : <span className="text-micro text-slate-500">Belum diatur</span>}
       </span>
     </>
   );
@@ -105,7 +105,7 @@ export function DayCell({
 
   if (!onClick) return <div title={label} className={base}>{content}</div>;
   return (
-    <button type="button" title={label} disabled={disabled} aria-pressed={selected} onClick={onClick} className={`${base} transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60`}>
+    <button type="button" title={label} disabled={disabled} aria-pressed={selected} onClick={onClick} className={`${base} transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-60`}>
       {content}
     </button>
   );
@@ -121,10 +121,10 @@ export function uniqueShifts(list: LegendShift[]): LegendShift[] {
 
 export function CalendarLegend({ shifts, showUnset = false, children }: { shifts: LegendShift[]; showUnset?: boolean; children?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-slate-600" aria-label="Keterangan warna">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-micro text-slate-600" aria-label="Keterangan warna">
       {shifts.map((shift) => (
         <span key={`${shift.name}|${shift.startTime}|${shift.endTime}`} className="inline-flex items-center gap-1.5">
-          <span className="size-3 rounded" style={{ backgroundColor: shift.color }} />{shift.name.trim() || "Shift"} <span className="tabular-nums text-slate-400">{shift.startTime}–{shift.endTime}</span>
+          <span className="size-3 rounded" style={{ backgroundColor: shift.color }} />{shift.name.trim() || "Shift"} <span className="tabular-nums text-slate-500">{shift.startTime}–{shift.endTime}</span>
         </span>
       ))}
       <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-slate-200 ring-1 ring-slate-300" />Libur</span>

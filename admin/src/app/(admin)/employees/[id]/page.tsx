@@ -1,11 +1,10 @@
 "use client";
 
+import { employeesApi } from "@/features/employees/api/employees-api";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, FileText, Pencil } from "lucide-react";
-import { apiFetch } from "@/shared/lib/auth";
-import { readError } from "@/shared/lib/api-error";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Modal } from "@/shared/components/ui/modal";
@@ -22,12 +21,12 @@ import {
 } from "@/features/employees/utils/utils";
 import { useToast } from "@/shared/providers/toast-provider";
 
-const scroll = "[scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin]";
+const scroll = "";
 
 function Section({ title, fields }: { title: string; fields: [string, ReactNode][] }) {
   return (
     <div className="space-y-4">
-      <p className="border-b border-slate-100 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">{title}</p>
+      <p className="border-b border-slate-100 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</p>
       <div className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
         {fields.map(([label, value]) => (
           <div key={label}>
@@ -58,12 +57,7 @@ export default function EmployeeDetailPage() {
     if (!employee) return;
     setSaving(true);
     try {
-      const response = await apiFetch(`/users/${employee.id}/status`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isActive: !employee.isActive }),
-      });
-      if (!response.ok) throw new Error(await readError(response));
+      await employeesApi.setStatus(employee.id, !employee.isActive);
       toast({ type: "success", title: employee.isActive ? "Akun dinonaktifkan" : "Akun diaktifkan" });
       setRefreshKey((value) => value + 1);
     } catch (reason) {
@@ -75,7 +69,7 @@ export default function EmployeeDetailPage() {
   }
 
   return (
-    <section className="flex h-[calc(100dvh-152px)] min-h-[360px] flex-col gap-4">
+    <section className="flex h-(--page-height) min-h-[360px] flex-col gap-4">
       <div className="shrink-0">
         <Toolbar
           left={
@@ -137,16 +131,16 @@ export default function EmployeeDetailPage() {
         />
 
         <div className="space-y-4">
-          <p className="border-b border-slate-100 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Dokumen</p>
+          <p className="border-b border-slate-100 pb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Dokumen</p>
           {documents.length === 0 ? (
-            <p className="text-sm text-slate-400">Belum ada dokumen.</p>
+            <p className="text-sm text-slate-500">Belum ada dokumen.</p>
           ) : (
             <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
               {documents.map((document) => (
                 <li key={document.id} className="flex items-center gap-3 px-3 py-2 text-sm">
-                  <FileText size={16} className="shrink-0 text-slate-400" />
+                  <FileText size={16} className="shrink-0 text-slate-500" />
                   <span className="min-w-0 flex-1 truncate text-slate-700"><span className="font-medium">{documentTypeLabel[document.type]}</span> · {document.originalName}</span>
-                  <span className="shrink-0 text-xs text-slate-400">{formatFileSize(document.size)}</span>
+                  <span className="shrink-0 text-xs text-slate-500">{formatFileSize(document.size)}</span>
                   <Button size="sm" variant="secondary" onClick={() => void openEmployeeDocument(employee.id, document).catch(() => toast({ type: "error", title: "Gagal membuka dokumen" }))}>Buka</Button>
                 </li>
               ))}

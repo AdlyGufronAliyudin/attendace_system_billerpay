@@ -8,6 +8,8 @@ import type { DataTableColumn } from "@/shared/components/ui/data-table";
 import type { Employee } from "@/features/employees/types";
 import { formatDate, formatRtRw } from "@/features/employees/utils/utils";
 import { EmployeeAvatar } from "@/features/employees/components/employee-avatar";
+import { createPortal } from "react-dom";
+
 
 function EmployeeActionCell({
   employee,
@@ -28,8 +30,10 @@ function EmployeeActionCell({
       setPosition(null);
       return;
     }
+
     const rect = buttonRef.current?.getBoundingClientRect();
     if (!rect) return;
+
     setPosition({
       top: Math.min(rect.bottom + 5, window.innerHeight - 150),
       left: Math.max(8, Math.min(rect.right - 160, window.innerWidth - 168)),
@@ -48,51 +52,44 @@ function EmployeeActionCell({
       >
         <MoreVertical size={16} />
       </button>
-      {position && (
-        <>
-          <button
-            type="button"
-            aria-label="Tutup menu aksi"
-            className="fixed inset-0 z-[80] cursor-default"
-            onClick={() => setPosition(null)}
-          />
-          <div
-            style={{ top: position.top, left: position.left }}
-            className="fixed z-[90] w-40 rounded-lg border border-slate-200 bg-white p-1 text-left shadow-xl"
-          >
+
+      {/* 2. Render keluar dari tabel ke document.body */}
+      {position &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <>
             <button
-              onClick={() => {
-                setPosition(null);
-                onDetail(employee);
-              }}
-              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-slate-700 hover:bg-slate-50"
+              type="button"
+              aria-label="Tutup menu aksi"
+              className="fixed inset-0 z-[80] cursor-default"
+              onClick={() => setPosition(null)}
+            />
+            <div
+              style={{ top: position.top, left: position.left }}
+              className="fixed z-[90] w-40 rounded-lg border border-slate-200 bg-white p-1 text-left shadow-xl"
             >
-              <Eye size={14} />
-              Lihat Detail
-            </button>
-            <button
-              onClick={() => {
-                setPosition(null);
-                onEdit(employee);
-              }}
-              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-slate-700 hover:bg-slate-50"
-            >
-              <Pencil size={14} />
-              Edit
-            </button>
-            <button
-              onClick={() => {
-                setPosition(null);
-                onToggleStatus(employee);
-              }}
-              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-slate-700 hover:bg-slate-50"
-            >
-              {employee.isActive ? <UserX size={14} /> : <UserCheck size={14} />}
-              {employee.isActive ? "Nonaktifkan" : "Aktifkan"}
-            </button>
-          </div>
-        </>
-      )}
+              <button
+                onClick={() => {
+                  setPosition(null);
+                  onDetail(employee);
+                }}
+                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-slate-700 hover:bg-slate-50"
+              >
+                <Eye size={14} /> Lihat Detail
+              </button>
+              <button
+                onClick={() => {
+                  setPosition(null);
+                  onEdit(employee);
+                }}
+                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-slate-700 hover:bg-slate-50"
+              >
+                <Pencil size={14} /> Edit
+              </button>
+            </div>
+          </>,
+          document.body
+        )}
     </div>
   );
 }
@@ -115,7 +112,7 @@ export function EmployeeTable({
   onToggleStatus: (employee: Employee) => void;
 }) {
   const text = (value: string | null | undefined) => (
-    <span className={`block truncate ${value ? "text-slate-600" : "text-slate-400"}`} title={value ?? undefined}>{value || "-"}</span>
+    <span className={`block truncate ${value ? "text-slate-600" : "text-slate-500"}`} title={value ?? undefined}>{value || "-"}</span>
   );
 
   const columns: DataTableColumn<Employee>[] = [
@@ -132,7 +129,7 @@ export function EmployeeTable({
       header: "ID Pegawai",
       width: 120,
       sticky: "left",
-      stickyOffset: 0,
+      stickyOffset: 56,
       render: (row) => <span className="block truncate font-medium tabular-nums text-slate-700">{ row.employeeCode ?? "-"}</span>,
     },
     {
@@ -140,7 +137,7 @@ export function EmployeeTable({
       header: "Nama Lengkap",
       width: 220,
       sticky: "left",
-      stickyOffset: 0,
+      stickyOffset: 176,
       render: (row) => (
         <span className="flex items-center gap-2">
           <EmployeeAvatar userId={row.id} photoKey={row.photoKey} name={row.nama} />
@@ -185,7 +182,7 @@ export function EmployeeTable({
     {
       key: "aksi",
       header: "Aksi",
-      width: 80,
+      width: 30,
       className: "text-center",
       sticky: "right",
       render: (row) => (

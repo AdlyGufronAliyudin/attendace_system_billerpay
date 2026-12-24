@@ -47,7 +47,7 @@ export function EmployeeForm(props: EmployeeFormProps) {
           Batal
         </Button>
         <Button type="submit" loading={saving}>
-          {isEdit ? "Simpan Perubahan" : "Tambah Pegawai"}
+          {isEdit ? "Simpan" : "Tambah"}
         </Button>
       </div>
 

@@ -52,7 +52,7 @@ function FieldGroup({
 }) {
   return (
     <div className="space-y-3">
-      <h4 className="border-b border-slate-100 pb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
+      <h4 className="border-b border-slate-100 pb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
         {title}
       </h4>
       {children}
@@ -94,8 +94,8 @@ export function EmployeeDetailModal({
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-4">
-          <article className="overflow-hidden rounded-xl border border-blue-200">
-            <div className="flex flex-col gap-5 bg-blue-50/40 p-4 md:flex-row">
+          <article className="overflow-hidden rounded-xl border border-brand-200">
+            <div className="flex flex-col gap-5 bg-brand-50/40 p-4 md:flex-row">
               <div className="flex w-full shrink-0 flex-col items-center gap-2 text-center md:w-44">
                 <EmployeeAvatar
                   userId={employee.id}
@@ -129,7 +129,7 @@ export function EmployeeDetailModal({
                       onClick={() => setTab(item)}
                       className={`shrink-0 border-b-2 px-3 py-3 text-xs font-medium ${
                         tab === item
-                          ? "border-blue-600 text-blue-700"
+                          ? "border-brand-600 text-brand-700"
                           : "border-transparent text-slate-500 hover:text-slate-800"
                       }`}
                     >
@@ -141,7 +141,7 @@ export function EmployeeDetailModal({
                 {/* Tinggi dikunci (h-72) + overflow-y-auto agar tidak bouncing dan bisa di-scroll */}
                 <div
                   role="tabpanel"
-                  className="h-72 overflow-y-auto p-4 [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin]"
+                  className="h-72 overflow-y-auto p-4"
                 >
                   {tab === "Kepegawaian" && (
                     <Fields
@@ -209,7 +209,7 @@ export function EmployeeDetailModal({
                           >
                             <FileText
                               size={16}
-                              className="shrink-0 text-slate-400"
+                              className="shrink-0 text-slate-500"
                             />
                             <div className="min-w-0 flex-1">
                               <p className="font-medium text-slate-700">
@@ -256,16 +256,10 @@ export function EmployeeDetailModal({
           </article>
 
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            <div className="flex gap-2">
-              <Button
-                variant="secondary"
-                onClick={() => onToggleStatus(employee)}
-              >
-                {employee.isActive ? "Nonaktifkan" : "Aktifkan"}
-              </Button>
-              <Button onClick={onEdit}>
-                <Pencil size={15} />
-                Ubah Data
+            <div className="flex">
+              <Button onClick={onEdit} className="!text-sm">
+                <Pencil size={11} />
+                Ubah
               </Button>
             </div>
           </div>

@@ -1,8 +1,9 @@
 "use client";
 
+import { selectClass } from "@/shared/components/ui/filter-popover";
 import { shiftTemplatesApi } from "@/features/shift-templates/api/shift-templates-api";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Filter, MoreVertical, Pencil, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
+import { MoreVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import { formatDateID } from "@/shared/lib/dates";
 import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/ui/data-table";
@@ -48,7 +49,6 @@ export function AssignmentTable({ shifts, jabatan }: { shifts: Shift[]; jabatan:
   const [jabatanFilter, setJabatanFilter] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [filterOpen, setFilterOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
   const requestId = useRef(0);
@@ -120,9 +120,9 @@ export function AssignmentTable({ shifts, jabatan }: { shifts: Shift[]; jabatan:
       key: "schedule", header: "Jadwal", className: "w-[24%]",
       render: (row) => row.isDayOff
         ? <span className="inline-flex rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-500">Libur</span>
-        : <div className="flex flex-wrap gap-1.5">{row.shifts.map((shift) => <span key={shift.id} title={`${shift.name} ${shift.startTime}-${shift.endTime}`} className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold" style={{ backgroundColor: shift.color, color: contrastText(shift.color) }}>{shift.code}<span className="font-normal tabular-nums opacity-90">{shift.startTime}-{shift.endTime}</span></span>)}</div>,
+        : <div className="flex flex-wrap gap-1.5">{row.shifts.map((shift) => <span key={shift.id} title={`${shift.name} ${shift.startTime}-${shift.endTime}`} className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-micro font-bold" style={{ backgroundColor: shift.color, color: contrastText(shift.color) }}>{shift.code}<span className="font-normal tabular-nums opacity-90">{shift.startTime}-{shift.endTime}</span></span>)}</div>,
     },
-    { key: "note", header: "Catatan", className: "w-[18%]", render: (row) => row.note ? <span className="line-clamp-2 text-xs text-slate-600">{row.note}</span> : <span className="text-xs text-slate-400">–</span> },
+    { key: "note", header: "Catatan", className: "w-[18%]", render: (row) => row.note ? <span className="line-clamp-2 text-xs text-slate-600">{row.note}</span> : <span className="text-xs text-slate-500">–</span> },
     { key: "by", header: "Ditugaskan Oleh", className: "w-[12%]", render: (row) => <span className="text-xs text-slate-600">{row.createdBy.nama}</span> },
     { key: "actions", header: "Aksi", className: "w-[6%] text-center", render: (row) => <RowActions row={row} onEdit={() => openEdit(row)} onDelete={() => setDeleteTarget(row)} /> },
   ];
@@ -131,28 +131,26 @@ export function AssignmentTable({ shifts, jabatan }: { shifts: Shift[]; jabatan:
     <div className="flex h-full min-h-0 flex-col gap-4">
       <div className="shrink-0">
         <Toolbar
-          left={<Button onClick={openCreate}><Plus size={16} />Tambah Penugasan</Button>}
-          right={<>
-            <div className="relative">
-              <Button variant="secondary" onClick={() => setFilterOpen((value) => !value)} aria-expanded={filterOpen}><Filter size={15} />Filter{hasFilter && <span className="size-1.5 rounded-full bg-blue-600" />}</Button>
-              {filterOpen && <div className="absolute right-0 top-full z-30 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
-                <div className="mb-3 flex items-center justify-between"><p className="text-sm font-semibold text-slate-800">Filter Penugasan</p><button type="button" onClick={() => setFilterOpen(false)} aria-label="Tutup filter" className="rounded p-1 text-slate-400 hover:bg-slate-100"><X size={15} /></button></div>
+          actions={[{ label: "Penugasan", icon: <Plus size={14} />, onClick: openCreate }]}
+          filter={{
+            title: "Filter Penugasan",
+            width: "w-64",
+            active: hasFilter,
+            onReset: () => { setJabatanFilter(""); setStartDate(""); setEndDate(""); setPage(1); },
+            content: (
+              <div>
                 <label className="mb-1 block text-xs font-medium text-slate-600">Jabatan</label>
-                <select value={jabatanFilter} onChange={(event) => { setJabatanFilter(event.target.value); setPage(1); }} className="mb-3 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm outline-none focus:border-blue-500"><option value="">Semua jabatan</option>{jabatan.map((item) => <option key={item.id} value={String(item.id)}>{item.name}</option>)}</select>
+                <select value={jabatanFilter} onChange={(event) => { setJabatanFilter(event.target.value); setPage(1); }} className={`mb-3 ${selectClass}`}><option value="">Semua jabatan</option>{jabatan.map((item) => <option key={item.id} value={String(item.id)}>{item.name}</option>)}</select>
                 <label className="mb-1 block text-xs font-medium text-slate-600">Dari tanggal</label>
-                <input type="date" value={startDate} onChange={(event) => { setStartDate(event.target.value); setPage(1); }} className="mb-3 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm outline-none focus:border-blue-500" />
+                <input type="date" value={startDate} onChange={(event) => { setStartDate(event.target.value); setPage(1); }} className={`mb-3 ${selectClass}`} />
                 <label className="mb-1 block text-xs font-medium text-slate-600">Sampai tanggal</label>
-                <input type="date" min={startDate} value={endDate} onChange={(event) => { setEndDate(event.target.value); setPage(1); }} className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm outline-none focus:border-blue-500" />
+                <input type="date" min={startDate} value={endDate} onChange={(event) => { setEndDate(event.target.value); setPage(1); }} className={`${selectClass}`} />
                 {rangeInvalid && <p className="mt-2 text-xs text-red-600">Tanggal akhir lebih awal dari tanggal awal.</p>}
-                <div className="mt-4 flex justify-end gap-2"><Button size="sm" variant="ghost" onClick={() => { setJabatanFilter(""); setStartDate(""); setEndDate(""); setPage(1); }}>Reset</Button><Button size="sm" onClick={() => setFilterOpen(false)}>Terapkan</Button></div>
-              </div>}
-            </div>
-            <div className="relative min-w-0 flex-1 sm:w-52 sm:flex-none">
-              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari pegawai..." className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
-            </div>
-            <Button variant="secondary" onClick={() => setRefreshKey((value) => value + 1)} aria-label="Muat ulang"><RefreshCw size={15} className={loading ? "animate-spin" : ""} /></Button>
-          </>}
+              </div>
+            ),
+          }}
+          search={{ value: search, onChange: setSearch, placeholder: "Cari pegawai..." }}
+          refresh={{ loading, onClick: () => setRefreshKey((value) => value + 1) }}
         />
       </div>
 

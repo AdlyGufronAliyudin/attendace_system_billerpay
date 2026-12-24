@@ -99,9 +99,9 @@ export function TemplateCalendar({ template, onBack, onEdit }: { template: Sched
           <p className="text-xs text-slate-500">Jabatan <b className="text-slate-700">{template.jabatan.name}</b></p>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-600">
-          <span className="rounded-full bg-blue-50 px-2.5 py-1 font-medium text-blue-700">{patternLabel}</span>
+          <span className="rounded-full bg-brand-50 px-2.5 py-1 font-medium text-brand-700">{patternLabel}</span>
           <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-700">{MODE_OPTIONS.find((option) => option.value === template.mode)?.label ?? template.mode}</span>
-          <span><CalendarRange size={13} className="mr-1 inline align-[-2px] text-slate-400" />{formatRange(template.startDate, template.endDate)}{span && <span className="text-slate-400"> · {span.days} hari</span>}</span>
+          <span><CalendarRange size={13} className="mr-1 inline align-[-2px] text-slate-500" />{formatRange(template.startDate, template.endDate)}{span && <span className="text-slate-500"> · {span.days} hari</span>}</span>
           <span className={`rounded-full px-2.5 py-1 font-medium ${template.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{template.isActive ? "Aktif" : "Nonaktif"}</span>
         </div>
       </div>
@@ -110,7 +110,7 @@ export function TemplateCalendar({ template, onBack, onEdit }: { template: Sched
         <div className="shrink-0 space-y-1.5">
           <div role="tablist" aria-label="Grup pegawai" className="flex flex-wrap gap-1">
             {template.groups.map((group) => (
-              <button key={group.id} type="button" role="tab" aria-selected={group.id === activeGroup.id} onClick={() => setGroupId(group.id)} className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${group.id === activeGroup.id ? "bg-blue-600 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>{group.name} <span className="opacity-75">· {group.members.length}</span></button>
+              <button key={group.id} type="button" role="tab" aria-selected={group.id === activeGroup.id} onClick={() => setGroupId(group.id)} className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${group.id === activeGroup.id ? "bg-brand-600 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>{group.name} <span className="opacity-75">· {group.members.length}</span></button>
             ))}
           </div>
           <p className="text-xs leading-5 text-slate-500"><b className="text-slate-700">Anggota {activeGroup.name}:</b> {activeGroup.members.map((member) => `${member.user.nama}${member.user.isActive ? "" : " (nonaktif)"}`).join(", ") || "belum ada anggota"}</p>
@@ -147,7 +147,7 @@ export function TemplateCalendar({ template, onBack, onEdit }: { template: Sched
 
       <div className="shrink-0">
         <CalendarLegend shifts={usedShifts} showUnset={summary.unset > 0}>
-          <span className="text-slate-400">Kalender ini adalah pola template; penugasan manual per pegawai dapat menimpanya.</span>
+          <span className="text-slate-500">Kalender ini adalah pola template; penugasan manual per pegawai dapat menimpanya.</span>
         </CalendarLegend>
       </div>
       {template.description && <p className="shrink-0 text-xs leading-5 text-slate-500">{template.description}</p>}

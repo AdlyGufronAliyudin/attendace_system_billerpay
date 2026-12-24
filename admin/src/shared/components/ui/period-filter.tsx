@@ -43,7 +43,7 @@ function activePreset(range: PeriodRange) {
   })?.key ?? "custom";
 }
 
-const inputClass = "h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+const inputClass = "h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 
 export function PeriodFilter({ value, onChange }: { value: PeriodRange; onChange: (value: PeriodRange) => void }) {
   return (
@@ -67,7 +67,7 @@ export function PeriodFilter({ value, onChange }: { value: PeriodRange; onChange
         onChange={(event) => event.target.value && onChange({ startDate: event.target.value, endDate: value.endDate })}
         className={inputClass}
       />
-      <span className="text-xs text-slate-400">s/d</span>
+      <span className="text-xs text-slate-500">s/d</span>
       <input
         type="date"
         aria-label="Tanggal selesai"

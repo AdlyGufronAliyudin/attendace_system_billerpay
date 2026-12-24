@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/shared/components/ui/required-mark";
 import { schedulesApi } from "@/features/schedules/api/schedules-api";
 import { toErrorMessage } from "@/shared/api/api-client";
 import { useMemo, useState } from "react";
@@ -35,9 +36,9 @@ function dayCount(start: string, end: string) {
 }
 
 function SlotChips({ slot }: { slot: Slot }) {
-  if (slot.isDayOff || !slot.shift) return <span className="rounded bg-slate-200 px-1 text-[9px] font-bold leading-4 text-slate-600">Libur</span>;
+  if (slot.isDayOff || !slot.shift) return <span className="rounded bg-slate-200 px-1 text-micro font-bold leading-4 text-slate-600">Libur</span>;
   return (
-    <span className="w-full truncate rounded px-1 text-[9px] font-bold leading-4" style={{ backgroundColor: slot.shift.color, color: contrastText(slot.shift.color) }} title={`${slot.shift.name} ${slot.shift.startTime}-${slot.shift.endTime}`}>{slot.shift.name}</span>
+    <span className="w-full truncate rounded px-1 text-micro font-bold leading-4" style={{ backgroundColor: slot.shift.color, color: contrastText(slot.shift.color) }} title={`${slot.shift.name} ${slot.shift.startTime}-${slot.shift.endTime}`}>{slot.shift.name}</span>
   );
 }
 
@@ -45,13 +46,13 @@ function DatePainter({ month, map, onPaint, canPaint }: { month: string; map: Re
   const grid = useMemo(() => monthGrid(month), [month]);
   return (
     <div className="grid grid-cols-7 gap-1 text-center">
-      {WEEKDAY_HEAD.map((label, index) => <span key={label} className={`pb-1 text-[10px] font-semibold uppercase tracking-wide ${index >= 5 ? "text-red-400" : "text-slate-400"}`}>{label}</span>)}
+      {WEEKDAY_HEAD.map((label, index) => <span key={label} className={`pb-1 text-micro font-semibold uppercase tracking-wide ${index >= 5 ? "text-red-400" : "text-slate-500"}`}>{label}</span>)}
       {grid.map((date) => {
         if (!date.startsWith(month)) return <span key={date} aria-hidden="true" />;
         const slot = map[date];
         return (
-          <button key={date} type="button" onClick={() => onPaint(date)} disabled={!canPaint} className={`flex min-h-[3.5rem] flex-col items-center gap-0.5 rounded-lg border px-0.5 pb-1 pt-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed ${slot ? "border-blue-200 bg-blue-50/50" : "border-slate-100 hover:border-blue-300 hover:bg-blue-50/40"}`}>
-            <span className="text-[11px] font-semibold tabular-nums text-slate-600">{Number(date.slice(8))}</span>
+          <button key={date} type="button" onClick={() => onPaint(date)} disabled={!canPaint} className={`flex min-h-[3.5rem] flex-col items-center gap-0.5 rounded-lg border px-0.5 pb-1 pt-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed ${slot ? "border-brand-200 bg-brand-50/50" : "border-slate-100 hover:border-brand-300 hover:bg-brand-50/40"}`}>
+            <span className="text-micro font-semibold tabular-nums text-slate-600">{Number(date.slice(8))}</span>
             {slot && <SlotChips slot={slot} />}
           </button>
         );
@@ -197,7 +198,7 @@ export function UserManualTemplateModal({
     }
   }
 
-  const inputClass = "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+  const inputClass = "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
   const patternHint = PATTERNS.find((item) => item.value === pattern)?.hint;
   const tooMany = slots.length > MAX_SLOTS;
 
@@ -207,7 +208,7 @@ export function UserManualTemplateModal({
         <div className="space-y-4">
           <div role="tablist" className="inline-flex rounded-lg border border-slate-200 p-0.5 text-sm">
             {PATTERNS.map((item) => (
-              <button key={item.value} type="button" role="tab" aria-selected={pattern === item.value} disabled={saving} onClick={() => setPattern(item.value)} className={`rounded-md px-4 py-1.5 font-medium ${pattern === item.value ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}>{item.label}</button>
+              <button key={item.value} type="button" role="tab" aria-selected={pattern === item.value} disabled={saving} onClick={() => setPattern(item.value)} className={`rounded-md px-4 py-1.5 font-medium ${pattern === item.value ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}>{item.label}</button>
             ))}
           </div>
           <p className="text-xs text-slate-500">{patternHint} Hasilnya disimpan sebagai penugasan manual dan menimpa template jabatan pada tanggal terkait.</p>
@@ -215,10 +216,10 @@ export function UserManualTemplateModal({
           {pattern === "WEEKLY" && (
             <div className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <label className="space-y-1.5 text-xs font-medium text-slate-600">Berlaku mulai*
+                <label className="space-y-1.5 text-xs font-medium text-slate-600">Berlaku mulai<RequiredMark />
                   <input type="date" required value={startDate} disabled={saving} onChange={(event) => { setStartDate(event.target.value); if (endDate < event.target.value) setEndDate(event.target.value); }} className={inputClass} />
                 </label>
-                <label className="space-y-1.5 text-xs font-medium text-slate-600">Berlaku sampai*
+                <label className="space-y-1.5 text-xs font-medium text-slate-600">Berlaku sampai<RequiredMark />
                   <input type="date" required min={startDate} value={endDate} disabled={saving} onChange={(event) => setEndDate(event.target.value)} className={inputClass} />
                 </label>
               </div>
@@ -234,7 +235,7 @@ export function UserManualTemplateModal({
                         <span className={`text-sm font-medium ${index >= 5 ? "text-red-500" : "text-slate-700"}`}>{label}</span>
                         <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs">
                           {([["NONE", "Tidak diubah"], ["SHIFT", "Shift"], ["OFF", "Libur"]] as const).map(([key, text]) => (
-                            <button key={key} type="button" aria-pressed={mode === key} disabled={saving} onClick={() => setWeekRule(index, key === "NONE" ? null : key === "OFF" ? { isDayOff: true, shift: null } : { isDayOff: false, shift: rule?.shift ?? newShiftDraft() })} className={`rounded-md px-3 py-1.5 font-medium ${mode === key ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}>{text}</button>
+                            <button key={key} type="button" aria-pressed={mode === key} disabled={saving} onClick={() => setWeekRule(index, key === "NONE" ? null : key === "OFF" ? { isDayOff: true, shift: null } : { isDayOff: false, shift: rule?.shift ?? newShiftDraft() })} className={`rounded-md px-3 py-1.5 font-medium ${mode === key ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}>{text}</button>
                           ))}
                         </div>
                       </div>
@@ -248,7 +249,7 @@ export function UserManualTemplateModal({
                   );
                 })}
               </div>
-              <p className="text-xs text-slate-400">Hari yang dikosongkan tidak diubah (jadwal lama tetap berlaku).</p>
+              <p className="text-xs text-slate-500">Hari yang dikosongkan tidak diubah (jadwal lama tetap berlaku).</p>
             </div>
           )}
 
@@ -259,7 +260,7 @@ export function UserManualTemplateModal({
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs">
                     {([["SHIFT", "Shift"], ["OFF", "Libur"], ["ERASE", "Hapus"]] as const).map(([key, label]) => (
-                      <button key={key} type="button" aria-pressed={brush === key} onClick={() => setBrush(key)} className={`rounded-md px-3 py-1.5 font-medium ${brush === key ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}>{label}</button>
+                      <button key={key} type="button" aria-pressed={brush === key} onClick={() => setBrush(key)} className={`rounded-md px-3 py-1.5 font-medium ${brush === key ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}>{label}</button>
                     ))}
                   </div>
                 </div>
@@ -267,7 +268,7 @@ export function UserManualTemplateModal({
               </div>
 
               {pattern === "MONTHLY" ? (
-                <label className="block space-y-1.5 text-xs font-medium text-slate-600">Bulan*
+                <label className="block space-y-1.5 text-xs font-medium text-slate-600">Bulan<RequiredMark />
                   <input type="month" required value={month} disabled={saving} onChange={(event) => event.target.value && setMonth(event.target.value)} className={`${inputClass} sm:w-56`} />
                 </label>
               ) : (
@@ -281,8 +282,8 @@ export function UserManualTemplateModal({
                     {Array.from({ length: 12 }, (_, index) => `${year}-${String(index + 1).padStart(2, "0")}`).map((key) => {
                       const filled = Object.keys(yearMap).filter((date) => date.startsWith(key)).length;
                       return (
-                        <button key={key} type="button" aria-pressed={yearMonth === key} onClick={() => setYearMonth(key)} className={`rounded-lg px-2.5 py-1.5 text-xs font-medium capitalize ${yearMonth === key ? "bg-blue-600 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
-                          {monthLabel(key, { month: "short" })}{filled > 0 && <span className={`ml-1 ${yearMonth === key ? "text-blue-100" : "text-blue-600"}`}>·{filled}</span>}
+                        <button key={key} type="button" aria-pressed={yearMonth === key} onClick={() => setYearMonth(key)} className={`rounded-lg px-2.5 py-1.5 text-xs font-medium capitalize ${yearMonth === key ? "bg-brand-600 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+                          {monthLabel(key, { month: "short" })}{filled > 0 && <span className={`ml-1 ${yearMonth === key ? "text-brand-100" : "text-brand-600"}`}>·{filled}</span>}
                         </button>
                       );
                     })}
@@ -300,8 +301,8 @@ export function UserManualTemplateModal({
               <DatePainter month={paintMonth} map={painterMap} onPaint={paint} canPaint={!saving} />
 
               <label className="flex cursor-pointer items-start gap-2 text-xs text-slate-600">
-                <input type="checkbox" checked={blankAsOff} disabled={saving} onChange={(event) => setBlankAsOff(event.target.checked)} className="mt-0.5 h-3.5 w-3.5 accent-blue-600" />
-                <span>Tanggal tanpa isian pada {pattern === "MONTHLY" ? "bulan" : "tahun"} ini dijadikan libur <span className="text-slate-400">(bila tidak dicentang, tanggal kosong tidak diubah)</span></span>
+                <input type="checkbox" checked={blankAsOff} disabled={saving} onChange={(event) => setBlankAsOff(event.target.checked)} className="mt-0.5 h-3.5 w-3.5 accent-brand-600" />
+                <span>Tanggal tanpa isian pada {pattern === "MONTHLY" ? "bulan" : "tahun"} ini dijadikan libur <span className="text-slate-500">(bila tidak dicentang, tanggal kosong tidak diubah)</span></span>
               </label>
             </div>
           )}

@@ -72,7 +72,7 @@ export function DayActionModal({
               <ul className="space-y-1.5">
                 {entry.overtimes.map((overtime) => (
                   <li key={overtime.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm">
-                    <span className="tabular-nums text-slate-700"><Clock3 size={13} className="mr-1.5 inline align-[-2px] text-slate-400" />{overtime.startTime} – {overtime.endTime}</span>
+                    <span className="tabular-nums text-slate-700"><Clock3 size={13} className="mr-1.5 inline align-[-2px] text-slate-500" />{overtime.startTime} – {overtime.endTime}</span>
                     <Button size="sm" variant="secondary" loading={busy === `ot-${overtime.id}`} disabled={Boolean(busy)} onClick={() => void run(`ot-${overtime.id}`, () => overtimeApi.cancel(overtime.id), "Lembur dibatalkan", "Gagal membatalkan lembur")}><X size={13} />Batalkan</Button>
                   </li>
                 ))}

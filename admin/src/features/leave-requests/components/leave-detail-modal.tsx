@@ -61,8 +61,8 @@ export function LeaveDetailModal({ leave, onClose, onReviewed }: { leave: LeaveI
 
           {leave.status === "PENDING" && (
             <div className="space-y-3 border-t border-slate-100 pt-4">
-              <label className="block space-y-1.5 text-xs font-medium text-slate-600">Catatan <span className="font-normal text-slate-400">(wajib jika menolak)</span>
-                <input maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} disabled={busy} className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-500" />
+              <label className="block space-y-1.5 text-xs font-medium text-slate-600">Catatan <span className="font-normal text-slate-500">(wajib jika menolak)</span>
+                <input maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} disabled={busy} className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal text-slate-800 outline-none focus:border-brand-500" />
               </label>
               <div className="flex justify-end gap-2">
                 <Button variant="danger" onClick={() => void review("REJECTED")} loading={submitting === "REJECTED"} disabled={busy}>Tolak</Button>

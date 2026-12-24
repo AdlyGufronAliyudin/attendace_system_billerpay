@@ -4,12 +4,24 @@
   --font-sans: var(--font-noto-sans), Arial, sans-serif;
   --color-brand-50: #eff6ff;
   --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
   --color-brand-600: #2563eb;
   --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1rem;
 }
 
 :root {
   color-scheme: light;
+  /* header 4rem + footer 3rem + padding main 2.5rem */
+  --page-height: calc(100dvh - 9.5rem);
+  --control-font-size: 0.75rem; /* 12px */
+  --control-height: 2rem; /* 32px */
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -19,7 +31,21 @@
 * { box-sizing: border-box; }
 html, body { width: 100%; height: 100%; margin: 0; }
 body { overflow: hidden; }
-button, input, textarea, select { font: inherit; }
+button { font: inherit; }
+
+/* Satu ukuran untuk value, placeholder, dan teks semua kontrol form.
+   Sengaja di luar @layer agar menang atas kelas text-* per halaman. */
+input:not([type="checkbox"], [type="radio"], [type="color"]), select, textarea {
+  font-family: inherit;
+  font-size: var(--control-font-size);
+  line-height: 1rem;
+  font-weight: 400;
+}
+input:not([type="checkbox"], [type="radio"], [type="color"]), select {
+  height: var(--control-height);
+  min-height: var(--control-height);
+  padding-block: 0;
+}
 button { -webkit-tap-highlight-color: transparent; }
 
 .admin-shell { width: 100%; height: 100dvh; min-height: 0; overflow: hidden; }
@@ -28,4 +54,29 @@ button { -webkit-tap-highlight-color: transparent; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+@layer base {
+  :focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
+  table { font-variant-numeric: tabular-nums; }
+}
+
+/* Header tabel: biru, membulat di kedua ujung */
+@layer base {
+  .table-head th { background-color: var(--color-brand-600); color: #fff; }
+  .table-head tr:first-child th:first-child { border-radius: 0.5rem 0 0 0.5rem; }
+  .table-head tr:first-child th:last-child { border-top-right-radius: 0.5rem; }
+  .table-head tr:last-child th:last-child { border-bottom-right-radius: 0.5rem; }
+}
+
+/* Scrollbar: tipis, membulat, tanpa tombol panah */
+* { scroll-behavior: smooth; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+/* Firefox. Jangan dipasang di Chrome: akan mematikan gaya di atas. */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
 }

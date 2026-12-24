@@ -1,8 +1,8 @@
 "use client";
 
+import { jabatanApi } from "@/features/jabatan/api/jabatan-api";
 import { useEffect, useState } from "react";
-import { apiFetch } from "@/shared/lib/auth";
-import type { JabatanListResponse, JabatanOption } from "@/features/jabatan/types";
+import type { JabatanOption } from "@/features/jabatan/types";
 
 export function useJabatanOptions() {
   const [options, setOptions] = useState<JabatanOption[]>([]);
@@ -11,10 +11,8 @@ export function useJabatanOptions() {
     let active = true;
     async function load() {
       try {
-        const response = await apiFetch("/jabatan?page=1&limit=100");
-        if (!response.ok) return;
-        const body = (await response.json()) as JabatanListResponse;
-        if (active) setOptions(body.data.map((item) => ({ id: item.id, name: item.name })));
+        const items = await jabatanApi.options();
+        if (active) setOptions(items);
       } catch {
         if (active) setOptions([]);
       }

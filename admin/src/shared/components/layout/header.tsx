@@ -20,10 +20,10 @@ export function Header({ title, user, onOpenMobile }: HeaderProps) {
       </div>
 
       <div className="relative ml-3">
-        <button type="button" onClick={() => setProfileOpen((value) => !value)} aria-expanded={profileOpen} className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+        <button type="button" onClick={() => setProfileOpen((value) => !value)} aria-expanded={profileOpen} className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
           <span className="flex size-8 items-center justify-center rounded-full bg-slate-800 text-xs font-semibold text-white">{user.nama.slice(0, 1).toUpperCase()}</span>
-          <span className="hidden max-w-36 text-left sm:block"><span className="block truncate text-xs font-semibold text-slate-700">{user.nama}</span><span className="block text-[11px] text-slate-400">{user.role}</span></span>
-          <ChevronDown size={15} className="hidden text-slate-400 sm:block" />
+          <span className="hidden max-w-36 text-left sm:block"><span className="block truncate text-xs font-semibold text-slate-700">{user.nama}</span><span className="block text-micro text-slate-500">{user.role}</span></span>
+          <ChevronDown size={15} className="hidden text-slate-500 sm:block" />
         </button>
         {profileOpen && (
           <>

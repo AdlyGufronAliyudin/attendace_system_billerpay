@@ -43,11 +43,11 @@ function UserScheduleDetailContent() {
     );
   }
 
-  const scroll = "[scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin]";
+  const scroll = "";
   const dayCount = (key: StatusKey) => (key === "alpa" && !stats.attendanceKnown ? "–" : `${stats.counts[key]} hari`);
 
   return (
-    <section className="flex h-[calc(100dvh-152px)] min-h-[360px] flex-col gap-4">
+    <section className="flex h-(--page-height) min-h-[360px] flex-col gap-4">
       <div className="shrink-0">
         <Toolbar
           left={
@@ -76,12 +76,12 @@ function UserScheduleDetailContent() {
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_250px]">
           <div className="space-y-2">
             <UserMonthCalendar month={month} entries={entries} attendances={attendances} attendanceKnown={attendanceKnown} today={today} loading={loading} onMonthChange={changeMonth} onPickDay={openDay} />
-            <p className="text-[11px] text-slate-400">Klik tanggal untuk menugaskan shift atau lembur. Tanggal yang sudah lewat ditandai Terlewat; arahkan kursor ke sel untuk melihat jadwal shift-nya.</p>
+            <p className="text-micro text-slate-500">Klik tanggal untuk menugaskan shift atau lembur. Tanggal yang sudah lewat ditandai Terlewat; arahkan kursor ke sel untuk melihat jadwal shift-nya.</p>
           </div>
 
           <aside className="space-y-2">
             <div>
-              <p className="text-xs font-semibold text-slate-400">Ringkasan</p>
+              <p className="text-xs font-semibold text-slate-500">Ringkasan</p>
               <h3 className="text-sm font-semibold capitalize text-slate-800">{monthLabel(month)}</h3>
             </div>
             <dl className="divide-y divide-slate-100 rounded-lg border border-slate-200">

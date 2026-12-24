@@ -1,5 +1,6 @@
 "use client";
 
+import { jabatanApi } from "@/features/jabatan/api/jabatan-api";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/shared/providers/toast-provider";
 import type { JabatanOption } from "@/features/jabatan/types";
@@ -53,10 +54,7 @@ export function useTemplateTab(jabatan: JabatanLite[]) {
 
   const reloadJabatanOptions = useCallback(async () => {
     try {
-      const result = await shiftTemplatesApi.jabatanList();
-      setJabatanOptions(
-        result.data.map((item) => ({ id: item.id, name: item.name })),
-      );
+      setJabatanOptions(await jabatanApi.options());
     } catch {}
   }, []);
 

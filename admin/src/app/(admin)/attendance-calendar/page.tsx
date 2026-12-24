@@ -1,16 +1,15 @@
 "use client";
 
+import { MonthNavigator } from "@/features/schedules/components/month-navigator";
 import { reportsApi } from "@/features/reports/api/reports-api";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { todayISO } from "@/shared/lib/dates";
-import { Button } from "@/shared/components/ui/button";
 import { Toolbar } from "@/shared/components/ui/toolbar";
 import { EmployeeSelect } from "@/features/employees/components/employee-select";
-import { monthGrid, monthLabel, shiftMonth } from "@/features/schedules/utils/month-grid";
+import { monthGrid, } from "@/features/schedules/utils/month-grid";
 import type { EmployeeLite } from "@/features/schedules/types";
 import { DayDetailModal } from "@/features/reports/components/day-detail-modal";
-import { FilterPopover, fieldLabelClass, selectClass } from "@/shared/components/ui/filter-popover";
+import { fieldLabelClass, selectClass } from "@/shared/components/ui/filter-popover";
 import { useJabatanOptions } from "@/features/reports/hooks/use-jabatan-options";
 import type { CalendarDay } from "@/features/reports/types";
 import { useToast } from "@/shared/providers/toast-provider";
@@ -27,7 +26,7 @@ const legend = [
 function Mark({ count, tone, label }: { count: number; tone: string; label: string }) {
   if (count === 0) return null;
   return (
-    <span className={`flex items-center justify-between gap-1 rounded px-1 py-0.5 text-[10px] font-semibold leading-3 ${tone}`} title={`${count} ${label}`}>
+    <span className={`flex items-center justify-between gap-1 rounded px-1 py-0.5 text-micro font-semibold leading-3 ${tone}`} title={`${count} ${label}`}>
       <span className="truncate">{label}</span>
       <span className="tabular-nums">{count}</span>
     </span>
@@ -72,23 +71,19 @@ export default function AttendanceCalendarPage() {
 
   const grid = useMemo(() => monthGrid(month), [month]);
   const byDate = useMemo(() => new Map(days.map((day) => [day.date, day])), [days]);
-  const thisMonth = today.slice(0, 7);
 
   return (
-    <section className="flex h-[calc(100dvh-152px)] min-h-[300px] flex-col gap-4">
+    <section className="flex h-(--page-height) min-h-[300px] flex-col gap-4">
       <div className="shrink-0">
         <Toolbar
-          left={
-            <div className="flex items-center gap-1.5">
-              <Button variant="secondary" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Bulan sebelumnya"><ChevronLeft size={15} /></Button>
-              <span className="min-w-36 text-center text-sm font-semibold capitalize text-slate-700">{monthLabel(month)}</span>
-              <Button variant="secondary" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Bulan berikutnya"><ChevronRight size={15} /></Button>
-              <Button variant="secondary" onClick={() => setMonth(thisMonth)} disabled={month === thisMonth}>Bulan ini</Button>
-            </div>
-          }
-          right={
-            <>
-              <FilterPopover title="Filter Kalender" width="w-72" active={Boolean(jabatanId || employeeId)} onReset={() => { setJabatanId(""); setEmployee([]); }}>
+          left={<MonthNavigator month={month} today={today} onChange={setMonth} />}
+          filter={{
+            title: "Filter Kalender",
+            width: "w-72",
+            active: Boolean(jabatanId || employeeId),
+            onReset: () => { setJabatanId(""); setEmployee([]); },
+            content: (
+              <>
                 <div>
                   <label className={fieldLabelClass}>Jabatan</label>
                   <select value={jabatanId} onChange={(event) => setJabatanId(event.target.value)} aria-label="Filter jabatan" className={selectClass}>
@@ -97,10 +92,10 @@ export default function AttendanceCalendarPage() {
                   </select>
                 </div>
                 <EmployeeSelect label="Pegawai" selected={employee} onChange={setEmployee} />
-              </FilterPopover>
-              <Button variant="secondary" onClick={() => setRefreshKey((value) => value + 1)} aria-label="Muat ulang"><RefreshCw size={15} className={loading ? "animate-spin" : ""} /></Button>
-            </>
-          }
+              </>
+            ),
+          }}
+          refresh={{ loading, onClick: () => setRefreshKey((value) => value + 1) }}
         />
       </div>
 
@@ -109,13 +104,13 @@ export default function AttendanceCalendarPage() {
         {employee[0] && <span className="ml-auto font-medium text-slate-700">{employee[0].nama}</span>}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-1.5 [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin]" aria-busy={loading}>
+      <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-1.5" aria-busy={loading}>
         <div className="grid grid-cols-7 gap-1">
-          {WEEKDAY_HEAD.map((label, index) => <div key={label} className={`py-1 text-center text-[10px] font-semibold uppercase tracking-wide ${index >= 5 ? "text-red-500" : "text-slate-500"}`}>{label}</div>)}
+          {WEEKDAY_HEAD.map((label, index) => <div key={label} className={`py-1 text-center text-micro font-semibold uppercase tracking-wide ${index >= 5 ? "text-red-500" : "text-slate-500"}`}>{label}</div>)}
           {grid.map((date) => {
             const dayNumber = Number(date.slice(8));
             if (!date.startsWith(month)) {
-              return <div key={date} className="min-h-[88px] rounded-md border border-dashed border-slate-200 p-1 text-[10px] text-slate-300">{dayNumber}</div>;
+              return <div key={date} className="min-h-[88px] rounded-md border border-dashed border-slate-200 p-1 text-micro text-slate-300">{dayNumber}</div>;
             }
             const day = byDate.get(date);
             const isToday = date === today;
@@ -126,9 +121,9 @@ export default function AttendanceCalendarPage() {
                 type="button"
                 onClick={() => setSelectedDate(date)}
                 title={`Lihat detail · ${date}`}
-                className={`flex min-h-[88px] flex-col gap-1 rounded-md border bg-white p-1 text-left transition hover:border-blue-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${isToday ? "border-blue-600 ring-1 ring-blue-600" : "border-slate-200"} ${loading ? "animate-pulse" : ""}`}
+                className={`flex min-h-[88px] flex-col gap-1 rounded-md border bg-white p-1 text-left transition hover:border-brand-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${isToday ? "border-brand-600 ring-1 ring-brand-600" : "border-slate-200"} ${loading ? "animate-pulse" : ""}`}
               >
-                <span className={`inline-flex size-5 items-center justify-center rounded-full text-[10px] font-bold ${isToday ? "bg-blue-600 text-white" : "text-slate-700"}`}>{dayNumber}</span>
+                <span className={`inline-flex size-5 items-center justify-center rounded-full text-micro font-bold ${isToday ? "bg-brand-600 text-white" : "text-slate-700"}`}>{dayNumber}</span>
                 {!empty && day && (
                   <span className="flex flex-col gap-0.5">
                     <Mark count={day.onTime} tone="bg-emerald-50 text-emerald-700" label="Tepat" />

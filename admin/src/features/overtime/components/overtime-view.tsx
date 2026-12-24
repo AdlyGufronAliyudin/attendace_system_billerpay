@@ -3,11 +3,8 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { toErrorMessage } from "@/shared/api/api-client";
-import { Button } from "@/shared/components/ui/button";
 import { ConfirmDialog } from "@/shared/components/ui/confirm-dialog";
 import { ListPage } from "@/shared/components/ui/list-page";
-import { RefreshButton } from "@/shared/components/ui/refresh-button";
-import { SearchInput } from "@/shared/components/ui/search-input";
 import { formatDateID } from "@/shared/lib/dates";
 import { useToast } from "@/shared/providers/toast-provider";
 import { overtimeApi } from "@/features/overtime/api/overtime-api";
@@ -55,14 +52,12 @@ export function OvertimeView() {
       itemLabel="lembur"
       loadingMessage="Memuat data lembur..."
       emptyMessage="Belum ada data lembur."
-      toolbarLeft={<Button onClick={() => setFormOpen(true)}><Plus size={17} />Tugaskan Lembur</Button>}
-      toolbarRight={
-        <>
-          <OvertimeFilter list={list} />
-          <SearchInput value={list.search} onChange={list.setSearch} placeholder="Cari pegawai..." />
-          <RefreshButton loading={list.loading} onClick={list.reload} />
-        </>
-      }
+      toolbar={{
+        actions: [{ label: "Tugaskan Lembur", icon: <Plus size={14} />, onClick: () => setFormOpen(true) }],
+        right: <OvertimeFilter list={list} />,
+        search: { value: list.search, onChange: list.setSearch, placeholder: "Cari pegawai..." },
+        refresh: { loading: list.loading, onClick: list.reload },
+      }}
     >
       <OvertimeFormModal open={formOpen} onClose={() => setFormOpen(false)} onSaved={handleSaved} />
 

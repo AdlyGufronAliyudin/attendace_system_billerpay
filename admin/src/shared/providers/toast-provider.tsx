@@ -87,7 +87,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   ? "bg-emerald-100 text-emerald-600"
                   : isError
                     ? "bg-red-100 text-red-600"
-                    : "bg-blue-100 text-blue-600"
+                    : "bg-brand-100 text-brand-600"
               }`}
             >
               <span className="text-2xl font-semibold">

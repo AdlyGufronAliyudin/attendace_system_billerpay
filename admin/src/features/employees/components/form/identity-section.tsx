@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/shared/components/ui/required-mark";
 import { JabatanField } from "@/features/jabatan/components/jabatan-field";
 import { inputClass, labelClass } from "@/features/employees/utils/employee-form-state";
 import type { EmployeeFormController } from "@/features/employees/hooks/use-employee-form";
@@ -14,7 +15,7 @@ export function IdentitySection({ ctrl }: { ctrl: EmployeeFormController }) {
               <div className="flex gap-8.5 items-center py-2">
                 <div className="w-[280px]">
                   <label className={labelClass}>
-                    ID Pegawai*
+                    ID Pegawai<RequiredMark />
                     <input
                       required
                       minLength={2}
@@ -71,11 +72,6 @@ export function IdentitySection({ ctrl }: { ctrl: EmployeeFormController }) {
               />
             </label>
           )}
-          <p className="self-end pb-2 text-[11px] text-slate-400">
-            {isEdit
-              ? "Lama kerja dihitung otomatis dari tanggal masuk hingga tanggal resign atau hari ini."
-              : "Lama kerja dihitung otomatis dari tanggal masuk hingga hari ini."}
-          </p>
                 </div>
               </div>
             </section>

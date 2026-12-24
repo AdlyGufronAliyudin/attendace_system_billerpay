@@ -13,10 +13,10 @@ export function DocumentsSection({ ctrl }: { ctrl: EmployeeFormController }) {
     <>
         <div className="space-y-4">
           <div className="border-b border-slate-100 pb-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               Dokumen
             </p>
-            <p className="mt-1 text-[11px] text-slate-400">
+            <p className="mt-1 text-micro text-slate-500">
               Satu file untuk setiap jenis dokumen. JPG, PNG, atau PDF, maksimal
               5 MB. Memilih file baru akan mengganti file lama.
             </p>
@@ -28,18 +28,18 @@ export function DocumentsSection({ ctrl }: { ctrl: EmployeeFormController }) {
               return (
                 <li
                   key={type}
-                  className={`flex flex-wrap items-center gap-3 px-3 py-2.5 text-sm ${file ? "bg-blue-50/40" : ""}`}
+                  className={`flex flex-wrap items-center gap-3 px-3 py-2.5 text-sm ${file ? "bg-brand-50/40" : ""}`}
                 >
                   <FileText
                     size={16}
-                    className={`shrink-0 ${file ? "text-blue-500" : "text-slate-400"}`}
+                    className={`shrink-0 ${file ? "text-brand-500" : "text-slate-500"}`}
                   />
                   <div className="min-w-0 flex-1 basis-48">
                     <p className="font-medium text-slate-700">
                       {documentTypeLabel[type]}
                     </p>
                     {file ? (
-                      <p className="truncate text-xs text-blue-600">
+                      <p className="truncate text-xs text-brand-600">
                         {file.name} ({formatFileSize(file.size)})
                         {saved ? " · akan mengganti file lama" : ""}
                       </p>
@@ -55,12 +55,12 @@ export function DocumentsSection({ ctrl }: { ctrl: EmployeeFormController }) {
                               }),
                           )
                         }
-                        className="block max-w-full truncate text-left text-xs text-slate-500 hover:text-blue-600"
+                        className="block max-w-full truncate text-left text-xs text-slate-500 hover:text-brand-600"
                       >
                         {saved.originalName} ({formatFileSize(saved.size)})
                       </button>
                     ) : (
-                      <p className="text-xs text-slate-400">Belum ada file</p>
+                      <p className="text-xs text-slate-500">Belum ada file</p>
                     )}
                   </div>
                   <input
@@ -91,7 +91,7 @@ export function DocumentsSection({ ctrl }: { ctrl: EmployeeFormController }) {
                         type="button"
                         onClick={() => clearPending(type)}
                         aria-label={`Batalkan ${documentTypeLabel[type]}`}
-                        className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                        className="rounded-md p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
                       >
                         <Trash2 size={15} />
                       </button>
@@ -100,7 +100,7 @@ export function DocumentsSection({ ctrl }: { ctrl: EmployeeFormController }) {
                         type="button"
                         onClick={() => void removeDocument(saved)}
                         aria-label={`Hapus ${documentTypeLabel[type]}`}
-                        className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                        className="rounded-md p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
                       >
                         <Trash2 size={15} />
                       </button>

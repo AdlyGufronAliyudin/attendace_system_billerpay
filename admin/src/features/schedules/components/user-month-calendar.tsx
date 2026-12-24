@@ -44,11 +44,11 @@ export function UserMonthCalendar({
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-1.5" aria-busy={loading}>
         <div className="grid min-w-[720px] grid-cols-7 gap-1">
-          {WEEKDAY_HEAD.map((label, index) => <div key={label} className={`py-0.5 text-center text-[10px] font-semibold uppercase tracking-wide ${index >= 5 ? "text-red-500" : "text-slate-500"}`}>{label}</div>)}
+          {WEEKDAY_HEAD.map((label, index) => <div key={label} className={`py-0.5 text-center text-micro font-semibold uppercase tracking-wide ${index >= 5 ? "text-red-500" : "text-slate-500"}`}>{label}</div>)}
           {grid.map((date) => {
             const dayNumber = Number(date.slice(8));
             if (!date.startsWith(month)) {
-              return <div key={date} className="h-24 rounded-md border border-dashed border-slate-200 p-1 text-[10px] text-slate-300">{dayNumber}</div>;
+              return <div key={date} className="h-24 rounded-md border border-dashed border-slate-200 p-1 text-micro text-slate-300">{dayNumber}</div>;
             }
             const entry = byDate.get(date);
             return (

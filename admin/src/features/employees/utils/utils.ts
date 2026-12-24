@@ -1,5 +1,4 @@
-import { apiFetch } from "@/shared/lib/auth";
-import { readError } from "@/shared/lib/api-error";
+import { employeesApi } from "@/features/employees/api/employees-api";
 import type { DocumentType, EmployeeDocument, EmployeeRole } from "@/features/employees/types";
 
 export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
@@ -36,9 +35,7 @@ export function formatRtRw(rt: string | null | undefined, rw: string | null | un
 }
 
 export async function openEmployeeDocument(userId: number, document: EmployeeDocument) {
-  const response = await apiFetch(`/users/${userId}/documents/${document.id}/file`);
-  if (!response.ok) throw new Error(await readError(response));
-  const url = URL.createObjectURL(await response.blob());
+  const url = URL.createObjectURL(await employeesApi.documentFile(userId, document.id));
   window.open(url, "_blank", "noopener");
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

@@ -23,20 +23,20 @@ export function ShiftField({
       type="button"
       onClick={onOpen}
       disabled={disabled}
-      className="flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-left text-sm font-normal outline-none hover:border-slate-300 focus-visible:border-blue-500 disabled:opacity-60"
+      className="flex min-h-8 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-0.5 text-left !text-xs !font-normal outline-none hover:border-slate-300 focus-visible:border-brand-500 disabled:opacity-60"
     >
       {selected.length === 0 ? (
-        <span className="truncate text-slate-400">{placeholder}</span>
+        <span className="truncate text-slate-500">{placeholder}</span>
       ) : (
         <span className="flex min-w-0 flex-wrap gap-1.5">
           {selected.map((shift) => (
-            <span key={shift.id} className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold" style={{ backgroundColor: shift.color, color: contrastText(shift.color) }}>
+            <span key={shift.id} className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-micro font-bold" style={{ backgroundColor: shift.color, color: contrastText(shift.color) }}>
               {shift.code}<span className="font-normal tabular-nums opacity-90">{shift.startTime}-{shift.endTime}</span>
             </span>
           ))}
         </span>
       )}
-      <ChevronsUpDown size={15} className="shrink-0 text-slate-400" />
+      <ChevronsUpDown size={15} className="shrink-0 text-slate-500" />
     </button>
   );
 }
@@ -75,10 +75,10 @@ export function ShiftPickerModal({
     <Modal open={open} onClose={close} title={title} description="Pilih satu atau lebih shift untuk hari ini." width="max-w-lg">
       <div className="space-y-4">
         <div className="relative">
-          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama / kode shift..." className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama / kode shift..." className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-700 outline-none placeholder:text-slate-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-100" />
         </div>
-        <div className="max-h-[46dvh] overflow-y-auto rounded-xl border border-slate-200 [scrollbar-width:thin]">
+        <div className="max-h-[46dvh] overflow-y-auto rounded-xl border border-slate-200">
           {filtered.length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-slate-500">{shifts.length === 0 ? "Belum ada shift aktif." : "Shift tidak ditemukan."}</p>
           ) : (
@@ -86,14 +86,14 @@ export function ShiftPickerModal({
               {filtered.map((shift) => {
                 const selected = selectedIds.includes(shift.id);
                 return (
-                  <li key={shift.id} className={selected ? "bg-blue-50/60" : ""}>
+                  <li key={shift.id} className={selected ? "bg-brand-50/60" : ""}>
                     <button type="button" onClick={() => toggle(shift.id)} aria-pressed={selected} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50">
                       <span className="size-8 shrink-0 rounded-lg" style={{ backgroundColor: shift.color }} aria-hidden="true" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium text-slate-800">{shift.name} <span className="font-normal text-slate-400">({shift.code})</span>{!shift.isActive && <span className="ml-1 text-xs font-normal text-amber-600">nonaktif</span>}</span>
+                        <span className="block truncate text-sm font-medium text-slate-800">{shift.name} <span className="font-normal text-slate-500">({shift.code})</span>{!shift.isActive && <span className="ml-1 text-xs font-normal text-amber-600">nonaktif</span>}</span>
                         <span className="block text-xs tabular-nums text-slate-500">{shift.startTime} – {shift.endTime}</span>
                       </span>
-                      <span className={`flex size-5 shrink-0 items-center justify-center rounded border ${selected ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 bg-white"}`}>{selected && <Check size={13} />}</span>
+                      <span className={`flex size-5 shrink-0 items-center justify-center rounded border ${selected ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white"}`}>{selected && <Check size={13} />}</span>
                     </button>
                   </li>
                 );

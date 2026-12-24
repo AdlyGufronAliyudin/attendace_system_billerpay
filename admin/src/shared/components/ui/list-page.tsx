@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { DataTable } from "@/shared/components/ui/data-table";
 import type { DataTableColumn } from "@/shared/components/ui/data-table";
 import { Pagination } from "@/shared/components/ui/pagination";
-import { Toolbar } from "@/shared/components/ui/toolbar";
+import { Toolbar, type ToolbarProps } from "@/shared/components/ui/toolbar";
 import type { PageMeta } from "@/shared/hooks/use-paginated-list";
 
 type Props<T> = {
@@ -12,8 +12,7 @@ type Props<T> = {
   itemLabel: string;
   loadingMessage: string;
   emptyMessage: string;
-  toolbarLeft: ReactNode;
-  toolbarRight: ReactNode;
+  toolbar: ToolbarProps;
   /** Konten tambahan di antara toolbar dan tabel. */
   banner?: ReactNode;
   /** Modal dan dialog milik halaman. */
@@ -21,10 +20,10 @@ type Props<T> = {
 };
 
 /** Kerangka halaman daftar: toolbar, tabel, paginasi. */
-export function ListPage<T>({ list, columns, rowKey, itemLabel, loadingMessage, emptyMessage, toolbarLeft, toolbarRight, banner, children }: Props<T>) {
+export function ListPage<T>({ list, columns, rowKey, itemLabel, loadingMessage, emptyMessage, toolbar, banner, children }: Props<T>) {
   return (
-    <section className="flex h-[calc(100dvh-152px)] min-h-[300px] flex-col gap-4">
-      <div className="shrink-0"><Toolbar left={toolbarLeft} right={toolbarRight} /></div>
+    <section className="flex h-(--page-height) min-h-[300px] flex-col gap-4">
+      <div className="shrink-0"><Toolbar {...toolbar} /></div>
       {banner}
       <div className="min-h-0 flex-1">
         <DataTable columns={columns} rows={list.items} rowKey={rowKey} loading={list.loading} loadingMessage={loadingMessage} emptyMessage={emptyMessage} />

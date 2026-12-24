@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/shared/components/ui/required-mark";
 import { pendidikanOptions } from "@/features/employees/utils/utils";
 import { inputClass, labelClass } from "@/features/employees/utils/employee-form-state";
 import { Section } from "@/features/employees/components/form/form-section";
@@ -12,7 +13,7 @@ export function PersonalSection({ ctrl }: { ctrl: EmployeeFormController }) {
     <>
         <Section title="Data pribadi">
           <label className={labelClass}>
-            NIK*
+            NIK<RequiredMark />
             <input
               required
               inputMode="numeric"
@@ -25,7 +26,7 @@ export function PersonalSection({ ctrl }: { ctrl: EmployeeFormController }) {
             />
           </label>
           <label className={labelClass}>
-            Nama lengkap*
+            Nama lengkap<RequiredMark />
             <input
               required
               minLength={2}

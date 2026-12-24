@@ -18,7 +18,7 @@ import type { AttendanceReportItem } from "@/features/reports/types";
 import { useToast } from "@/shared/providers/toast-provider";
 
 const EMPTY_META = { page: 1, limit: 10, total: 0, totalPages: 1 };
-const selectClass = "h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+const selectClass = "h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
 
 /** Rentang awal modal = bulan yang sedang ditampilkan di kalender, agar tabel selaras dengan kalender. */
 function monthRange(month: string): PeriodRange {
@@ -105,7 +105,7 @@ export function AttendanceHistoryModal({
           <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: row.shift.color }} />
           <div className="min-w-0">
             <p className="truncate font-medium text-slate-700">{row.shift.name}</p>
-            <p className="text-[11px] tabular-nums text-slate-500">{row.shift.startTime}–{row.shift.endTime}</p>
+            <p className="text-micro tabular-nums text-slate-500">{row.shift.startTime}–{row.shift.endTime}</p>
           </div>
         </div>
       ),
@@ -120,7 +120,7 @@ export function AttendanceHistoryModal({
       render: (row) => (
         <div>
           <Badge variant={attendanceStatusVariant[row.status]}>{attendanceStatusLabel[row.status]}</Badge>
-          {row.status === "LATE" && <p className="mt-0.5 text-[11px] text-slate-500">{row.lateMinutes} menit</p>}
+          {row.status === "LATE" && <p className="mt-0.5 text-micro text-slate-500">{row.lateMinutes} menit</p>}
         </div>
       ),
     },

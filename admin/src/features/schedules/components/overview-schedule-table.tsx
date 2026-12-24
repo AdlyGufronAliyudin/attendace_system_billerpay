@@ -17,7 +17,7 @@ const MONTH_DAY_COL = 76;
 
 // Tombol minggu menempel di tepi sel header.
 const arrowButton =
-  "absolute top-full z-10 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-white transition hover:bg-blue-500 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
+  "absolute top-full z-10 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-white transition hover:bg-brand-500 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
 
 export function OverviewScheduleTable({
   mode,
@@ -73,12 +73,12 @@ export function OverviewScheduleTable({
         ))}
       </colgroup>
 
-      <thead className="sticky top-0 z-20 bg-blue-600 text-white">
+      <thead className="table-head sticky top-0 z-20 text-white">
         <tr>
           <th
             rowSpan={2}
             scope="col"
-            className="sticky left-0 z-30 border-b border-r border-blue-500 bg-blue-600 px-1 text-center text-xs font-semibold uppercase tracking-wide"
+            className="sticky left-0 z-30 border-b border-r border-brand-500 bg-brand-600 px-1 text-center text-xs font-semibold uppercase tracking-wide"
           >
             No
           </th>
@@ -87,7 +87,7 @@ export function OverviewScheduleTable({
             rowSpan={2}
             scope="col"
             style={{ left: NO_COL }}
-            className="sticky z-30 border-b border-r border-blue-500 bg-blue-600 px-4 py-2 text-xs font-semibold uppercase tracking-wide"
+            className="sticky z-30 border-b border-r border-brand-500 bg-brand-600 px-4 py-2 text-xs font-semibold uppercase tracking-wide"
           >
             Nama
           </th>
@@ -100,8 +100,8 @@ export function OverviewScheduleTable({
               <th
                 key={date}
                 scope="col"
-                className={`relative px-2 pb-0.5 pt-2 text-center text-[11px] font-semibold uppercase tracking-wide ${
-                  isToday ? "bg-blue-700" : ""
+                className={`relative px-2 pb-0.5 pt-2 text-center text-micro font-semibold uppercase tracking-wide ${
+                  isToday ? "bg-brand-700" : ""
                 }`}
               >
                 {index === 0 && canGoBack && (
@@ -134,12 +134,12 @@ export function OverviewScheduleTable({
               <th
                 key={date}
                 scope="col"
-                className={`px-1 pb-0 pt-2 text-center text-[10px] font-semibold uppercase tracking-wide ${
-                  isToday ? "bg-blue-700" : ""
+                className={`px-1 pb-0 pt-2 text-center text-micro font-semibold uppercase tracking-wide ${
+                  isToday ? "bg-brand-700" : ""
                 } ${
                   weekday === 0 || weekday === 6
                     ? "text-red-200"
-                    : "text-blue-100"
+                    : "text-brand-100"
                 }`}
               >
                 {DAY_SHORT[weekday]}
@@ -156,8 +156,8 @@ export function OverviewScheduleTable({
               <th
                 key={date}
                 scope="col"
-                className={`border-b border-blue-700 px-2 pb-2 pt-0.5 text-center text-xs font-medium ${
-                  isToday ? "bg-blue-700 font-bold" : ""
+                className={`border-b border-brand-700 px-2 pb-2 pt-0.5 text-center text-xs font-medium ${
+                  isToday ? "bg-brand-700 font-bold" : ""
                 }`}
               >
                 {formatDateID(date, {
@@ -175,14 +175,14 @@ export function OverviewScheduleTable({
                   month: "long",
                   year: "numeric",
                 })}
-                className={`border-b border-blue-700 px-1 pb-2 pt-0.5 text-center ${
-                  isToday ? "bg-blue-700" : ""
+                className={`border-b border-brand-700 px-1 pb-2 pt-0.5 text-center ${
+                  isToday ? "bg-brand-700" : ""
                 }`}
               >
                 <span
                   className={`inline-flex size-6 items-center justify-center rounded-full text-xs tabular-nums ${
                     isToday
-                      ? "bg-white font-bold text-blue-700"
+                      ? "bg-white font-bold text-brand-700"
                       : "font-semibold text-white"
                   }`}
                 >
@@ -253,7 +253,7 @@ export function OverviewScheduleTable({
                     type="button"
                     onClick={() => onOpenUser(row.user)}
                     title="Lihat detail jadwal pegawai"
-                    className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+                    className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
                   >
                     <EmployeeAvatar
                       userId={row.user.id}
@@ -286,7 +286,7 @@ export function OverviewScheduleTable({
                       key={date}
                       className={`p-0.5 align-middle ${
                         date === today
-                          ? "bg-blue-50/70"
+                          ? "bg-brand-50/70"
                           : !week && (weekday === 0 || weekday === 6)
                             ? "bg-slate-50"
                             : ""

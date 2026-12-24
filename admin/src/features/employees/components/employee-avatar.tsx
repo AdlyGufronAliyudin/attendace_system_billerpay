@@ -1,8 +1,8 @@
 "use client";
 
+import { employeesApi } from "@/features/employees/api/employees-api";
 import { useEffect, useState } from "react";
 import { UserRound } from "lucide-react";
-import { apiFetch } from "@/shared/lib/auth";
 
 // Foto butuh header Authorization, jadi diambil sebagai blob, bukan lewat <img src> langsung.
 function usePhotoUrl(userId: number | undefined, photoKey: string | null | undefined) {
@@ -12,10 +12,8 @@ function usePhotoUrl(userId: number | undefined, photoKey: string | null | undef
     if (!userId || !photoKey) return;
     let active = true;
     let url: string | null = null;
-    void apiFetch(`/users/${userId}/photo`)
-      .then(async (response) => {
-        if (!response.ok) return;
-        const blob = await response.blob();
+    void employeesApi.photo(userId)
+      .then((blob) => {
         if (!active) return;
         url = URL.createObjectURL(blob);
         setPhoto({ key: photoKey, url });

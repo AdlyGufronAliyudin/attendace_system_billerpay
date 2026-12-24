@@ -39,15 +39,15 @@ export function OverviewMonthTable({
         {dates.map((date) => <col key={date} style={{ width: DAY_COL }} />)}
       </colgroup>
 
-      <thead className="sticky top-0 z-20 bg-blue-600 text-white">
+      <thead className="table-head sticky top-0 z-20 text-white">
         <tr>
-          <th rowSpan={2} scope="col" className="sticky left-0 z-30 border-b border-r border-blue-500 bg-blue-600 px-4 py-2 text-xs font-semibold uppercase tracking-wide">
+          <th rowSpan={2} scope="col" className="sticky left-0 z-30 border-b border-r border-brand-500 bg-brand-600 px-4 py-2 text-xs font-semibold uppercase tracking-wide">
             Nama
           </th>
           {dates.map((date) => {
             const weekday = parseISODate(date).getDay();
             return (
-              <th key={date} scope="col" className={`px-1 pb-0 pt-2 text-center text-[10px] font-semibold uppercase tracking-wide ${date === today ? "bg-blue-700" : ""} ${weekday === 0 || weekday === 6 ? "text-red-200" : "text-blue-100"}`}>
+              <th key={date} scope="col" className={`px-1 pb-0 pt-2 text-center text-micro font-semibold uppercase tracking-wide ${date === today ? "bg-brand-700" : ""} ${weekday === 0 || weekday === 6 ? "text-red-200" : "text-brand-100"}`}>
                 {DAY_SHORT[weekday]}
               </th>
             );
@@ -55,8 +55,8 @@ export function OverviewMonthTable({
         </tr>
         <tr>
           {dates.map((date) => (
-            <th key={date} scope="col" aria-label={formatDateID(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} className={`border-b border-blue-700 px-1 pb-2 pt-0.5 text-center ${date === today ? "bg-blue-700" : ""}`}>
-              <span className={`inline-flex size-6 items-center justify-center rounded-full text-xs tabular-nums ${date === today ? "bg-white font-bold text-blue-700" : "font-semibold text-white"}`}>
+            <th key={date} scope="col" aria-label={formatDateID(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} className={`border-b border-brand-700 px-1 pb-2 pt-0.5 text-center ${date === today ? "bg-brand-700" : ""}`}>
+              <span className={`inline-flex size-6 items-center justify-center rounded-full text-xs tabular-nums ${date === today ? "bg-white font-bold text-brand-700" : "font-semibold text-white"}`}>
                 {Number(date.slice(8))}
               </span>
             </th>
@@ -90,7 +90,7 @@ export function OverviewMonthTable({
                     type="button"
                     onClick={() => onOpenUser(row.user)}
                     title="Lihat detail jadwal pegawai"
-                    className="block w-full px-4 py-2 text-left hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+                    className="block w-full px-4 py-2 text-left hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
                   >
                     <span className="block truncate font-medium text-slate-800">{row.user.nama}</span>
                     <span className="block truncate text-xs text-slate-500">
@@ -104,7 +104,7 @@ export function OverviewMonthTable({
                   const entry = byDate.get(date);
                   const weekday = parseISODate(date).getDay();
                   return (
-                    <td key={date} className={`p-0.5 align-middle ${date === today ? "bg-blue-50/70" : weekday === 0 || weekday === 6 ? "bg-slate-50" : ""}`}>
+                    <td key={date} className={`p-0.5 align-middle ${date === today ? "bg-brand-50/70" : weekday === 0 || weekday === 6 ? "bg-slate-50" : ""}`}>
                       <DayCell
                         size="sm"
                         entry={entry}

@@ -1,12 +1,13 @@
 "use client";
 
+import { RequiredMark } from "@/shared/components/ui/required-mark";
+import { jabatanApi } from "@/features/jabatan/api/jabatan-api";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarDays, Check, Pencil, Plus, Search, Trash2, Users } from "lucide-react";
-import { apiFetch } from "@/shared/lib/auth";
 import { Button } from "@/shared/components/ui/button";
 import { Modal } from "@/shared/components/ui/modal";
 import { useToast } from "@/shared/providers/toast-provider";
-import type { Jabatan, JabatanListResponse, JabatanOption } from "@/features/jabatan/types";
+import type { Jabatan, JabatanOption } from "@/features/jabatan/types";
 
 const PAGE_LIMIT = 100;
 
@@ -60,9 +61,7 @@ export function JabatanPickerModal({
     if (debouncedSearch) params.set("search", debouncedSearch);
 
     try {
-      const response = await apiFetch(`/jabatan?${params.toString()}`);
-      if (!response.ok) throw new Error(await readError(response));
-      const result = (await response.json()) as JabatanListResponse;
+      const result = await jabatanApi.list(params);
       if (current !== requestId.current) return;
       setItems(result.data);
       setTotal(result.meta.total);
@@ -113,13 +112,7 @@ export function JabatanPickerModal({
     setSaving(true);
     try {
       const isEdit = form.mode === "edit";
-      const response = await apiFetch(isEdit ? `/jabatan/${form.jabatan.id}` : "/jabatan", {
-        method: isEdit ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: formName, description: formDescription.trim() || null }),
-      });
-      if (!response.ok) throw new Error(await readError(response));
-      const result = (await response.json()) as { data: Jabatan };
+      const result = await jabatanApi.save(isEdit ? form.jabatan.id : undefined, { name: formName, description: formDescription.trim() || null });
       toast({ type: "success", title: isEdit ? "Jabatan diperbarui" : "Jabatan ditambahkan" });
       setForm(null);
       onChanged?.({ type: isEdit ? "updated" : "created", jabatan: { id: result.data.id, name: result.data.name } });
@@ -135,8 +128,7 @@ export function JabatanPickerModal({
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      const response = await apiFetch(`/jabatan/${deleteTarget.id}`, { method: "DELETE" });
-      if (!response.ok) throw new Error(await readError(response));
+      await jabatanApi.remove(deleteTarget.id);
       toast({ type: "success", title: "Jabatan dihapus" });
       onChanged?.({ type: "deleted", jabatan: { id: deleteTarget.id, name: deleteTarget.name } });
       setDeleteTarget(null);
@@ -163,12 +155,12 @@ export function JabatanPickerModal({
       <div className="space-y-4">
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Cari jabatan..."
-              className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-700 outline-none placeholder:text-slate-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
             />
           </div>
           <Button type="button" onClick={openCreate} disabled={busy || form?.mode === "create"}>
@@ -177,9 +169,9 @@ export function JabatanPickerModal({
         </div>
 
         {form && (
-          <form onSubmit={handleSave} className="space-y-3 rounded-xl border border-blue-100 bg-blue-50/40 p-4">
+          <form onSubmit={handleSave} className="space-y-3 rounded-xl border border-brand-100 bg-brand-50/40 p-4">
             <p className="text-sm font-semibold text-slate-800">{form.mode === "edit" ? "Edit Jabatan" : "Jabatan Baru"}</p>
-            <label className="block space-y-1.5 text-xs font-medium text-slate-600">Nama jabatan*
+            <label className="block space-y-1.5 text-xs font-medium text-slate-600">Nama jabatan<RequiredMark />
               <input
                 required
                 minLength={2}
@@ -188,15 +180,15 @@ export function JabatanPickerModal({
                 value={formName}
                 onChange={(event) => setFormName(event.target.value)}
                 placeholder="Contoh: Kasir"
-                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-500"
+                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-brand-500"
               />
             </label>
-            <label className="block space-y-1.5 text-xs font-medium text-slate-600">Deskripsi <span className="font-normal text-slate-400">(opsional)</span>
+            <label className="block space-y-1.5 text-xs font-medium text-slate-600">Deskripsi <span className="font-normal text-slate-500">(opsional)</span>
               <input
                 maxLength={500}
                 value={formDescription}
                 onChange={(event) => setFormDescription(event.target.value)}
-                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-500"
+                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-brand-500"
               />
             </label>
             <div className="flex justify-end gap-2">
@@ -206,7 +198,7 @@ export function JabatanPickerModal({
           </form>
         )}
 
-        <div className="max-h-[46dvh] overflow-y-auto rounded-xl border border-slate-200 [scrollbar-width:thin]">
+        <div className="max-h-[46dvh] overflow-y-auto rounded-xl border border-slate-200">
           {loading && items.length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-slate-500">Memuat jabatan...</p>
           ) : items.length === 0 ? (
@@ -219,13 +211,13 @@ export function JabatanPickerModal({
                 const selected = selectedId === jabatan.id;
                 const confirming = deleteTarget?.id === jabatan.id;
                 return (
-                  <li key={jabatan.id} className={`px-4 py-3 ${selected ? "bg-blue-50/60" : ""}`}>
+                  <li key={jabatan.id} className={`px-4 py-3 ${selected ? "bg-brand-50/60" : ""}`}>
                     <div className="flex items-center gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-slate-800">{jabatan.name}</p>
                         <p className="mt-0.5 flex items-center gap-3 text-xs text-slate-500">
                           <span className="inline-flex items-center gap-1"><Users size={12} />{jabatan.userCount} pegawai</span>
-                          {jabatan.scheduleTemplates.length > 0 && <span className="inline-flex items-center gap-1 text-blue-600"><CalendarDays size={12} />{jabatan.scheduleTemplates.length} template jadwal</span>}
+                          {jabatan.scheduleTemplates.length > 0 && <span className="inline-flex items-center gap-1 text-brand-600"><CalendarDays size={12} />{jabatan.scheduleTemplates.length} template jadwal</span>}
                           {jabatan.description && <span className="truncate">{jabatan.description}</span>}
                         </p>
                       </div>
@@ -271,7 +263,7 @@ export function JabatanPickerModal({
           )}
         </div>
         {total > PAGE_LIMIT && (
-          <p className="text-xs text-slate-400">Menampilkan {PAGE_LIMIT} dari {total} jabatan. Gunakan pencarian untuk mempersempit.</p>
+          <p className="text-xs text-slate-500">Menampilkan {PAGE_LIMIT} dari {total} jabatan. Gunakan pencarian untuk mempersempit.</p>
         )}
 
         <div className="flex justify-end border-t border-slate-100 pt-4">

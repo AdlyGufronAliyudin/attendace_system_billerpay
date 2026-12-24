@@ -1,5 +1,6 @@
 "use client";
 
+import { RequiredMark } from "@/shared/components/ui/required-mark";
 import { shiftTemplatesApi } from "@/features/shift-templates/api/shift-templates-api";
 import { useState } from "react";
 import { formatDateID, todayISO } from "@/shared/lib/dates";
@@ -90,7 +91,7 @@ export function AssignmentFormModal({
   const locked = Boolean(editing || prefill);
   const original = editing ?? prefill;
   const extraShifts = original && !original.isDayOff ? Math.max(original.shifts.length - 1, 0) : 0;
-  const inputClass = "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50 disabled:text-slate-500";
+  const inputClass = "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-slate-50 disabled:text-slate-500";
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -123,14 +124,14 @@ export function AssignmentFormModal({
           {original ? (
             <div className="rounded-lg bg-slate-50 px-3 py-2.5 text-sm"><p className="font-medium text-slate-800">{original.user.nama}</p><p className="text-xs text-slate-500">{original.user.employeeCode}{original.user.jabatan ? ` · ${original.user.jabatan.name}` : ""}</p></div>
           ) : (
-            <EmployeeSelect label="Pegawai*" selected={employee} onChange={setEmployee} disabled={saving} />
+            <EmployeeSelect label="Pegawai" required selected={employee} onChange={setEmployee} disabled={saving} />
           )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className="space-y-1.5 text-xs font-medium text-slate-600">Tanggal mulai*
+            <label className="space-y-1.5 text-xs font-medium text-slate-600">Tanggal mulai<RequiredMark />
               <input required type="date" value={startDate} disabled={locked || saving} onChange={(event) => { setStartDate(event.target.value); if (endDate < event.target.value) setEndDate(event.target.value); }} className={inputClass} />
             </label>
-            <label className="space-y-1.5 text-xs font-medium text-slate-600">Tanggal selesai*
+            <label className="space-y-1.5 text-xs font-medium text-slate-600">Tanggal selesai<RequiredMark />
               <input required type="date" min={startDate} value={endDate} disabled={saving} onChange={(event) => setEndDate(event.target.value)} className={inputClass} />
             </label>
           </div>
@@ -140,9 +141,9 @@ export function AssignmentFormModal({
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-medium text-slate-600">Jadwal*</p>
+              <p className="text-xs font-medium text-slate-600">Jadwal<RequiredMark /></p>
               <label className="flex cursor-pointer items-center gap-1.5 text-xs text-slate-600">
-                <input type="checkbox" checked={isDayOff} disabled={saving} onChange={(event) => { setIsDayOff(event.target.checked); }} className="h-3.5 w-3.5 accent-blue-600" />Libur
+                <input type="checkbox" checked={isDayOff} disabled={saving} onChange={(event) => { setIsDayOff(event.target.checked); }} className="h-3.5 w-3.5 accent-brand-600" />Libur
               </label>
             </div>
             {isDayOff ? (
@@ -153,8 +154,8 @@ export function AssignmentFormModal({
             {extraShifts > 0 && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">Jadwal sebelumnya memiliki {extraShifts + 1} shift. Satu hari hanya menyimpan satu shift; hanya shift pertama yang ditampilkan di sini.</p>}
           </div>
 
-          <label className="block space-y-1.5 text-xs font-medium text-slate-600">Catatan <span className="font-normal text-slate-400">(opsional)</span>
-            <textarea maxLength={500} rows={2} value={note} disabled={saving} onChange={(event) => setNote(event.target.value)} className="w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+          <label className="block space-y-1.5 text-xs font-medium text-slate-600">Catatan <span className="font-normal text-slate-500">(opsional)</span>
+            <textarea maxLength={500} rows={2} value={note} disabled={saving} onChange={(event) => setNote(event.target.value)} className="w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" />
           </label>
 
           <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">

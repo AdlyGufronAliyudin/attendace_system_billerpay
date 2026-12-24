@@ -3,14 +3,12 @@
 import { formatDateID } from "@/shared/lib/dates";
 import { Badge } from "@/shared/components/ui/badge";
 import type { DataTableColumn } from "@/shared/components/ui/data-table";
-import { FilterPopover, fieldLabelClass, selectClass } from "@/shared/components/ui/filter-popover";
-import { PeriodFilter, currentMonthRange } from "@/shared/components/ui/period-filter";
-import { SearchInput } from "@/shared/components/ui/search-input";
+import { fieldLabelClass, selectClass } from "@/shared/components/ui/filter-popover";
+import { currentMonthRange } from "@/shared/components/ui/period-filter";
 import { useJabatanOptions } from "@/features/reports/hooks/use-jabatan-options";
 import { attendanceStatusLabel, attendanceStatusVariant, formatTimeID } from "@/features/reports/types";
 import type { AttendanceReportItem } from "@/features/reports/types";
 import { ListPage } from "@/shared/components/ui/list-page";
-import { RefreshButton } from "@/shared/components/ui/refresh-button";
 import { EmployeeCell } from "@/shared/components/ui/employee-cell";
 import { usePaginatedList } from "@/shared/hooks/use-paginated-list";
 import { reportsApi } from "@/features/reports/api/reports-api";
@@ -26,7 +24,7 @@ export function AttendanceReportView() {
     { key: "shift", header: "Jadwal", className: "w-[18%]", render: (row) => <div className="flex items-center gap-2"><span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: row.shift.color }} /><div className="min-w-0"><p className="truncate font-medium text-slate-700">{row.shift.name}</p><p className="text-xs tabular-nums text-slate-500">{row.shift.startTime}–{row.shift.endTime}</p></div></div> },
     { key: "in", header: "Masuk", className: "w-[9%]", render: (row) => <span className="tabular-nums text-slate-600">{formatTimeID(row.checkInAt)}</span> },
     { key: "out", header: "Pulang", className: "w-[9%]", render: (row) => <span className="tabular-nums text-slate-600">{row.checkOutAt ? formatTimeID(row.checkOutAt) : "-"}</span> },
-    { key: "status", header: "Status", className: "w-[14%]", render: (row) => <div><Badge variant={attendanceStatusVariant[row.status]}>{attendanceStatusLabel[row.status]}</Badge>{row.status === "LATE" && <p className="mt-0.5 text-[11px] text-slate-500">{row.lateMinutes} menit</p>}</div> },
+    { key: "status", header: "Status", className: "w-[14%]", render: (row) => <div><Badge variant={attendanceStatusVariant[row.status]}>{attendanceStatusLabel[row.status]}</Badge>{row.status === "LATE" && <p className="mt-0.5 text-micro text-slate-500">{row.lateMinutes} menit</p>}</div> },
     { key: "score", header: "Skor", className: "w-[10%] text-right", render: (row) => <span className="font-semibold tabular-nums text-slate-700">{row.score}</span> },
   ];
 
@@ -38,10 +36,14 @@ export function AttendanceReportView() {
       itemLabel="kehadiran"
       loadingMessage="Memuat data kehadiran..."
       emptyMessage="Data kehadiran tidak ditemukan pada periode ini."
-      toolbarLeft={<PeriodFilter value={list.filters} onChange={({ startDate, endDate }) => list.updateFilters({ startDate, endDate })} />}
-      toolbarRight={
+      toolbar={{
+        period: { value: list.filters, onChange: ({ startDate, endDate }) => list.updateFilters({ startDate, endDate }) },
+        filter: {
+          title: "Filter Kehadiran",
+          active: Boolean(list.filters.status || list.filters.jabatanId),
+          onReset: () => list.updateFilters({ status: "", jabatanId: "" }),
+          content: (
             <>
-              <FilterPopover title="Filter Kehadiran" active={Boolean(list.filters.status || list.filters.jabatanId)} onReset={() => list.updateFilters({ status: "", jabatanId: "" })}>
                 <div>
                   <label className={fieldLabelClass}>Status</label>
                   <select value={list.filters.status} onChange={(event) => list.updateFilters({ status: event.target.value })} aria-label="Filter status" className={selectClass}>
@@ -57,11 +59,12 @@ export function AttendanceReportView() {
                     {jabatanOptions.map((jabatan) => <option key={jabatan.id} value={String(jabatan.id)}>{jabatan.name}</option>)}
                   </select>
                 </div>
-              </FilterPopover>
-              <SearchInput value={list.search} onChange={list.setSearch} placeholder="Cari pegawai..." />
-              <RefreshButton loading={list.loading} onClick={list.reload} />
             </>
-          }
+          ),
+        },
+        search: { value: list.search, onChange: list.setSearch, placeholder: "Cari pegawai..." },
+        refresh: { loading: list.loading, onClick: list.reload },
+      }}
     />
   );
 }

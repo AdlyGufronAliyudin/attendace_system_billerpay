@@ -99,7 +99,7 @@ export function UserScheduleModal({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex rounded-lg border border-slate-200 p-0.5 text-sm" role="tablist">
             {([["week", "7 hari ke depan"], ["month", "Per bulan"]] as const).map(([key, label]) => (
-              <button key={key} type="button" role="tab" aria-selected={range === key} onClick={() => setRange(key)} className={`rounded-md px-3 py-1.5 font-medium ${range === key ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}>{label}</button>
+              <button key={key} type="button" role="tab" aria-selected={range === key} onClick={() => setRange(key)} className={`rounded-md px-3 py-1.5 font-medium ${range === key ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}>{label}</button>
             ))}
           </div>
           {range === "month" ? (
@@ -122,33 +122,33 @@ export function UserScheduleModal({
 
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{error}</p>}
 
-        <div className={`max-h-[52dvh] overflow-y-auto rounded-xl border border-slate-200 [scrollbar-width:thin] ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
+        <div className={`max-h-[52dvh] overflow-y-auto rounded-xl border border-slate-200 ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
           <ul className="divide-y divide-slate-100">
             {rows.map(({ date, entry }) => {
               const weekday = parseISODate(date).getDay();
               return (
                 <li key={date}>
-                  <button type="button" disabled={!entry} onClick={() => entry && onPickDay(entry)} className={`flex w-full items-start gap-3 px-3 py-2.5 text-left hover:bg-slate-50 disabled:hover:bg-transparent ${date === today ? "bg-blue-50/50" : ""}`}>
+                  <button type="button" disabled={!entry} onClick={() => entry && onPickDay(entry)} className={`flex w-full items-start gap-3 px-3 py-2.5 text-left hover:bg-slate-50 disabled:hover:bg-transparent ${date === today ? "bg-brand-50/50" : ""}`}>
                     <span className={`w-28 shrink-0 text-xs ${weekday === 0 || weekday === 6 ? "text-red-500" : "text-slate-500"}`}>
                       <span className="block font-semibold">{formatDateID(date, { weekday: "long" })}</span>
                       <span>{formatDateID(date, { day: "numeric", month: "short" })}{date === today && " · hari ini"}</span>
                     </span>
                     <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-                      {!entry ? <span className="text-xs text-slate-400">{loading ? "Memuat..." : "–"}</span>
-                        : entry.leave ? <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">{entry.leave.type === "SAKIT" ? "Sakit" : "Izin"}</span>
-                        : entry.isDayOff ? <span className="rounded-md bg-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-600">Libur</span>
-                        : entry.shifts.length === 0 ? <span className="text-xs text-slate-400">Belum ada jadwal</span>
-                        : entry.shifts.map((shift) => <span key={shift.id} className="rounded-md px-2 py-0.5 text-[11px] font-bold" style={{ backgroundColor: shift.color, color: contrastText(shift.color) }}>{shift.code}<span className="ml-1 font-normal tabular-nums opacity-90">{shift.startTime}–{shift.endTime}</span></span>)}
-                      {entry?.overtimes.map((overtime) => <span key={overtime.id} className="inline-flex items-center gap-1 rounded-md bg-violet-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-violet-700"><Clock3 size={11} />Lembur {overtime.startTime}–{overtime.endTime}</span>)}
+                      {!entry ? <span className="text-xs text-slate-500">{loading ? "Memuat..." : "–"}</span>
+                        : entry.leave ? <span className="rounded-md bg-amber-100 px-2 py-0.5 text-micro font-bold text-amber-800">{entry.leave.type === "SAKIT" ? "Sakit" : "Izin"}</span>
+                        : entry.isDayOff ? <span className="rounded-md bg-slate-200 px-2 py-0.5 text-micro font-bold text-slate-600">Libur</span>
+                        : entry.shifts.length === 0 ? <span className="text-xs text-slate-500">Belum ada jadwal</span>
+                        : entry.shifts.map((shift) => <span key={shift.id} className="rounded-md px-2 py-0.5 text-micro font-bold" style={{ backgroundColor: shift.color, color: contrastText(shift.color) }}>{shift.code}<span className="ml-1 font-normal tabular-nums opacity-90">{shift.startTime}–{shift.endTime}</span></span>)}
+                      {entry?.overtimes.map((overtime) => <span key={overtime.id} className="inline-flex items-center gap-1 rounded-md bg-violet-100 px-2 py-0.5 text-micro font-semibold tabular-nums text-violet-700"><Clock3 size={11} />Lembur {overtime.startTime}–{overtime.endTime}</span>)}
                     </span>
-                    {entry && <span className="hidden shrink-0 text-[10px] uppercase tracking-wide text-slate-400 sm:block">{entry.source === "ASSIGNMENT" ? "Manual" : entry.source === "TEMPLATE" ? "Template" : ""}</span>}
+                    {entry && <span className="hidden shrink-0 text-micro uppercase tracking-wide text-slate-500 sm:block">{entry.source === "ASSIGNMENT" ? "Manual" : entry.source === "TEMPLATE" ? "Template" : ""}</span>}
                   </button>
                 </li>
               );
             })}
           </ul>
         </div>
-        <p className="text-xs text-slate-400">Klik salah satu hari untuk mengedit shift atau menugaskan lembur.</p>
+        <p className="text-xs text-slate-500">Klik salah satu hari untuk mengedit shift atau menugaskan lembur.</p>
       </div>
     </Modal>
   );

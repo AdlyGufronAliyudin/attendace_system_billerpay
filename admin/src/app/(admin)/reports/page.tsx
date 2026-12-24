@@ -24,7 +24,7 @@ function StatCard({ label, value, note, icon: Icon, loading }: { label: string; 
     <div className={cardClass}>
       <div className="flex items-start justify-between gap-3">
         <p className="text-xs font-medium text-slate-500">{label}</p>
-        <span className="rounded-lg bg-blue-50 p-2 text-blue-600"><Icon size={16} /></span>
+        <span className="rounded-lg bg-brand-50 p-2 text-brand-600"><Icon size={16} /></span>
       </div>
       {loading ? <Skeleton className="mt-2 h-7 w-20" /> : <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-800">{value}</p>}
       {loading ? <Skeleton className="mt-2 h-3 w-32" /> : <p className="mt-1 text-xs text-slate-500">{note}</p>}
@@ -36,7 +36,7 @@ function SectionHeader({ title, href, linkLabel }: { title: string; href?: strin
   return (
     <div className="mb-3 flex items-center justify-between gap-2">
       <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
-      {href && <Link href={href} className="text-xs font-medium text-blue-600 hover:underline">{linkLabel}</Link>}
+      {href && <Link href={href} className="text-xs font-medium text-brand-600 hover:underline">{linkLabel}</Link>}
     </div>
   );
 }
@@ -46,7 +46,7 @@ function TrendChart({ trend }: { trend: SummaryResponse["trend"] }) {
   const labelStep = Math.ceil(trend.length / 16);
 
   return (
-    <div className="overflow-x-auto [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin]">
+    <div className="overflow-x-auto">
       <div className="flex h-40 items-end gap-1" style={{ minWidth: `${trend.length * 16}px` }}>
         {trend.map((day, index) => {
           const total = day.onTime + day.late + day.leave;
@@ -59,7 +59,7 @@ function TrendChart({ trend }: { trend: SummaryResponse["trend"] }) {
                   <span className="bg-emerald-500" style={{ flexGrow: day.onTime }} />
                 </div>
               </div>
-              <span className="mt-1 h-3 text-center text-[9px] tabular-nums text-slate-400">{index % labelStep === 0 ? Number(day.date.slice(8)) : ""}</span>
+              <span className="mt-1 h-3 text-center text-micro tabular-nums text-slate-500">{index % labelStep === 0 ? Number(day.date.slice(8)) : ""}</span>
             </div>
           );
         })}
@@ -102,7 +102,7 @@ export default function ReportsSummaryPage() {
   const lateRate = attendance && attendance.total > 0 ? Math.round((attendance.late / attendance.total) * 100) : 0;
 
   return (
-    <section className="flex h-[calc(100dvh-152px)] min-h-[300px] flex-col gap-4">
+    <section className="flex h-(--page-height) min-h-[300px] flex-col gap-4">
       <div className="shrink-0">
         <Toolbar
           left={<PeriodFilter value={range} onChange={setRange} />}
@@ -123,7 +123,7 @@ export default function ReportsSummaryPage() {
         />
       </div>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1 [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin]">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <StatCard loading={loading} icon={Users} label="Pegawai Aktif" value={data?.employees.total ?? 0} note="Pegawai dengan akun aktif" />
           <StatCard loading={loading} icon={CalendarCheck} label="Total Kehadiran" value={attendance?.total ?? 0} note={`${attendance?.onTime ?? 0} tepat waktu · ${attendance?.late ?? 0} terlambat`} />
@@ -173,7 +173,7 @@ export default function ReportsSummaryPage() {
               <ol className="space-y-2">
                 {data.topScorers.filter((item) => item.attendanceCount > 0).map((item) => (
                   <li key={item.user.id} className="flex items-center gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700">{item.rank}</span>
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">{item.rank}</span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-slate-700">{item.user.nama}</p>
                       <p className="truncate text-xs text-slate-500">{item.user.jabatan?.name ?? item.user.employeeCode}</p>
@@ -205,7 +205,7 @@ export default function ReportsSummaryPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 pb-1 text-xs text-slate-400">
+        <div className="flex items-center gap-2 pb-1 text-xs text-slate-500">
           <CalendarDays size={14} />
           <span>Periode {formatDateID(range.startDate)} - {formatDateID(range.endDate)}</span>
         </div>

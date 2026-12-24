@@ -27,7 +27,7 @@ export function getLeaveHistoryColumns({ offset, onSelect }: Options): DataTable
     { key: "type", header: "Jenis", className: "w-[9%]", render: (row) => <span className="text-slate-600">{leaveTypeLabel[row.type]}</span> },
     { key: "date", header: "Tanggal Izin", className: "w-[19%]", render: (row) => <span className="text-slate-600">{formatDateRangeID(row.startDate, row.endDate)}</span> },
     { key: "reason", header: "Alasan", className: "w-[20%]", render: (row) => <span className="line-clamp-2 text-slate-500">{row.reason}</span> },
-    { key: "reviewer", header: "Diproses", className: "w-[14%]", render: (row) => row.reviewedBy ? <div><p className="text-slate-600">{row.reviewedBy.nama}</p>{row.reviewedAt && <p className="text-[11px] text-slate-500">{formatDateTimeID(row.reviewedAt)}</p>}</div> : <span className="text-slate-400">-</span> },
+    { key: "reviewer", header: "Diproses", className: "w-[14%]", render: (row) => row.reviewedBy ? <div><p className="text-slate-600">{row.reviewedBy.nama}</p>{row.reviewedAt && <p className="text-micro text-slate-500">{formatDateTimeID(row.reviewedAt)}</p>}</div> : <span className="text-slate-500">-</span> },
     { key: "status", header: "Status", className: "w-[8%]", render: (row) => <Badge variant={leaveStatusVariant[row.status]}>{leaveStatusLabel[row.status]}</Badge> },
     { key: "aksi", header: "Aksi", className: "w-[8%] text-center", render: (row) => <Button size="sm" variant="secondary" onClick={() => onSelect(row)}>Detail</Button> },
   ];

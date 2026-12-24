@@ -1,7 +1,7 @@
 "use client";
 
+import { jabatanApi } from "@/features/jabatan/api/jabatan-api";
 import { useEffect, useState } from "react";
-import { apiFetch } from "@/shared/lib/auth";
 import { TemplateTab } from "@/features/shift-templates/components/template-tab";
 import type { JabatanLite } from "@/features/shift-templates/types";
 
@@ -12,10 +12,8 @@ export default function ShiftSchedulePage() {
     let active = true;
     async function loadJabatan() {
       try {
-        const response = await apiFetch("/jabatan?page=1&limit=100");
-        if (!response.ok) return;
-        const body = (await response.json()) as { data: { id: number; name: string }[] };
-        if (active) setJabatan(body.data.map((item) => ({ id: item.id, name: item.name })));
+        const items = await jabatanApi.options();
+        if (active) setJabatan(items);
       } catch {
       }
     }
@@ -24,7 +22,7 @@ export default function ShiftSchedulePage() {
   }, []);
 
   return (
-    <section className="flex h-[calc(100dvh-152px)] min-h-[360px] flex-col gap-4">
+    <section className="flex h-(--page-height) min-h-[360px] flex-col gap-4">
       <div className="min-h-0 flex-1">
         <TemplateTab jabatan={jabatan} />
       </div>

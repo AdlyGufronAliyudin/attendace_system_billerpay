@@ -1,8 +1,7 @@
 "use client";
 
+import { employeesApi } from "@/features/employees/api/employees-api";
 import { useEffect, useState } from "react";
-import { apiFetch } from "@/shared/lib/auth";
-import { readError } from "@/shared/lib/api-error";
 import type { Employee } from "@/features/employees/types";
 
 export function useEmployee(id: number, refreshKey = 0) {
@@ -17,10 +16,8 @@ export function useEmployee(id: number, refreshKey = 0) {
     const timer = window.setTimeout(() => {
       if (!active) return;
       setLoading(true);
-      void apiFetch(`/users/${id}`)
-        .then(async (response) => {
-          if (!response.ok) throw new Error(await readError(response));
-          const result = (await response.json()) as Employee;
+      void employeesApi.get(id)
+        .then((result) => {
           if (active) { setEmployee(result); setError(null); }
         })
         .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : "Gagal memuat pegawai."); })

@@ -73,7 +73,7 @@ export function AddressSection({ ctrl }: { ctrl: EmployeeFormController }) {
 
           <div className="space-y-4">
   <div className="flex items-center gap-5 border-b border-slate-100 pb-2">
-    <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
       Alamat tempat tinggal
     </p>
     <label className="flex cursor-pointer items-center gap-1.5 text-xs font-light text-black">

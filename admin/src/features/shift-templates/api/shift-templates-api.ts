@@ -3,7 +3,6 @@ import type { AssignmentListResponse, ShiftListResponse, TemplateListResponse } 
 
 export const shiftTemplatesApi = {
   activeShifts: () => apiRequest<ShiftListResponse>("/shifts", { query: { page: 1, limit: 100, status: "ACTIVE" } }),
-  jabatanList: () => apiRequest<{ data: { id: number; name: string }[] }>("/jabatan", { query: { page: 1, limit: 100 } }),
   list: (params: URLSearchParams) => apiRequest<TemplateListResponse>(`/schedule-templates?${params}`),
   save: (id: number | undefined, body: unknown) =>
     apiRequest(id ? `/schedule-templates/${id}` : "/schedule-templates", { method: id ? "PATCH" : "POST", body }),
