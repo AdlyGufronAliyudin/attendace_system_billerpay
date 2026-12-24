@@ -20,7 +20,6 @@ export type FormValues = {
   endDate: string;
   startMonth: string;
   endMonth: string;
-  year: string;
   days: DayDraft[];
   dates: DateMap;
   groups: GroupDraft[];
@@ -95,7 +94,6 @@ export function emptyForm(): FormValues {
     endDate: shiftDate(today, 6),
     startMonth: month,
     endMonth: addMonths(month, 2),
-    year: String(new Date().getFullYear()),
     days: defaultDays(),
     dates: {},
     groups: [],
@@ -103,9 +101,12 @@ export function emptyForm(): FormValues {
 }
 
 export function rangeOf(form: FormValues): { start: string; end: string } | null {
-  if (form.pattern === "WEEKLY") return form.startDate && form.endDate ? { start: form.startDate, end: form.endDate } : null;
-  if (form.pattern === "MONTHLY") return form.startMonth && form.endMonth ? { start: `${form.startMonth}-01`, end: lastDayOfMonth(form.endMonth) } : null;
-  return /^\d{4}$/.test(form.year) ? { start: `${form.year}-01-01`, end: `${form.year}-12-31` } : null;
+  if (form.pattern === "WEEKLY") {
+    return form.startDate && form.endDate ? { start: form.startDate, end: form.endDate } : null;
+  }
+  return form.startMonth && form.endMonth
+    ? { start: `${form.startMonth}-01`, end: lastDayOfMonth(form.endMonth) }
+    : null;
 }
 
 export function buildSteps(form: FormValues): StepDef[] {
@@ -122,11 +123,13 @@ export function buildSteps(form: FormValues): StepDef[] {
 export function periodLabel(form: FormValues): string {
   const range = rangeOf(form);
   if (!range || range.end < range.start) return "Masa berlaku belum valid";
-  if (form.pattern === "MONTHLY") return form.startMonth === form.endMonth ? monthLabel(form.startMonth) : `${monthLabel(form.startMonth)} – ${monthLabel(form.endMonth)}`;
-  if (form.pattern === "YEARLY") return `Tahun ${form.year}`;
+  if (form.pattern === "MONTHLY") {
+    return form.startMonth === form.endMonth
+      ? monthLabel(form.startMonth)
+      : `${monthLabel(form.startMonth)} – ${monthLabel(form.endMonth)}`;
+  }
   return formatRange(range.start, range.end);
 }
-
 export function rangeProblem(form: FormValues): string | null {
   const range = rangeOf(form);
   if (!range || range.end < range.start) return "Masa berlaku jadwal tidak valid: tanggal akhir tidak boleh lebih awal dari tanggal awal.";

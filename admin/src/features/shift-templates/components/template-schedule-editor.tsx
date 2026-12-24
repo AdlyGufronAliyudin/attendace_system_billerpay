@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { ArrowLeft, ChevronDown, Copy } from "lucide-react";
 import { addDays, endOfMonth, eachISODate, parseISODate, startOfMonth, startOfWeek } from "@/shared/lib/dates";
 import { Button } from "@/shared/components/ui/button";
@@ -14,7 +15,26 @@ import type { ShiftDraft } from "@/features/shift-templates/types";
 export type DayDraft = { weekday: number; work: boolean; shifts: ShiftDraft[] };
 export type DateMap = Record<string, ShiftDraft[]>;
 
-export function WeeklyEditor({ days, onChange, disabled }: { days: DayDraft[]; onChange: (next: DayDraft[]) => void; disabled?: boolean }) {
+function Collapse({ open, id, children }: { open: boolean; id: string; children: ReactNode }) {
+  // Isi tetap dirender selama animasi menutup, lalu dilepas setelah selesai.
+  const [rendered, setRendered] = useState(open);
+  if (open && !rendered) setRendered(true);
+
+  return (
+    <div
+      id={id}
+      inert={!open}
+      onTransitionEnd={(event) => { if (!open && event.target === event.currentTarget) setRendered(false); }}
+      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+    >
+      <div className="-mx-1 min-h-0 overflow-hidden px-1">
+        {rendered && <div className="pb-1 pt-2.5">{children}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function WeeklyEditor({ days, onChange, disabled, showPatternSummary = true }: { days: DayDraft[]; onChange: (next: DayDraft[]) => void; disabled?: boolean; showPatternSummary?: boolean }) {
   const [openDay, setOpenDay] = useState<number | null>(null);
 
   function update(weekday: number, patch: Partial<DayDraft>) {
@@ -32,9 +52,11 @@ export function WeeklyEditor({ days, onChange, disabled }: { days: DayDraft[]; o
 
   return (
     <div className="space-y-3">
-      <div className="rounded-lg border border-brand-100 bg-brand-50/70 px-3 py-2 text-xs text-brand-800">
-        <b>Ringkasan pola:</b> {workDays} hari kerja, {offDays} hari libur. <b>Total jam kerja per minggu: {formatWorkMinutes(totalMinutes)}</b>.
-      </div>
+      {showPatternSummary && (
+        <div className="rounded-lg border border-brand-100 bg-brand-50/70 px-3 py-2 text-xs text-brand-800">
+          <b>Ringkasan pola:</b> {workDays} hari kerja, {offDays} hari libur. <b>Total jam kerja per minggu: {formatWorkMinutes(totalMinutes)}</b>.
+        </div>
+      )}
       <p className="text-xs font-medium text-slate-600">Jadwal Mingguan* <span className="font-normal text-slate-500">· centang hari masuk, sisanya libur</span></p>
       <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
         {WEEKDAYS.map((weekday) => {
@@ -43,6 +65,7 @@ export function WeeklyEditor({ days, onChange, disabled }: { days: DayDraft[]; o
           const expanded = day.work && openDay === weekday.value;
           const minutes = shift ? draftMinutes(shift) : 0;
           const problem = shift ? draftError(shift) : null;
+          const panelId = `jadwal-shift-${weekday.value}`;
           return (
             <div key={weekday.value} className="px-3 py-2.5">
               <div className="flex items-center gap-3">
@@ -53,27 +76,28 @@ export function WeeklyEditor({ days, onChange, disabled }: { days: DayDraft[]; o
                     <span className={`block text-micro ${!day.work ? "text-slate-500" : problem ? "font-medium text-red-600" : "text-brand-600"}`}>{!day.work ? "Libur" : problem ? "Tidak valid" : "Kerja"}</span>
                   </span>
                 </label>
-                <div className="min-w-0 flex-1 text-xs text-slate-600">
-                  {shift ? (
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                {shift ? (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    aria-expanded={expanded}
+                    aria-controls={panelId}
+                    onClick={() => setOpenDay(expanded ? null : weekday.value)}
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch rounded-lg px-2 py-1 text-left !text-xs text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-default disabled:opacity-60"
+                  >
+                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800"><span className="size-2.5 rounded-full" style={{ backgroundColor: shift.color }} />{shift.name.trim() || "Shift belum diberi nama"}</span>
                       <span className="tabular-nums">{shift.startTime} – {shift.endTime}</span>
                       <span>Total jam kerja: <b className="text-slate-800">{minutes > 0 ? formatWorkMinutes(minutes) : "-"}</b></span>
                       {problem && <span className="text-red-600">{problem}</span>}
-                    </div>
-                  ) : <span className="text-slate-500">Tidak ada jadwal kerja.</span>}
-                </div>
-                {day.work && (
-                  <Button type="button" size="sm" variant={expanded ? "primary" : "secondary"} disabled={disabled} aria-expanded={expanded} onClick={() => setOpenDay(expanded ? null : weekday.value)}>
-                    {expanded ? "Tutup" : "Edit"}<ChevronDown size={13} className={`transition ${expanded ? "rotate-180" : ""}`} />
-                  </Button>
-                )}
+                    </span>
+                    <ChevronDown size={16} aria-hidden="true" className={`shrink-0 text-slate-500 transition-transform duration-300 ${expanded ? "rotate-180" : ""}`} />
+                  </button>
+                ) : <span className="min-w-0 flex-1 px-2 text-xs text-slate-500">Tidak ada jadwal kerja.</span>}
               </div>
-              {expanded && (
-                <div className="mt-2.5 w-full">
-                  <ShiftInlineEditor value={day.shifts} onChange={(shifts) => update(weekday.value, { shifts })} disabled={disabled} />
-                </div>
-              )}
+              <Collapse open={expanded} id={panelId}>
+                <ShiftInlineEditor value={day.shifts} onChange={(shifts) => update(weekday.value, { shifts })} disabled={disabled} />
+              </Collapse>
             </div>
           );
         })}

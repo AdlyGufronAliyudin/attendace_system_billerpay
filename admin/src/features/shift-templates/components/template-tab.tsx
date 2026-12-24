@@ -13,29 +13,78 @@ import { JabatanPickerModal } from "@/features/jabatan/components/jabatan-picker
 import { TemplateCalendar } from "@/features/shift-templates/components/template-calendar";
 import { TemplateWizard } from "@/features/shift-templates/components/template-wizard";
 import { formatRange, rangeSpan } from "@/features/shift-templates/types";
-import type { JabatanLite, ScheduleTemplate } from "@/features/shift-templates/types";
+import type {
+  JabatanLite,
+  ScheduleTemplate,
+} from "@/features/shift-templates/types";
 import { TemplateActionCell } from "@/features/shift-templates/components/template-action-cell";
 import { useTemplateTab } from "@/features/shift-templates/hooks/use-template-tab";
 
 export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
-  const { items, meta, page, setPage, limit, setLimit, search, setSearch, debouncedSearch, jabatanFilter, setJabatanFilter, loading, setRefreshKey, formOpen, setFormOpen, editing, form, setForm, saving, statusTarget, setStatusTarget, deleteTarget, setDeleteTarget, detailTarget, setDetailTarget, jabatanPickerOpen, setJabatanPickerOpen, closeConfirmOpen, setCloseConfirmOpen, jabatanOptions, reloadJabatanOptions, selectJabatanId, openCreate, openEdit, selectedJabatan, handleSave, handleToggleStatus, handleDelete, patternLabel, modeLabel } = useTemplateTab(jabatan);
+  const {
+    items,
+    meta,
+    page,
+    setPage,
+    limit,
+    setLimit,
+    search,
+    setSearch,
+    debouncedSearch,
+    jabatanFilter,
+    setJabatanFilter,
+    loading,
+    setRefreshKey,
+    formOpen,
+    setFormOpen,
+    editing,
+    form,
+    setForm,
+    saving,
+    statusTarget,
+    setStatusTarget,
+    deleteTarget,
+    setDeleteTarget,
+    detailTarget,
+    setDetailTarget,
+    jabatanPickerOpen,
+    setJabatanPickerOpen,
+    closeConfirmOpen,
+    setCloseConfirmOpen,
+    jabatanOptions,
+    reloadJabatanOptions,
+    selectJabatanId,
+    openCreate,
+    openEdit,
+    selectedJabatan,
+    handleSave,
+    handleToggleStatus,
+    handleDelete,
+    patternLabel,
+    modeLabel,
+  } = useTemplateTab(jabatan);
 
-  const columns: DataTableColumn<ScheduleTemplate>[] = [
-     {
+    const columns: DataTableColumn<ScheduleTemplate>[] = [
+    {
       key: "no",
       header: "No",
-      className: "w-[2%]",
+      className: "w-[2%] tabular-nums",
       render: (_row, index) => (page - 1) * limit + index + 1,
     },
     {
       key: "name",
       header: "Nama Template",
-      className: "w-[35%]",
+      className: "w-[46%]",
       render: (template) => (
         <div className="min-w-0">
-          <p className="truncate font-medium text-slate-800">{template.name}</p>
+          <p className="truncate font-medium text-slate-800" title={template.name}>
+            {template.name}
+          </p>
           {template.description && (
-            <p className="truncate text-xs text-slate-500">
+            <p
+              className="truncate text-xs text-slate-500"
+              title={template.description}
+            >
               {template.description}
             </p>
           )}
@@ -45,7 +94,7 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
     {
       key: "jabatan",
       header: "Jabatan",
-      className: "w-[10%]",
+      className: "w-[13%] whitespace-nowrap",
       render: (template) => (
         <span className="text-slate-700">{template.jabatan.name}</span>
       ),
@@ -53,22 +102,19 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
     {
       key: "pattern",
       header: "Pola",
-      className: "w-[6%]",
+      className: "w-[9%] whitespace-nowrap",
       render: (template) => (
-        <div className="space-y-1">
-        
-          <p className="text-xs text-slate-500">
-            {template.mode === "GROUP_ROTATION"
-              ? `Rotasi ${template.groups.length} grup`
-              : modeLabel(template.mode)}
-          </p>
-        </div>
+        <span className="text-xs text-slate-500">
+          {template.mode === "GROUP_ROTATION"
+            ? `Rotasi ${template.groups.length} grup`
+            : modeLabel(template.mode)}
+        </span>
       ),
     },
     {
       key: "period",
       header: "Masa Berlaku",
-      className: "w-[12%]",
+      className: "w-[16%] whitespace-nowrap",
       render: (template) => {
         const info = rangeSpan(template.startDate, template.endDate);
         return (
@@ -76,11 +122,13 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
             <p className="text-slate-600">
               <CalendarRange
                 size={13}
-                className="mr-1 inline align-[-2px] text-slate-500"
+                className="mr-1.5 inline align-[-2px] text-slate-500"
               />
               {formatRange(template.startDate, template.endDate)}
             </p>
-            {info && <p className="text-xs px-6 text-slate-500">{info.days} hari</p>}
+            {info && (
+              <p className="pl-5 text-xs text-slate-500">{info.days} hari</p>
+            )}
           </div>
         );
       },
@@ -88,10 +136,14 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
     {
       key: "status",
       header: "Status",
-      className: "w-[2%]",
+      className: "w-[8%] whitespace-nowrap",
       render: (template) => (
         <span
-          className={`rounded-full px-2.5 py-1 text-xs font-medium ${template.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}
+          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
+            template.isActive
+              ? "bg-emerald-50 text-emerald-700"
+              : "bg-slate-100 text-slate-600"
+          }`}
         >
           {template.isActive ? "Aktif" : "Nonaktif"}
         </span>
@@ -100,7 +152,7 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
     {
       key: "actions",
       header: "Aksi",
-      className: "w-[2%] text-center",
+      className: "w-[4%] text-center",
       render: (template) => (
         <TemplateActionCell
           template={template}
@@ -112,8 +164,9 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
       ),
     },
   ];
+
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-hidden">
       {detailTarget ? (
         <TemplateCalendar
           key={detailTarget.id}
@@ -125,42 +178,58 @@ export function TemplateTab({ jabatan }: { jabatan: JabatanLite[] }) {
         <>
           <div className="shrink-0">
             <Toolbar
-          actions={[{ label: "Penugasan", icon: <Plus size={14} />, onClick: openCreate }]}
-          filter={{
-            title: "Filter Template",
-            width: "w-60",
-            active: Boolean(jabatanFilter),
-            onReset: () => { setJabatanFilter(""); setPage(1); },
-            content: (
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">
-                          Jabatan
-                        </label>
-                        <select
-                          value={jabatanFilter}
-                          onChange={(event) => {
-                            setJabatanFilter(event.target.value);
-                            setPage(1);
-                          }}
-                          aria-label="Filter jabatan"
-                          className={`${selectClass}`}
-                        >
-                          <option value="">Semua jabatan</option>
-                          {jabatanOptions.map((item) => (
-                            <option key={item.id} value={String(item.id)}>
-                              {item.name}
-                            </option>
-                          ))}
-                        </select>
-              </div>
-            ),
-          }}
-          search={{ value: search, onChange: setSearch, placeholder: "Cari template / jabatan..." }}
-          refresh={{ loading, onClick: () => setRefreshKey((value) => value + 1) }}
-        />
+              actions={[
+                {
+                  label: "Template",
+                  icon: <Plus size={14} />,
+                  onClick: openCreate,
+                },
+              ]}
+              filter={{
+                title: "Filter Template",
+                width: "w-60",
+                active: Boolean(jabatanFilter),
+                onReset: () => {
+                  setJabatanFilter("");
+                  setPage(1);
+                },
+                content: (
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                      Jabatan
+                    </label>
+                    <select
+                      value={jabatanFilter}
+                      onChange={(event) => {
+                        setJabatanFilter(event.target.value);
+                        setPage(1);
+                      }}
+                      aria-label="Filter jabatan"
+                      className={selectClass}
+                    >
+                      <option value="">Semua jabatan</option>
+                      {jabatanOptions.map((item) => (
+                        <option key={item.id} value={String(item.id)}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ),
+              }}
+              search={{
+                value: search,
+                onChange: setSearch,
+                placeholder: "Cari template / jabatan...",
+              }}
+              refresh={{
+                loading,
+                onClick: () => setRefreshKey((value) => value + 1),
+              }}
+            />
           </div>
 
-          <div className="min-h-0 flex-1">
+          <div className="min-h-0 flex-1 overflow-hidden">
             <DataTable
               columns={columns}
               rows={items}

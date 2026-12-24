@@ -47,7 +47,7 @@ export type TemplateDate = {
   shifts: TemplateDayShift[];
 };
 
-export type TemplatePattern = "WEEKLY" | "MONTHLY" | "YEARLY";
+export type TemplatePattern = "WEEKLY" | "MONTHLY";
 
 export type TemplateMode = "REGULAR" | "GROUP_ROTATION";
 
@@ -61,7 +61,6 @@ export const MAX_GROUPS = 10;
 export const PATTERN_OPTIONS: { value: TemplatePattern; label: string; hint: string }[] = [
   { value: "WEEKLY", label: "Template Mingguan", hint: "Pola 7 hari yang berulang setiap minggu pada rentang tanggal." },
   { value: "MONTHLY", label: "Template Bulanan", hint: "Atur jadwal per tanggal untuk beberapa bulan ke depan." },
-  { value: "YEARLY", label: "Template Tahunan", hint: "Atur jadwal per tanggal untuk satu tahun, bulan demi bulan." },
 ];
 
 export type TemplateGroupMember = {
