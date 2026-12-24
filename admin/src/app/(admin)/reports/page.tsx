@@ -1,22 +1,21 @@
 "use client";
 
+import { reportsApi } from "@/features/reports/api/reports-api";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { CalendarCheck, CalendarDays, Clock3, FileCheck, RefreshCw, Repeat2, Star, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { apiFetch } from "@/lib/auth";
-import { readError } from "@/lib/api-error";
-import { formatDateID, formatDateTimeID } from "@/lib/dates";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Toolbar } from "@/components/ui/toolbar";
-import { FilterPopover, fieldLabelClass, selectClass } from "@/components/reports/filter-popover";
-import { PeriodFilter, currentMonthRange } from "@/components/reports/period-filter";
-import { useJabatanOptions } from "@/components/reports/use-jabatan-options";
-import { describeAudit, roleLabel, roleVariant } from "@/components/reports/types";
-import type { SummaryResponse } from "@/components/reports/types";
-import { useToast } from "@/providers/toast-provider";
+import { formatDateID, formatDateTimeID } from "@/shared/lib/dates";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { Toolbar } from "@/shared/components/ui/toolbar";
+import { FilterPopover, fieldLabelClass, selectClass } from "@/shared/components/ui/filter-popover";
+import { PeriodFilter, currentMonthRange } from "@/shared/components/ui/period-filter";
+import { useJabatanOptions } from "@/features/reports/hooks/use-jabatan-options";
+import { describeAudit, roleLabel, roleVariant } from "@/features/reports/types";
+import type { SummaryResponse } from "@/features/reports/types";
+import { useToast } from "@/shared/providers/toast-provider";
 
 const cardClass = "rounded-xl border border-slate-200 bg-white p-4";
 
@@ -83,9 +82,7 @@ export default function ReportsSummaryPage() {
     const params = new URLSearchParams({ startDate: range.startDate, endDate: range.endDate });
     if (jabatanId) params.set("jabatanId", jabatanId);
     try {
-      const response = await apiFetch(`/reports/summary?${params.toString()}`);
-      if (!response.ok) throw new Error(await readError(response));
-      setData((await response.json()) as SummaryResponse);
+      setData(await reportsApi.summary(params));
     } catch (error) {
       toast({ type: "error", title: "Gagal memuat ringkasan", description: error instanceof Error ? error.message : "Periksa koneksi API." });
     } finally {

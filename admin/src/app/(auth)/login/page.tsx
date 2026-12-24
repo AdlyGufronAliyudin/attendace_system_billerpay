@@ -5,7 +5,7 @@ import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Eye, EyeOff, LockKeyhole, UserRound, LoaderCircle } from "lucide-react";
-import { login, logout } from "../../../lib/auth";
+import { login, logout } from "@/shared/lib/auth";
 
 export default function LoginPage() {
   const router = useRouter();

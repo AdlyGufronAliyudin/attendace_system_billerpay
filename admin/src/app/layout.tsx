@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Noto_Sans } from "next/font/google";
 import "./globals.css";
-import { ToastProvider } from "@/providers/toast-provider";
+import { ToastProvider } from "@/shared/providers/toast-provider";
 
 const notoSans = Noto_Sans({
   subsets: ["latin"],

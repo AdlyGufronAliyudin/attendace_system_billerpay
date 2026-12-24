@@ -4,14 +4,14 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, FileText, Pencil } from "lucide-react";
-import { apiFetch } from "@/lib/auth";
-import { readError } from "@/lib/api-error";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
-import { Toolbar } from "@/components/ui/toolbar";
-import { EmployeeState } from "@/components/employees/employee-state";
-import { useEmployee } from "@/components/employees/use-employee";
+import { apiFetch } from "@/shared/lib/auth";
+import { readError } from "@/shared/lib/api-error";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { Modal } from "@/shared/components/ui/modal";
+import { Toolbar } from "@/shared/components/ui/toolbar";
+import { EmployeeState } from "@/features/employees/components/employee-state";
+import { useEmployee } from "@/features/employees/hooks/use-employee";
 import {
   documentTypeLabel,
   formatDate,
@@ -19,8 +19,8 @@ import {
   formatRtRw,
   openEmployeeDocument,
   roleLabel,
-} from "@/components/employees/utils";
-import { useToast } from "@/providers/toast-provider";
+} from "@/features/employees/utils/utils";
+import { useToast } from "@/shared/providers/toast-provider";
 
 const scroll = "[scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin]";
 

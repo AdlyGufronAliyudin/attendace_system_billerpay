@@ -1,19 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { apiFetch } from "@/lib/auth";
-import { readError } from "@/lib/api-error";
-import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
-import { Pagination } from "@/components/ui/pagination";
-import { EmployeeToolbar } from "@/components/employees/employee-toolbar";
-import type { EmployeeFilters } from "@/components/employees/employee-toolbar";
-import { EmployeeTable } from "@/components/employees/employee-table";
-import { EmployeeDetailModal } from "@/components/employees/employee-detail-modal";
-import { EmployeeFormModal } from "@/components/employees/employee-form-modal";
-import type { JabatanListResponse, JabatanOption } from "@/components/jabatan/types";
-import type { Employee, EmployeeListResponse } from "@/components/employees/types";
-import { useToast } from "@/providers/toast-provider";
+import { apiFetch } from "@/shared/lib/auth";
+import { readError } from "@/shared/lib/api-error";
+import { Button } from "@/shared/components/ui/button";
+import { Modal } from "@/shared/components/ui/modal";
+import { Pagination } from "@/shared/components/ui/pagination";
+import { EmployeeToolbar } from "@/features/employees/components/employee-toolbar";
+import type { EmployeeFilters } from "@/features/employees/components/employee-toolbar";
+import { EmployeeTable } from "@/features/employees/components/employee-table";
+import { EmployeeDetailModal } from "@/features/employees/components/employee-detail-modal";
+import { EmployeeFormModal } from "@/features/employees/components/employee-form-modal";
+import type { JabatanListResponse, JabatanOption } from "@/features/jabatan/types";
+import type { Employee, EmployeeListResponse } from "@/features/employees/types";
+import { useToast } from "@/shared/providers/toast-provider";
 
 type Popup =
   | { mode: "detail"; id: number }

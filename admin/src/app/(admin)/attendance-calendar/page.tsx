@@ -1,20 +1,19 @@
 "use client";
 
+import { reportsApi } from "@/features/reports/api/reports-api";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
-import { apiFetch } from "@/lib/auth";
-import { readError } from "@/lib/api-error";
-import { todayISO } from "@/lib/dates";
-import { Button } from "@/components/ui/button";
-import { Toolbar } from "@/components/ui/toolbar";
-import { EmployeeSelect } from "@/components/employees/employee-select";
-import { monthGrid, monthLabel, shiftMonth } from "@/components/schedules/month-grid";
-import type { EmployeeLite } from "@/components/schedules/types";
-import { DayDetailModal } from "@/components/reports/day-detail-modal";
-import { FilterPopover, fieldLabelClass, selectClass } from "@/components/reports/filter-popover";
-import { useJabatanOptions } from "@/components/reports/use-jabatan-options";
-import type { CalendarDay, CalendarResponse } from "@/components/reports/types";
-import { useToast } from "@/providers/toast-provider";
+import { todayISO } from "@/shared/lib/dates";
+import { Button } from "@/shared/components/ui/button";
+import { Toolbar } from "@/shared/components/ui/toolbar";
+import { EmployeeSelect } from "@/features/employees/components/employee-select";
+import { monthGrid, monthLabel, shiftMonth } from "@/features/schedules/utils/month-grid";
+import type { EmployeeLite } from "@/features/schedules/types";
+import { DayDetailModal } from "@/features/reports/components/day-detail-modal";
+import { FilterPopover, fieldLabelClass, selectClass } from "@/shared/components/ui/filter-popover";
+import { useJabatanOptions } from "@/features/reports/hooks/use-jabatan-options";
+import type { CalendarDay } from "@/features/reports/types";
+import { useToast } from "@/shared/providers/toast-provider";
 
 const WEEKDAY_HEAD = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 
@@ -54,9 +53,7 @@ export default function AttendanceCalendarPage() {
     if (jabatanId) params.set("jabatanId", jabatanId);
     if (employeeId) params.set("userId", String(employeeId));
     try {
-      const response = await apiFetch(`/reports/calendar?${params.toString()}`);
-      if (!response.ok) throw new Error(await readError(response));
-      const body = (await response.json()) as CalendarResponse;
+      const body = await reportsApi.calendar(params);
       setDays(body.days);
     } catch (error) {
       setDays([]);
