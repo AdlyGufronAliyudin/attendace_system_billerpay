@@ -32,14 +32,14 @@ export const navigationGroups: NavigationGroupConfig[] = [
   {
     label: "Data Master",
     collapsible: true,
-    items: [{ label: "Data Users", href: "/employees", icon: Users }],
+    items: [{ label: "Data Pegawai", href: "/employees", icon: Users }],
   },
   {
     label: "Shift & Jadwal",
     collapsible: true,
     items: [
+      { label: "Penugasan Jadwal", href: "/shift_schedule", icon: CalendarClock },
       { label: "Kalender Jadwal", href: "/schedule_overview", icon: CalendarRange },
-      { label: "Shift & Jadwal", href: "/shift_schedule", icon: CalendarClock },
       { label: "Tukar Jadwal", href: "/schedule_swap", icon: ArrowLeftRight },
       { label: "Izin Pegawai", href: "/leave-requests", icon: FileCheck },
     ],

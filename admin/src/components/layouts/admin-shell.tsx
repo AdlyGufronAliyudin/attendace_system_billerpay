@@ -12,7 +12,7 @@ import { useToast } from "@/providers/toast-provider";
 
 const pageTitles: Record<string, string> = {
   "/dashboard": "Dashboard",
-  "/employees": "Data users",
+  "/employees": "Data Pegawai",
   "/attendance": "Kehadiran",
   "/reports": "Ringkasan",
   "/overtime": "Lembur",
@@ -20,7 +20,7 @@ const pageTitles: Record<string, string> = {
   "/leave-history": "Riwayat Izin & Sakit",
   "/attendance-calendar": "Kalender Kehadiran",
   "/audit-logs": "Riwayat Aktivitas & Audit Logs",
-  "/shift_schedule": "Shift & Jadwal",
+  "/shift_schedule": "Penugasan Jadwal",
   "/schedule_overview": "Kalender Jadwal",
   "/schedule_assignment": "Penugasan",
   "/schedule_swap": "Tukar Jadwal",

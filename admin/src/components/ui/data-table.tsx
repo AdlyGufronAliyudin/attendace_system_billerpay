@@ -50,7 +50,7 @@ export function DataTable<T>({
             {columns.map((column, columnIndex) => {
               const sticky = stickyProps(columns, columnIndex, "z-20");
               return (
-                <th key={column.key} style={sticky.style} className={`whitespace-nowrap bg-blue-600 px-4 py-1 text-[11px] font-semibold uppercase tracking-wide text-white first:rounded-l-lg last:rounded-r-lg ${column.className ?? ""} ${sticky.className}`}>
+                <th key={column.key} style={sticky.style} className={`whitespace-nowrap bg-blue-600 px-4 py-2  text-[11px] font-semibold uppercase tracking-wide text-white first:rounded-l-lg last:rounded-r-lg ${column.className ?? ""} ${sticky.className}`}>
                   {column.header}
                 </th>
               );

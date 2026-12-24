@@ -122,37 +122,31 @@ export function EmployeeTable({
     {
       key: "no",
       header: "No",
-      width: 56,
+      width: 56, 
       sticky: "left",
       stickyOffset: 0,
       render: (_row, index) => (page - 1) * limit + index + 1,
     },
     {
-      key: "nik",
-      header: "NIK",
-      width: 170,
+      key: "employeeCode",
+      header: "ID Pegawai",
+      width: 120,
       sticky: "left",
-      stickyOffset: 56,
-      render: (row) => <span className="block truncate font-medium tabular-nums text-slate-700">{row.profile?.nik ?? "-"}</span>,
+      stickyOffset: 0,
+      render: (row) => <span className="block truncate font-medium tabular-nums text-slate-700">{ row.employeeCode ?? "-"}</span>,
     },
     {
       key: "nama",
       header: "Nama Lengkap",
       width: 220,
       sticky: "left",
-      stickyOffset: 226,
+      stickyOffset: 0,
       render: (row) => (
         <span className="flex items-center gap-2">
           <EmployeeAvatar userId={row.id} photoKey={row.photoKey} name={row.nama} />
           <span className="min-w-0 truncate font-medium text-slate-800" title={row.nama}>{row.nama}</span>
         </span>
       ),
-    },
-    {
-      key: "employeeCode",
-      header: "ID Pegawai",
-      width: 120,
-      render: (row) => <span className="block truncate tabular-nums text-slate-600">{row.employeeCode}</span>,
     },
     {
       key: "jabatan",
@@ -162,6 +156,12 @@ export function EmployeeTable({
     },
     { key: "noHp", header: "No HP", width: 140, render: (row) => text(row.profile?.noHp) },
     { key: "pendidikan", header: "Pendidikan", width: 120, render: (row) => text(row.profile?.pendidikan) },
+    {
+      key: "nik",
+      header: "NIK",
+      width: 120,
+      render: (row) => <span className="block truncate tabular-nums text-slate-600">{row.profile?.nik}</span>,
+    },
     { key: "alamat", header: "Alamat", width: 240, render: (row) => text(row.profile?.alamat) },
     { key: "rtrw", header: "RT/RW", width: 100, render: (row) => text(formatRtRw(row.profile?.rt, row.profile?.rw)) },
     { key: "desa", header: "Desa", width: 150, render: (row) => text(row.profile?.desa) },
@@ -171,19 +171,14 @@ export function EmployeeTable({
     { key: "tanggalMasuk", header: "Tanggal Masuk", width: 140, render: (row) => text(row.profile?.tanggalMasuk ? formatDate(row.profile.tanggalMasuk) : null) },
     { key: "tanggalResign", header: "Tanggal Resign", width: 140, render: (row) => text(row.profile?.tanggalResign ? formatDate(row.profile.tanggalResign) : null) },
     { key: "lamaKerja", header: "Lama Kerja", width: 140, render: (row) => text(row.profile?.lamaKerja) },
-    {
-      key: "fingerprint",
-      header: "Fingerprint",
-      width: 110,
-      render: () => text(null),
-    },
+  
     {
       key: "status",
       header: "Status",
-      width: 100,
+      width: 130,
       render: (row) => (
         <Badge variant={row.isActive ? "success" : "default"}>
-          {row.isActive ? "Aktif" : "Nonaktif"}
+          {row.isActive ? "Aktif Bekerja" : "Sudah Resign"}
         </Badge>
       ),
     },
