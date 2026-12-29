@@ -33,13 +33,17 @@ export function useEmployeeForm({ employee, onSaved, onCancel, onDirty, onSaving
   const [removePhoto, setRemovePhoto] = useState(false);
   const photoInput = useRef<HTMLInputElement>(null);
   const [showPassword, setShowPassword] = useState(false);
-  const wilayah = useWilayah(employee?.profile);
+  const wilayah = useWilayah(employee?.profile ?? {});
+  const wilayahDomisili = useWilayah({
+    provinsi: employee?.profile?.domisiliProvinsi,
+    kabupaten: employee?.profile?.domisiliKabupaten,
+    kecamatan: employee?.profile?.domisiliKecamatan,
+    desa: employee?.profile?.domisiliDesa,
+    wilayahKode: employee?.profile?.domisiliWilayahKode,
+  });
 
   const [jabatanOptions, setJabatanOptions] = useState<JabatanOption[]>([]);
   const [manageJabatanOpen, setManageJabatanOpen] = useState(false);
-
-  const [sameAsKtp, setSameAsKtp] = useState(false);
-
 
   const [documents, setDocuments] = useState<EmployeeDocument[]>(
     employee?.documents ?? [],
@@ -236,6 +240,22 @@ export function useEmployeeForm({ employee, onSaved, onCancel, onDirty, onSaving
       return;
     }
 
+    // Saat "sama dengan KTP" dicentang, API yang mengosongkan alamat tinggal.
+    const domisiliPayload = () => {
+      if (form.domisiliSamaKtp) return {};
+      const area = wilayahDomisili.resolve();
+      return {
+        domisiliAlamat: form.domisiliAlamat.trim() || null,
+        domisiliRt: form.domisiliRt || null,
+        domisiliRw: form.domisiliRw || null,
+        domisiliProvinsi: area.provinsi,
+        domisiliKabupaten: area.kabupaten,
+        domisiliKecamatan: area.kecamatan,
+        domisiliDesa: area.desa,
+        domisiliWilayahKode: area.wilayahKode,
+      };
+    };
+
     const payload: Record<string, unknown> = {
       employeeCode: form.employeeCode,
       username: form.username,
@@ -248,6 +268,8 @@ export function useEmployeeForm({ employee, onSaved, onCancel, onDirty, onSaving
       alamat: form.alamat.trim() || null,
       rt: form.rt || null,
       rw: form.rw || null,
+      domisiliSamaKtp: form.domisiliSamaKtp,
+      ...domisiliPayload(),
       tanggalMasuk: form.tanggalMasuk || null,
       ...(isEdit ? { tanggalResign: form.tanggalResign || null } : {}),
       ...wilayah.resolve(),
@@ -301,5 +323,5 @@ export function useEmployeeForm({ employee, onSaved, onCancel, onDirty, onSaving
     }
   }
 
-  return { toast, isEdit, me, form, saving, photo, removePhoto, photoInput, showPassword, setShowPassword, wilayah, jabatanOptions, manageJabatanOpen, setManageJabatanOpen, sameAsKtp, setSameAsKtp, documents, pending, fileInputs, created, revealPassword, setRevealPassword, handleJabatanChanged, set, digits, choosePhoto, clearPhoto, addPending, clearPending, removeDocument, handleSubmit, employee, onSaved, onCancel, onDirty };
+  return { toast, isEdit, me, form, saving, photo, removePhoto, photoInput, showPassword, setShowPassword, wilayah, wilayahDomisili, jabatanOptions, manageJabatanOpen, setManageJabatanOpen, documents, pending, fileInputs, created, revealPassword, setRevealPassword, handleJabatanChanged, set, digits, choosePhoto, clearPhoto, addPending, clearPending, removeDocument, handleSubmit, employee, onSaved, onCancel, onDirty };
 }

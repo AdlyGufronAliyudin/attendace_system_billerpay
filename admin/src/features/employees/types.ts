@@ -25,6 +25,15 @@ export type EmployeeProfile = {
   wilayahKode: string | null;
   rt: string | null;
   rw: string | null;
+  domisiliSamaKtp: boolean;
+  domisiliAlamat: string | null;
+  domisiliProvinsi: string | null;
+  domisiliKabupaten: string | null;
+  domisiliKecamatan: string | null;
+  domisiliDesa: string | null;
+  domisiliWilayahKode: string | null;
+  domisiliRt: string | null;
+  domisiliRw: string | null;
   tanggalMasuk: string | null;
   tanggalResign: string | null;
   lamaKerja: string | null;

@@ -34,6 +34,10 @@ export type FormState = {
   alamat: string;
   rt: string;
   rw: string;
+  domisiliSamaKtp: boolean;
+  domisiliAlamat: string;
+  domisiliRt: string;
+  domisiliRw: string;
   tanggalMasuk: string;
   tanggalResign: string;
 };
@@ -55,6 +59,10 @@ export function initialState(employee?: Employee): FormState {
     alamat: profile?.alamat ?? "",
     rt: profile?.rt ?? "",
     rw: profile?.rw ?? "",
+    domisiliSamaKtp: profile?.domisiliSamaKtp ?? false,
+    domisiliAlamat: profile?.domisiliAlamat ?? "",
+    domisiliRt: profile?.domisiliRt ?? "",
+    domisiliRw: profile?.domisiliRw ?? "",
     tanggalMasuk: profile?.tanggalMasuk ?? "",
     tanggalResign: profile?.tanggalResign ?? "",
   };

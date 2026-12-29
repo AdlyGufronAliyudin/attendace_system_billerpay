@@ -101,15 +101,28 @@ model UserProfile {
   nik           String    @unique @db.VarChar(16)
   noHp          String?   @db.VarChar(20)
   pendidikan    String?   @db.VarChar(20)
+  /// Alamat sesuai KTP.
   alamat        String?   @db.VarChar(255)
   provinsi      String?   @db.VarChar(100)
   kabupaten     String?   @db.VarChar(100)
   kecamatan     String?   @db.VarChar(100)
   desa          String?   @db.VarChar(100)
-  /// Kode desa 10 digit; empat level wilayah di atasnya diturunkan dari awalan kode ini.
+  /// Kode wilayah terdalam yang dipilih (2/4/7/10 digit); level di atasnya adalah awalan kode ini.
   wilayahKode   String?   @db.VarChar(10)
   rt            String?   @db.VarChar(3)
   rw            String?   @db.VarChar(3)
+
+  /// true: alamat tempat tinggal mengikuti alamat KTP, kolom domisili* dikosongkan.
+  domisiliSamaKtp     Boolean @default(false)
+  domisiliAlamat      String? @db.VarChar(255)
+  domisiliProvinsi    String? @db.VarChar(100)
+  domisiliKabupaten   String? @db.VarChar(100)
+  domisiliKecamatan   String? @db.VarChar(100)
+  domisiliDesa        String? @db.VarChar(100)
+  domisiliWilayahKode String? @db.VarChar(10)
+  domisiliRt          String? @db.VarChar(3)
+  domisiliRw          String? @db.VarChar(3)
+
   tanggalMasuk  DateTime? @db.Date
   tanggalResign DateTime? @db.Date
   createdAt     DateTime  @default(now())

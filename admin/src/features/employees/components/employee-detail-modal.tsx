@@ -13,28 +13,24 @@ import type { Employee } from "@/features/employees/types";
 import { useEmployee } from "@/features/employees/hooks/use-employee";
 import {
   documentTypeLabel,
+  domisiliAddressFields,
+  ktpAddressFields,
   formatDate,
   formatFileSize,
-  formatRtRw,
   openEmployeeDocument,
   roleLabel,
 } from "@/features/employees/utils/utils";
 
-const tabs = [
-  "Kepegawaian",
-  "Data Pribadi",
-  "Dokumen",
-  "Account",
-] as const;
+const tabs = ["Kepegawaian", "Data Pribadi", "Dokumen", "Account"] as const;
 type Tab = (typeof tabs)[number];
 
 function Fields({ fields }: { fields: [string, ReactNode][] }) {
   return (
-    <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+    <dl className="grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2">
       {fields.map(([label, value]) => (
         <div key={label} className="min-w-0">
-          <dt className="text-xs text-slate-500">{label}</dt>
-          <dd className="mt-1 break-words text-sm font-medium text-slate-800">
+          <dt className="text-[11px] text-slate-500">{label}</dt>
+          <dd className="mt-0.5 break-words text-[11px] font-medium text-slate-800">
             {value || "-"}
           </dd>
         </div>
@@ -51,8 +47,8 @@ function FieldGroup({
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-3">
-      <h4 className="border-b border-slate-100 pb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+    <div className="space-y-2.5">
+      <h4 className="border-b border-slate-100 pb-1 !text-[10px] font-semibold uppercase tracking-wider text-slate-400">
         {title}
       </h4>
       {children}
@@ -87,30 +83,33 @@ export function EmployeeDetailModal({
           {loading ? (
             <LoadingSpinner />
           ) : (
-            <p className="text-sm text-slate-500">
+            <p className="text-xs text-slate-500">
               {error ?? "Pegawai tidak ditemukan."}
             </p>
           )}
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col gap-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
           <article className="overflow-hidden rounded-xl border border-brand-200">
-            <div className="flex flex-col gap-5 bg-brand-50/40 p-4 md:flex-row">
-              <div className="flex w-full shrink-0 flex-col items-center gap-2 text-center md:w-44">
+            <div className="flex flex-col gap-4 bg-brand-50/40 p-3.5 md:flex-row">
+              <div className="flex w-full shrink-0 flex-col items-center gap-1.5 text-center md:w-40">
                 <EmployeeAvatar
                   userId={employee.id}
                   photoKey={employee.photoKey}
                   name={employee.nama}
-                  className="aspect-[3/4] w-36 rounded-lg border border-slate-200 md:w-full"
+                  className="aspect-[3/4] w-32 rounded-lg border border-slate-200 md:w-full"
                 />
-                <p className="break-words text-sm font-semibold uppercase text-slate-800">
+                <p className="mt-0.5 break-words text-xs font-semibold uppercase leading-snug text-slate-800">
                   {employee.nama}
                 </p>
 
-                <p className="text-xs text-slate-500">
+                <p className="text-[11px] text-slate-500">
                   {employee.jabatan?.name ?? "Jabatan belum diatur"}
                 </p>
-                <Badge variant={employee.isActive ? "success" : "default"}>
+                <Badge
+                  variant={employee.isActive ? "success" : "default"}
+                  className="!text-[10px]"
+                >
                   {employee.isActive ? "aktif bekerja" : "sudah resign"}
                 </Badge>
               </div>
@@ -127,7 +126,7 @@ export function EmployeeDetailModal({
                       role="tab"
                       aria-selected={tab === item}
                       onClick={() => setTab(item)}
-                      className={`shrink-0 border-b-2 px-3 py-3 text-xs font-medium ${
+                      className={`shrink-0 border-b-2 px-2.5 py-2 !text-[11px] font-medium ${
                         tab === item
                           ? "border-brand-600 text-brand-700"
                           : "border-transparent text-slate-500 hover:text-slate-800"
@@ -138,11 +137,7 @@ export function EmployeeDetailModal({
                   ))}
                 </div>
 
-                {/* Tinggi dikunci (h-72) + overflow-y-auto agar tidak bouncing dan bisa di-scroll */}
-                <div
-                  role="tabpanel"
-                  className="h-72 overflow-y-auto p-4"
-                >
+                <div role="tabpanel" className="h-72 overflow-y-auto p-3.5">
                   {tab === "Kepegawaian" && (
                     <Fields
                       fields={[
@@ -156,7 +151,7 @@ export function EmployeeDetailModal({
                   )}
 
                   {tab === "Data Pribadi" && (
-                    <div className="space-y-6">
+                    <div className="space-y-5">
                       <FieldGroup title="Data Pribadi">
                         <Fields
                           fields={[
@@ -169,35 +164,18 @@ export function EmployeeDetailModal({
                       </FieldGroup>
 
                       <FieldGroup title="Alamat KTP">
-                        <Fields
-                          fields={[
-                            ["Alamat", profile?.alamat],
-                            ["RT/RW", formatRtRw(profile?.rt, profile?.rw)],
-                            ["Desa/Kelurahan", profile?.desa],
-                            ["Kecamatan", profile?.kecamatan],
-                            ["Kabupaten/Kota", profile?.kabupaten],
-                            ["Provinsi", profile?.provinsi],
-                          ]}
-                        />
+                        <Fields fields={ktpAddressFields(profile)} />
                       </FieldGroup>
-                       <FieldGroup title="Alamat Tempat Tinggal">
-                      <Fields
-                        fields={[
-                          ["Alamat", profile?.alamat],
-                          ["RT/RW", formatRtRw(profile?.rt, profile?.rw)],
-                          ["Desa/Kelurahan", profile?.desa],
-                          ["Kecamatan", profile?.kecamatan],
-                          ["Kabupaten/Kota", profile?.kabupaten],
-                          ["Provinsi", profile?.provinsi],
-                        ]}
-                      />
-                    </FieldGroup>
+
+                      <FieldGroup title="Alamat Tempat Tinggal">
+                        <Fields fields={domisiliAddressFields(profile)} />
+                      </FieldGroup>
                     </div>
                   )}
 
                   {tab === "Dokumen" &&
                     (documents.length === 0 ? (
-                      <p className="text-sm text-slate-500">
+                      <p className="text-[11px] text-slate-500">
                         Belum ada dokumen. Tambahkan lewat Ubah Data.
                       </p>
                     ) : (
@@ -205,17 +183,17 @@ export function EmployeeDetailModal({
                         {documents.map((document) => (
                           <li
                             key={document.id}
-                            className="flex items-center gap-3 py-2 text-sm"
+                            className="flex items-center gap-2.5 py-2"
                           >
                             <FileText
-                              size={16}
+                              size={14}
                               className="shrink-0 text-slate-500"
                             />
                             <div className="min-w-0 flex-1">
-                              <p className="font-medium text-slate-700">
+                              <p className="text-[11px] font-medium text-slate-700">
                                 {documentTypeLabel[document.type]}
                               </p>
-                              <p className="truncate text-xs text-slate-500">
+                              <p className="truncate text-[10px] text-slate-500">
                                 {document.originalName} (
                                 {formatFileSize(document.size)})
                               </p>
@@ -223,6 +201,7 @@ export function EmployeeDetailModal({
                             <Button
                               size="sm"
                               variant="secondary"
+                              className="!h-7 !px-2.5 !text-[11px]"
                               onClick={() =>
                                 void openEmployeeDocument(
                                   employee.id,
@@ -256,12 +235,10 @@ export function EmployeeDetailModal({
           </article>
 
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            <div className="flex">
-              <Button onClick={onEdit} className="!text-sm">
-                <Pencil size={11} />
-                Ubah
-              </Button>
-            </div>
+            <Button onClick={onEdit} className="!h-8 !px-3 !text-xs">
+              <Pencil size={11} />
+              Ubah
+            </Button>
           </div>
         </div>
       )}

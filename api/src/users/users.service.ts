@@ -49,6 +49,15 @@ const profileSelect = {
   wilayahKode: true,
   rt: true,
   rw: true,
+  domisiliSamaKtp: true,
+  domisiliAlamat: true,
+  domisiliProvinsi: true,
+  domisiliKabupaten: true,
+  domisiliKecamatan: true,
+  domisiliDesa: true,
+  domisiliWilayahKode: true,
+  domisiliRt: true,
+  domisiliRw: true,
   tanggalMasuk: true,
   tanggalResign: true,
 } satisfies Prisma.UserProfileSelect;
@@ -73,6 +82,17 @@ const textFields = [
   'wilayahKode',
   'rt',
   'rw',
+] as const;
+
+const domisiliFields = [
+  'domisiliAlamat',
+  'domisiliProvinsi',
+  'domisiliKabupaten',
+  'domisiliKecamatan',
+  'domisiliDesa',
+  'domisiliWilayahKode',
+  'domisiliRt',
+  'domisiliRw',
 ] as const;
 
 const userSelect = {
@@ -247,7 +267,7 @@ export class UsersService {
       }
     }
 
-    const profileData = this.buildProfileData(dto);
+    const profileData = this.buildProfileData(dto, existing.profile?.domisiliSamaKtp);
     if (dto.nik !== undefined) unique.nik = dto.nik;
     if (dto.nik !== undefined || Object.keys(profileData).length > 0) {
       const nik = dto.nik ?? existing.profile?.nik;
@@ -457,11 +477,22 @@ export class UsersService {
     return { message: 'Dokumen dihapus' };
   }
 
-  private buildProfileData(dto: ProfileFieldsDto) {
+  private buildProfileData(dto: ProfileFieldsDto, currentSamaKtp = false) {
     const data: Omit<Prisma.UserProfileCreateWithoutUserInput, 'nik'> = {};
     for (const field of textFields) {
       const value = dto[field];
       if (value !== undefined) data[field] = value?.trim() || null;
+    }
+    if (dto.domisiliSamaKtp !== undefined) data.domisiliSamaKtp = dto.domisiliSamaKtp;
+    const samaKtp = dto.domisiliSamaKtp ?? currentSamaKtp;
+    for (const field of domisiliFields) {
+      const value = dto[field];
+      // Bila sama dengan KTP, alamat tinggal tidak disimpan dobel agar tidak bisa berbeda.
+      if (samaKtp) {
+        if (dto.domisiliSamaKtp || value !== undefined) data[field] = null;
+      } else if (value !== undefined) {
+        data[field] = value?.trim() || null;
+      }
     }
     if (dto.tanggalMasuk !== undefined) {
       data.tanggalMasuk = dto.tanggalMasuk ? parseDateOnly(dto.tanggalMasuk, 'Tanggal masuk') : null;

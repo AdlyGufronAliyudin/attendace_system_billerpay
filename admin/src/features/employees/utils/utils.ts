@@ -1,5 +1,5 @@
 import { employeesApi } from "@/features/employees/api/employees-api";
-import type { DocumentType, EmployeeDocument, EmployeeRole } from "@/features/employees/types";
+import type { DocumentType, EmployeeDocument, EmployeeProfile, EmployeeRole } from "@/features/employees/types";
 
 export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 export const DOCUMENT_ACCEPT = ".jpg,.jpeg,.png,.pdf";
@@ -32,6 +32,29 @@ export function formatFileSize(bytes: number) {
 
 export function formatRtRw(rt: string | null | undefined, rw: string | null | undefined) {
   return rt || rw ? `${rt || "-"}/${rw || "-"}` : "-";
+}
+
+export function ktpAddressFields(profile: EmployeeProfile | null | undefined): [string, string | null | undefined][] {
+  return [
+    ["Alamat", profile?.alamat],
+    ["RT/RW", formatRtRw(profile?.rt, profile?.rw)],
+    ["Desa/Kelurahan", profile?.desa],
+    ["Kecamatan", profile?.kecamatan],
+    ["Kabupaten/Kota", profile?.kabupaten],
+    ["Provinsi", profile?.provinsi],
+  ];
+}
+
+export function domisiliAddressFields(profile: EmployeeProfile | null | undefined): [string, string | null | undefined][] {
+  if (profile?.domisiliSamaKtp) return [["Keterangan", "Sama dengan alamat KTP"]];
+  return [
+    ["Alamat", profile?.domisiliAlamat],
+    ["RT/RW", formatRtRw(profile?.domisiliRt, profile?.domisiliRw)],
+    ["Desa/Kelurahan", profile?.domisiliDesa],
+    ["Kecamatan", profile?.domisiliKecamatan],
+    ["Kabupaten/Kota", profile?.domisiliKabupaten],
+    ["Provinsi", profile?.domisiliProvinsi],
+  ];
 }
 
 export async function openEmployeeDocument(userId: number, document: EmployeeDocument) {

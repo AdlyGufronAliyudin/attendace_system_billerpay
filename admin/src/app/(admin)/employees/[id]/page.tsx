@@ -13,9 +13,10 @@ import { EmployeeState } from "@/features/employees/components/employee-state";
 import { useEmployee } from "@/features/employees/hooks/use-employee";
 import {
   documentTypeLabel,
+  domisiliAddressFields,
+  ktpAddressFields,
   formatDate,
   formatFileSize,
-  formatRtRw,
   openEmployeeDocument,
   roleLabel,
 } from "@/features/employees/utils/utils";
@@ -102,17 +103,8 @@ export default function EmployeeDetailPage() {
             ["Pendidikan terakhir", profile?.pendidikan],
           ]}
         />
-        <Section
-          title="Alamat"
-          fields={[
-            ["Provinsi", profile?.provinsi],
-            ["Kabupaten/Kota", profile?.kabupaten],
-            ["Kecamatan", profile?.kecamatan],
-            ["Desa/Kelurahan", profile?.desa],
-            ["Alamat", profile?.alamat],
-            ["RT/RW", formatRtRw(profile?.rt, profile?.rw)],
-          ]}
-        />
+        <Section title="Alamat KTP" fields={ktpAddressFields(profile)} />
+        <Section title="Alamat tempat tinggal" fields={domisiliAddressFields(profile)} />
         <Section
           title="Kepegawaian"
           fields={[

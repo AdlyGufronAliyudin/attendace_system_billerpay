@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { EmployeeProfile } from "@/features/employees/types";
 
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000"
@@ -66,12 +65,16 @@ const codeLength: Record<WilayahLevel, number> = {
   village: 10,
 };
 
-const profileField = {
+const nameField = {
   province: "provinsi",
   regency: "kabupaten",
   district: "kecamatan",
   village: "desa",
 } as const;
+
+export type WilayahValue = Partial<
+  Record<(typeof nameField)[WilayahLevel] | "wilayahKode", string | null>
+>;
 
 type Codes = Record<WilayahLevel, string>;
 type Options = Record<WilayahLevel, WilayahOption[]>;
@@ -87,21 +90,23 @@ const toDigits = (code: string) => code.replace(/\D/g, "");
 
 function deriveCodes(code: string | null | undefined): Codes {
   const full = toDigits(code ?? "");
-  const valid = full.length === codeLength.village ? full : "";
+  const take = (level: WilayahLevel) =>
+    full.length >= codeLength[level] ? full.slice(0, codeLength[level]) : "";
 
   return {
-    province: valid.slice(0, codeLength.province),
-    regency: valid.slice(0, codeLength.regency),
-    district: valid.slice(0, codeLength.district),
-    village: valid,
+    province: take("province"),
+    regency: take("regency"),
+    district: take("district"),
+    village: take("village"),
   };
 }
 
-export function useWilayah(profile?: EmployeeProfile | null) {
+export function useWilayah(saved: WilayahValue) {
   const [initial] = useState(() => ({
-    codes: deriveCodes(profile?.wilayahKode),
-    profile,
+    codes: deriveCodes(saved.wilayahKode),
+    saved,
   }));
+  const [touched, setTouched] = useState(false);
 
   const [codes, setCodes] = useState<Codes>(initial.codes);
   const [options, setOptions] = useState<Options>(emptyOptions);
@@ -213,33 +218,53 @@ export function useWilayah(profile?: EmployeeProfile | null) {
     });
 
     setError(false);
+    setTouched(true);
   }
 
-  function resolve() {
-    const names = Object.fromEntries(
-      levels.map((level) => {
-        const code = codes[level];
-        const name =
-          effectiveOptions[level].find((item) => item.id === code)?.name ??
-          (code && code === initial.codes[level]
-            ? initial.profile?.[profileField[level]]
-            : null) ??
-          null;
+  function resolve(): WilayahValue {
+    // Pilihan tidak diubah: kembalikan data tersimpan apa adanya, termasuk
+    // data lama yang punya nama wilayah tetapi belum punya kode.
+    if (!touched) {
+      const { wilayahKode, provinsi, kabupaten, kecamatan, desa } = initial.saved;
+      return {
+        provinsi: provinsi ?? null,
+        kabupaten: kabupaten ?? null,
+        kecamatan: kecamatan ?? null,
+        desa: desa ?? null,
+        wilayahKode: wilayahKode ?? null,
+      };
+    }
 
-        return [profileField[level], name];
-      }),
-    ) as Record<(typeof profileField)[WilayahLevel], string | null>;
+    const names: WilayahValue = {};
+    for (const level of levels) {
+      const code = codes[level];
+      names[nameField[level]] =
+        effectiveOptions[level].find((item) => item.id === code)?.name ??
+        (code && code === initial.codes[level]
+          ? initial.saved[nameField[level]]
+          : null) ??
+        null;
+    }
 
-    return {
-      ...names,
-      wilayahKode: codes.village || null,
-    };
+    const deepest = [...levels].reverse().find((level) => codes[level]);
+    return { ...names, wilayahKode: deepest ? codes[deepest] : null };
   }
+
+  // Nama tersimpan yang tidak bisa ditampilkan di dropdown karena tanpa kode.
+  const unmatched =
+    !touched && !initial.codes.province
+      ? levels
+          .map((level) => initial.saved[nameField[level]])
+          .filter(Boolean)
+          .reverse()
+          .join(", ")
+      : "";
 
   return {
     codes,
     options: effectiveOptions,
     error,
+    unmatched,
     select,
     resolve,
   };

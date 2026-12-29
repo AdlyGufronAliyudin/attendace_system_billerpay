@@ -159,7 +159,7 @@ export function EmployeeTable({
       width: 120,
       render: (row) => <span className="block truncate tabular-nums text-slate-600">{row.profile?.nik}</span>,
     },
-    { key: "alamat", header: "Alamat", width: 240, render: (row) => text(row.profile?.alamat) },
+    { key: "alamat", header: "Alamat KTP", width: 240, render: (row) => text(row.profile?.alamat) },
     { key: "rtrw", header: "RT/RW", width: 100, render: (row) => text(formatRtRw(row.profile?.rt, row.profile?.rw)) },
     { key: "desa", header: "Desa", width: 150, render: (row) => text(row.profile?.desa) },
     { key: "kecamatan", header: "Kecamatan", width: 150, render: (row) => text(row.profile?.kecamatan) },
