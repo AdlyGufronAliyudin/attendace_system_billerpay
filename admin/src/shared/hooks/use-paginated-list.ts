@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toErrorMessage } from "@/shared/api/api-client";
 import { useDebouncedValue } from "@/shared/hooks/use-debounced-search";
 import { useToast } from "@/shared/providers/toast-provider";
@@ -27,16 +27,21 @@ export function usePaginatedList<T, F extends object>(
   const [refreshKey, setRefreshKey] = useState(0);
   const debouncedSearch = useDebouncedValue(search, () => setPage(1));
 
+  const requestId = useRef(0);
+
   const load = useCallback(async () => {
+    const current = ++requestId.current;
     setLoading(true);
     try {
       const result = await fetcher({ ...filters, page, limit, search: debouncedSearch });
+      if (current !== requestId.current) return;
       setItems(result.data);
       setMeta(result.meta);
     } catch (error) {
+      if (current !== requestId.current) return;
       toast({ type: "error", title: errorTitle, description: toErrorMessage(error, "Periksa koneksi API.") });
     } finally {
-      setLoading(false);
+      if (current === requestId.current) setLoading(false);
     }
   }, [fetcher, filters, page, limit, debouncedSearch, errorTitle, toast]);
 

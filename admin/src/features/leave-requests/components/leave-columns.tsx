@@ -10,13 +10,13 @@ type Options = { offset: number; onSelect: (item: LeaveItem) => void };
 
 export function getLeaveRequestColumns({ offset, onSelect }: Options): DataTableColumn<LeaveItem>[] {
   return [
-    { key: "no", header: "No", className: "w-[5%]", render: (_row, index) => offset + index + 1 },
-    { key: "user", header: "Pegawai", className: "w-[22%]", render: (row) => <EmployeeCell user={row.user} /> },
-    { key: "type", header: "Jenis", className: "w-[9%]", render: (row) => <span className="text-slate-600">{leaveTypeLabel[row.type]}</span> },
-    { key: "date", header: "Tanggal Izin", className: "w-[20%]", render: (row) => <span className="text-slate-600">{formatDateRangeID(row.startDate, row.endDate)}</span> },
-    { key: "created", header: "Diajukan", className: "w-[15%]", render: (row) => <span className="text-slate-500">{formatDateTimeID(row.createdAt)}</span> },
-    { key: "status", header: "Status", className: "w-[11%]", render: (row) => <Badge variant={leaveStatusVariant[row.status]}>{leaveStatusLabel[row.status]}</Badge> },
-    { key: "aksi", header: "Aksi", className: "w-[10%] text-center", render: (row) => <Button size="sm" variant={row.status === "PENDING" ? "primary" : "secondary"} onClick={() => onSelect(row)}>{row.status === "PENDING" ? "Periksa" : "Detail"}</Button> },
+    { key: "no", header: "No", width: 56, sticky: "left", render: (_row, index) => offset + index + 1 },
+    { key: "user", header: "Pegawai", width: 240, render: (row) => <EmployeeCell user={row.user} /> },
+    { key: "type", header: "Jenis", width: 110, render: (row) => <span className="text-slate-600">{leaveTypeLabel[row.type]}</span> },
+    { key: "date", header: "Tanggal Izin", width: 220, render: (row) => <span className="text-slate-600">{formatDateRangeID(row.startDate, row.endDate)}</span> },
+    { key: "created", header: "Diajukan", width: 180, render: (row) => <span className="text-slate-500">{formatDateTimeID(row.createdAt)}</span> },
+    { key: "status", header: "Status", width: 120, render: (row) => <Badge variant={leaveStatusVariant[row.status]}>{leaveStatusLabel[row.status]}</Badge> },
+    { key: "aksi", header: "Aksi", width: 110, sticky: "right", className: "text-center", render: (row) => <Button size="sm" variant={row.status === "PENDING" ? "primary" : "secondary"} onClick={() => onSelect(row)}>{row.status === "PENDING" ? "Periksa" : "Detail"}</Button> },
   ];
 }
 

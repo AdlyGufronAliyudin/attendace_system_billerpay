@@ -53,3 +53,13 @@ export function formatDateTimeID(value: string) {
 export function formatDateRangeID(start: string, end: string) {
   return start === end ? formatDateID(start) : `${formatDateID(start)} - ${formatDateID(end)}`;
 }
+
+/** "2026-12" -> "Desember 2026". */
+export function monthLabel(month: string, options: Intl.DateTimeFormatOptions = { month: "long", year: "numeric" }) {
+  return parseISODate(`${month}-01`).toLocaleDateString("id-ID", options);
+}
+
+export function shiftMonth(month: string, amount: number) {
+  const anchor = parseISODate(`${month}-01`);
+  return toISODate(new Date(anchor.getFullYear(), anchor.getMonth() + amount, 1)).slice(0, 7);
+}

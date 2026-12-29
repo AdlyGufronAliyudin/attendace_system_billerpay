@@ -1,17 +1,8 @@
-import { addDays, eachISODate, endOfMonth, parseISODate, startOfMonth, startOfWeek, toISODate } from "@/shared/lib/dates";
+import { addDays, eachISODate, endOfMonth, parseISODate, startOfMonth, startOfWeek } from "@/shared/lib/dates";
 
 export function monthGrid(month: string) {
   const anchor = parseISODate(`${month}-01`);
   return eachISODate(startOfWeek(startOfMonth(anchor)), addDays(startOfWeek(endOfMonth(anchor)), 6));
-}
-
-export function shiftMonth(month: string, amount: number) {
-  const anchor = parseISODate(`${month}-01`);
-  return toISODate(new Date(anchor.getFullYear(), anchor.getMonth() + amount, 1)).slice(0, 7);
-}
-
-export function monthLabel(month: string, options: Intl.DateTimeFormatOptions = { month: "long", year: "numeric" }) {
-  return parseISODate(`${month}-01`).toLocaleDateString("id-ID", options);
 }
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;

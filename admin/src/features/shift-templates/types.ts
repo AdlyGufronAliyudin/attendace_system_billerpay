@@ -158,10 +158,7 @@ export function rangeSpan(startDate: string, endDate: string) {
   return { days, weeks: Math.ceil(days / 7), label: formatRange(startDate, endDate) };
 }
 
-export function monthLabel(value: string) {
-  const [year, month] = value.split("-").map(Number);
-  return new Date(year, month - 1, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
-}
+export { monthLabel } from "@/shared/lib/dates";
 
 export function lastDayOfMonth(month: string) {
   const [year, value] = month.split("-").map(Number);

@@ -26,7 +26,7 @@ export function ValidityPicker({ form, onChange, disabled }: { form: FormValues;
     ? "Pilih masa berlaku"
     : form.pattern === "MONTHLY"
       ? (form.startMonth === form.endMonth ? monthLabel(form.startMonth) : `${monthLabel(form.startMonth)} – ${monthLabel(form.endMonth)}`)
-      : form.pattern === "YEARLY" ? `Tahun ${form.year}` : formatRange(range!.start, range!.end);
+      : formatRange(range!.start, range!.end);
 
   return (
     <div ref={box} className="relative w-full">
@@ -70,11 +70,6 @@ export function ValidityPicker({ form, onChange, disabled }: { form: FormValues;
                 <input type="month" min={form.startMonth} value={form.endMonth} onChange={(event) => onChange({ endMonth: event.target.value })} className={fieldClass} />
               </label>
             </div>
-          )}
-          {form.pattern === "YEARLY" && (
-            <label className="block space-y-1.5 text-xs font-medium text-slate-600">Tahun
-              <input type="number" min={2000} max={2100} step={1} value={form.year} onChange={(event) => onChange({ year: event.target.value })} className={fieldClass} />
-            </label>
           )}
           <div className="flex justify-end"><Button type="button" size="sm" onClick={() => setOpen(false)}>Selesai</Button></div>
         </div>

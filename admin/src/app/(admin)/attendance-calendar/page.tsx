@@ -1,6 +1,6 @@
 "use client";
 
-import { MonthNavigator } from "@/features/schedules/components/month-navigator";
+import { MonthNavigator } from "@/shared/components/calendar/month-navigator";
 import { reportsApi } from "@/features/reports/api/reports-api";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { todayISO } from "@/shared/lib/dates";

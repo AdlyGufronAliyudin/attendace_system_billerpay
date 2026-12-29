@@ -6,13 +6,17 @@ import { toErrorMessage } from "@/shared/api/api-client";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Eraser } from "lucide-react";
 import { addDays, eachISODate, parseISODate, toISODate, todayISO } from "@/shared/lib/dates";
+import { BlankCell, CalendarGrid, CELL_MIN_HEIGHT, CELL_RADIUS, DayNumber } from "@/shared/components/calendar/calendar-grid";
 import { Button } from "@/shared/components/ui/button";
+import { fieldClass } from "@/shared/components/ui/field-styles";
+import { SegmentedTabs } from "@/shared/components/ui/segmented-tabs";
 import { Modal } from "@/shared/components/ui/modal";
 import { cloneDrafts, contrastText, draftError, draftToInput, newShiftDraft } from "@/features/shift-templates/types";
 import type { ShiftDraft } from "@/features/shift-templates/types";
 import { ShiftInlineEditor } from "@/features/shift-templates/components/shift-inline-editor";
 import { useToast } from "@/shared/providers/toast-provider";
-import { datesOfMonth, monthGrid, monthLabel } from "@/features/schedules/utils/month-grid";
+import { datesOfMonth, monthGrid } from "@/features/schedules/utils/month-grid";
+import { monthLabel } from "@/shared/lib/dates";
 import type { EmployeeLite } from "@/features/schedules/types";
 
 export type ManualPattern = "WEEKLY" | "MONTHLY" | "YEARLY";
@@ -22,7 +26,6 @@ type Brush = "SHIFT" | "OFF" | "ERASE";
 
 const MAX_SLOTS = 366;
 const WEEKDAY_LONG = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
-const WEEKDAY_HEAD = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 
 const PATTERNS: { value: ManualPattern; label: string; hint: string }[] = [
   { value: "WEEKLY", label: "Mingguan", hint: "Satu pola 7 hari yang diulang setiap minggu pada rentang tanggal." },
@@ -45,19 +48,19 @@ function SlotChips({ slot }: { slot: Slot }) {
 function DatePainter({ month, map, onPaint, canPaint }: { month: string; map: Record<string, Slot>; onPaint: (date: string) => void; canPaint: boolean }) {
   const grid = useMemo(() => monthGrid(month), [month]);
   return (
-    <div className="grid grid-cols-7 gap-1 text-center">
-      {WEEKDAY_HEAD.map((label, index) => <span key={label} className={`pb-1 text-micro font-semibold uppercase tracking-wide ${index >= 5 ? "text-red-400" : "text-slate-500"}`}>{label}</span>)}
+    <CalendarGrid>
       {grid.map((date) => {
-        if (!date.startsWith(month)) return <span key={date} aria-hidden="true" />;
+        const day = Number(date.slice(8));
+        if (!date.startsWith(month)) return <BlankCell key={date} />;
         const slot = map[date];
         return (
-          <button key={date} type="button" onClick={() => onPaint(date)} disabled={!canPaint} className={`flex min-h-[3.5rem] flex-col items-center gap-0.5 rounded-lg border px-0.5 pb-1 pt-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed ${slot ? "border-brand-200 bg-brand-50/50" : "border-slate-100 hover:border-brand-300 hover:bg-brand-50/40"}`}>
-            <span className="text-micro font-semibold tabular-nums text-slate-600">{Number(date.slice(8))}</span>
-            {slot && <SlotChips slot={slot} />}
+          <button key={date} type="button" onClick={() => onPaint(date)} disabled={!canPaint} className={`flex ${CELL_MIN_HEIGHT} ${CELL_RADIUS} flex-col items-start gap-1 border p-1.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed ${slot ? "border-brand-200 bg-brand-50" : "border-dashed border-slate-300 bg-white hover:border-brand-400 hover:bg-brand-50/50"}`}>
+            <DayNumber day={day} />
+            {slot && <span className="mt-auto flex w-full"><SlotChips slot={slot} /></span>}
           </button>
         );
       })}
-    </div>
+    </CalendarGrid>
   );
 }
 
@@ -198,7 +201,6 @@ export function UserManualTemplateModal({
     }
   }
 
-  const inputClass = "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100";
   const patternHint = PATTERNS.find((item) => item.value === pattern)?.hint;
   const tooMany = slots.length > MAX_SLOTS;
 
@@ -206,21 +208,17 @@ export function UserManualTemplateModal({
     <>
       <Modal open={open && Boolean(user)} onClose={() => !saving && onClose()} title="Penugasan Manual" description={user ? `Template khusus untuk ${user.nama} · ${user.employeeCode}` : undefined} width="max-w-3xl" closeDisabled={saving}>
         <div className="space-y-4">
-          <div role="tablist" className="inline-flex rounded-lg border border-slate-200 p-0.5 text-sm">
-            {PATTERNS.map((item) => (
-              <button key={item.value} type="button" role="tab" aria-selected={pattern === item.value} disabled={saving} onClick={() => setPattern(item.value)} className={`rounded-md px-4 py-1.5 font-medium ${pattern === item.value ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}>{item.label}</button>
-            ))}
-          </div>
+          <SegmentedTabs options={PATTERNS} value={pattern} onChange={(value) => { if (!saving) setPattern(value); }} />
           <p className="text-xs text-slate-500">{patternHint} Hasilnya disimpan sebagai penugasan manual dan menimpa template jabatan pada tanggal terkait.</p>
 
           {pattern === "WEEKLY" && (
             <div className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className="space-y-1.5 text-xs font-medium text-slate-600">Berlaku mulai<RequiredMark />
-                  <input type="date" required value={startDate} disabled={saving} onChange={(event) => { setStartDate(event.target.value); if (endDate < event.target.value) setEndDate(event.target.value); }} className={inputClass} />
+                  <input type="date" required value={startDate} disabled={saving} onChange={(event) => { setStartDate(event.target.value); if (endDate < event.target.value) setEndDate(event.target.value); }} className={fieldClass} />
                 </label>
                 <label className="space-y-1.5 text-xs font-medium text-slate-600">Berlaku sampai<RequiredMark />
-                  <input type="date" required min={startDate} value={endDate} disabled={saving} onChange={(event) => setEndDate(event.target.value)} className={inputClass} />
+                  <input type="date" required min={startDate} value={endDate} disabled={saving} onChange={(event) => setEndDate(event.target.value)} className={fieldClass} />
                 </label>
               </div>
               {weekError && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700">{WEEKDAY_LONG[weekError.index]}: {weekError.message}</div>}
@@ -269,7 +267,7 @@ export function UserManualTemplateModal({
 
               {pattern === "MONTHLY" ? (
                 <label className="block space-y-1.5 text-xs font-medium text-slate-600">Bulan<RequiredMark />
-                  <input type="month" required value={month} disabled={saving} onChange={(event) => event.target.value && setMonth(event.target.value)} className={`${inputClass} sm:w-56`} />
+                  <input type="month" required value={month} disabled={saving} onChange={(event) => event.target.value && setMonth(event.target.value)} className={`${fieldClass} sm:w-56`} />
                 </label>
               ) : (
                 <div className="space-y-2">

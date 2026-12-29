@@ -8,3 +8,4 @@
 - Scrollbar diatur global di `globals.css`; jangan menambah gaya per komponen.
 - Komponen: pakai `Button`, `Input`, `SearchInput`, `Badge`, `DataTable`, dan `fieldClass`; jangan menulis gaya tombol/input baru.
 - Tinggi halaman daftar: `h-(--page-height)`.
+- Kalender: pakai `shared/components/calendar` (`CalendarGrid`, `DayNumber`, `BlankCell`, `MonthNavigator`); jangan membuat grid atau navigasi bulan sendiri.

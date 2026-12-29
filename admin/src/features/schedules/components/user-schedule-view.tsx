@@ -1,8 +1,9 @@
 "use client";
 
 import { Suspense } from "react";
-import { ArrowLeft, CalendarRange, ChevronLeft, Clock, RefreshCw } from "lucide-react";
+import { ArrowLeft, CalendarRange, ChevronLeft, Clock } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
+import { RefreshButton } from "@/shared/components/ui/refresh-button";
 import { Toolbar } from "@/shared/components/ui/toolbar";
 import { EmployeeAvatar } from "@/features/employees/components/employee-avatar";
 import { AssignmentFormModal } from "@/features/shift-templates/components/assignment-form-modal";
@@ -12,7 +13,8 @@ import { UserMonthCalendar } from "@/features/schedules/components/user-month-ca
 import { UserManualTemplateModal } from "@/features/schedules/components/user-manual-template-modal";
 import { LEGEND_ORDER, STATUS_META, StatusSwatch } from "@/features/schedules/components/day-status";
 import type { StatusKey } from "@/features/schedules/components/day-status";
-import { formatHours, monthLabel } from "@/features/schedules/utils/month-grid";
+import { formatHours } from "@/features/schedules/utils/month-grid";
+import { monthLabel } from "@/shared/lib/dates";
 import { useUserSchedule } from "@/features/schedules/hooks/use-user-schedule";
 
 
@@ -43,7 +45,6 @@ function UserScheduleDetailContent() {
     );
   }
 
-  const scroll = "";
   const dayCount = (key: StatusKey) => (key === "alpa" && !stats.attendanceKnown ? "–" : `${stats.counts[key]} hari`);
 
   return (
@@ -52,10 +53,10 @@ function UserScheduleDetailContent() {
         <Toolbar
           left={
             <>
-              <Button variant="secondary" onClick={() => router.push(backHref)} aria-label="Kembali ke Kalender Jadwal" title="Kembali ke Kalender Jadwal" className="shrink-0 px-2.5">
-                <ChevronLeft size={18} />
+              <Button variant="secondary" onClick={() => router.push(backHref)} aria-label="Kembali ke Kalender Jadwal" title="Kembali ke Kalender Jadwal" className="size-8 shrink-0 !px-0">
+                <ChevronLeft size={16} />
               </Button>
-              <EmployeeAvatar userId={user?.id} photoKey={photoKey} name={user?.nama ?? "pegawai"} className="h-10 w-10 rounded-full" />
+              <EmployeeAvatar userId={user?.id} photoKey={photoKey} name={user?.nama ?? "pegawai"} className="h-9 w-9 rounded-full" />
               <div className="min-w-0">
                 <p className="truncate text-base font-semibold text-slate-800">{user?.nama ?? "Memuat..."}</p>
                 <p className="truncate text-xs text-slate-500">{user ? (user.jabatan?.name ?? "Tanpa jabatan") : "\u00A0"}</p>
@@ -66,13 +67,13 @@ function UserScheduleDetailContent() {
             <>
               <Button variant="secondary" onClick={openOvertimeForUser} disabled={!user}><Clock size={15} />Tugaskan Lembur</Button>
               <Button onClick={() => setManualOpen(true)} disabled={!user}><CalendarRange size={15} />Penugasan Manual</Button>
-              <Button variant="secondary" onClick={refresh} aria-label="Muat ulang"><RefreshCw size={15} className={loading ? "animate-spin" : ""} /></Button>
+              <RefreshButton loading={loading} onClick={refresh} />
             </>
           }
         />
       </div>
 
-      <div className={`min-h-0 flex-1 overflow-auto rounded-lg border border-slate-200 bg-white p-4 ${scroll}`}>
+      <div className="min-h-0 flex-1 overflow-auto">
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_250px]">
           <div className="space-y-2">
             <UserMonthCalendar month={month} entries={entries} attendances={attendances} attendanceKnown={attendanceKnown} today={today} loading={loading} onMonthChange={changeMonth} onPickDay={openDay} />

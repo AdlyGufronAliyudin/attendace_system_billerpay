@@ -1,20 +1,20 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { ArrowLeft, CalendarRange, Pencil } from "lucide-react";
-import { addDays, endOfMonth, eachISODate, parseISODate, startOfMonth, startOfWeek, toISODate, todayISO } from "@/shared/lib/dates";
+import { CalendarRange, ChevronLeft, Pencil } from "lucide-react";
+import { addDays, endOfMonth, eachISODate, parseISODate, startOfMonth, startOfWeek, todayISO } from "@/shared/lib/dates";
+import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import { BlankCell, CalendarGrid, CalendarLegend, DayCell, MonthNav, isoWeekday } from "@/features/shift-templates/components/calendar-ui";
+import { Toolbar } from "@/shared/components/ui/toolbar";
+import { BlankCell, CalendarGrid } from "@/shared/components/calendar/calendar-grid";
+import { MonthNavigator } from "@/shared/components/calendar/month-navigator";
+import { CalendarLegend, DayCell, isoWeekday } from "@/features/shift-templates/components/calendar-ui";
 import { MODE_OPTIONS, PATTERN_OPTIONS, formatRange, rangeSpan } from "@/features/shift-templates/types";
 import type { ScheduleTemplate, TemplateDayShift } from "@/features/shift-templates/types";
 
 function monthDate(value: string) {
   const [year, month] = value.split("-").map(Number);
   return new Date(year, month - 1, 1);
-}
-
-function monthKey(date: Date) {
-  return toISODate(date).slice(0, 7);
 }
 
 export function TemplateCalendar({ template, onBack, onEdit }: { template: ScheduleTemplate; onBack: () => void; onEdit: () => void }) {
@@ -26,7 +26,6 @@ export function TemplateCalendar({ template, onBack, onEdit }: { template: Sched
     return thisMonth >= first && thisMonth <= last ? thisMonth : first;
   });
 
-  const anchor = monthDate(current);
   const dates = useMemo(() => {
     const month = monthDate(current);
     const start = startOfWeek(startOfMonth(month));
@@ -75,35 +74,28 @@ export function TemplateCalendar({ template, onBack, onEdit }: { template: Sched
     return { work, off, unset };
   }, [dates, current, scheduleOf]);
 
-  function move(amount: number) {
-    const next = monthKey(new Date(anchor.getFullYear(), anchor.getMonth() + amount, 1));
-    if (next >= first && next <= last) setCurrent(next);
-  }
-
-  const canPrev = current > first;
-  const canNext = current < last;
-  const title = anchor.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
-  const thisMonth = today.slice(0, 7);
-  const todayInRange = thisMonth >= first && thisMonth <= last;
-
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <Button variant="secondary" onClick={onBack}><ArrowLeft size={15} />Kembali ke Template</Button>
-        <Button variant="secondary" onClick={onEdit}><Pencil size={14} />Edit Template</Button>
+      <div className="shrink-0">
+        <Toolbar
+          left={
+            <>
+              <Button variant="secondary" className="size-8 !px-0" onClick={onBack} aria-label="Kembali ke Template" title="Kembali ke Template"><ChevronLeft size={16} /></Button>
+              <div className="min-w-0">
+                <p className="truncate text-base font-semibold text-slate-800">{template.name}</p>
+                <p className="truncate text-xs text-slate-500">{template.jabatan.name}</p>
+              </div>
+            </>
+          }
+          right={<Button variant="secondary" onClick={onEdit}><Pencil size={14} />Edit Template</Button>}
+        />
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3">
-        <div className="min-w-0">
-          <p className="truncate text-base font-semibold text-slate-800">{template.name}</p>
-          <p className="text-xs text-slate-500">Jabatan <b className="text-slate-700">{template.jabatan.name}</b></p>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-600">
-          <span className="rounded-full bg-brand-50 px-2.5 py-1 font-medium text-brand-700">{patternLabel}</span>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-700">{MODE_OPTIONS.find((option) => option.value === template.mode)?.label ?? template.mode}</span>
-          <span><CalendarRange size={13} className="mr-1 inline align-[-2px] text-slate-500" />{formatRange(template.startDate, template.endDate)}{span && <span className="text-slate-500"> · {span.days} hari</span>}</span>
-          <span className={`rounded-full px-2.5 py-1 font-medium ${template.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{template.isActive ? "Aktif" : "Nonaktif"}</span>
-        </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+        <Badge variant={template.isActive ? "success" : "default"}>{template.isActive ? "Aktif" : "Nonaktif"}</Badge>
+        <Badge variant="info">{patternLabel}</Badge>
+        <Badge>{MODE_OPTIONS.find((option) => option.value === template.mode)?.label ?? template.mode}</Badge>
+        <span><CalendarRange size={13} className="mr-1 inline align-[-2px] text-slate-500" />{formatRange(template.startDate, template.endDate)}{span && <span className="text-slate-500"> · {span.days} hari</span>}</span>
       </div>
 
       {grouped && activeGroup && (
@@ -118,12 +110,12 @@ export function TemplateCalendar({ template, onBack, onEdit }: { template: Sched
       )}
 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+        <MonthNavigator month={current} today={today} onChange={setCurrent} min={first} max={last} />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
           <span><b className="text-slate-800">{summary.work}</b> hari kerja</span>
           <span><b className="text-slate-800">{summary.off}</b> libur</span>
           {summary.unset > 0 && <span className="text-amber-700"><b>{summary.unset}</b> belum diatur</span>}
         </div>
-        <MonthNav label={title} onPrev={() => move(-1)} onNext={() => move(1)} canPrev={canPrev} canNext={canNext} onToday={() => setCurrent(thisMonth)} todayDisabled={!todayInRange || current === thisMonth} />
       </div>
 
       <CalendarGrid className="min-h-0 flex-1">

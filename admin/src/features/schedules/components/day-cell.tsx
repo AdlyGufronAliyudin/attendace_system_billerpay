@@ -1,6 +1,7 @@
 "use client";
 
 import type { AttendanceReportItem } from "@/features/reports/types";
+import { CELL_HEIGHT, CELL_RADIUS, DayNumber, TODAY_RING } from "@/shared/components/calendar/calendar-grid";
 import { contrastText, shiftBackground } from "@/features/shift-templates/types";
 import { buildDayView, STATUS_META } from "@/features/schedules/components/day-status";
 import type { DayMain } from "@/features/schedules/components/day-status";
@@ -37,11 +38,12 @@ export function DayCell({
   heightClass?: string;
 }) {
   const compact = size === "sm";
-  const height = heightClass ?? (compact ? "h-14" : "h-24");
+  const height = heightClass ?? (compact ? "h-14" : CELL_HEIGHT);
+  const radius = compact ? "rounded-md" : CELL_RADIUS;
 
   if (!entry) {
     return (
-      <span aria-hidden="true" className={`block animate-pulse rounded-md border border-dashed border-slate-200 bg-slate-50 p-1 text-micro text-slate-300 ${height}`}>
+      <span aria-hidden="true" className={`block animate-pulse ${radius} border border-dashed border-slate-200 bg-slate-50 p-1 text-micro text-slate-300 ${height}`}>
         {dayNumber}
       </span>
     );
@@ -50,11 +52,9 @@ export function DayCell({
   const view = buildDayView(entry, attendances, today, { markPast });
   const isToday = entry.date === today;
   const interactive = Boolean(onClick);
-  const badge = dayNumber === undefined ? null : (
-    <span className={`inline-flex size-4 shrink-0 items-center justify-center rounded-full text-micro font-bold ${isToday ? "bg-brand-600 text-white" : "bg-white/90 text-slate-700"}`}>{dayNumber}</span>
-  );
+  const badge = dayNumber === undefined ? null : <DayNumber day={dayNumber} today={isToday} />;
   const border = view.main.kind === "empty" ? "border-dashed border-slate-300" : "border-slate-200";
-  const todayRing = isToday ? (compact ? "ring-2 ring-inset ring-brand-600" : "ring-2 ring-brand-600 ring-offset-1") : "";
+  const todayRing = isToday ? (compact ? "ring-2 ring-inset ring-brand-600" : TODAY_RING) : "";
 
   return (
     <button
@@ -63,7 +63,7 @@ export function DayCell({
       onClick={onClick}
       title={view.title}
       aria-label={`${label}. ${view.title.replaceAll("\n", "; ")}`}
-      className={`flex w-full flex-col overflow-hidden rounded-md border bg-white text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 enabled:cursor-pointer enabled:hover:brightness-95 disabled:cursor-default ${height} ${border} ${todayRing}`}
+      className={`flex w-full flex-col overflow-hidden ${radius} border bg-white text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 enabled:cursor-pointer enabled:hover:brightness-95 disabled:cursor-default ${height} ${border} ${todayRing}`}
     >
       <MainBlock main={view.main} compact={compact} badge={badge} />
       <span className="flex min-h-0 flex-1 items-center gap-1 bg-slate-100 px-1.5">
@@ -84,9 +84,9 @@ function MainBlock({ main, compact, badge }: { main: DayMain; compact: boolean; 
           <span key={shift.id} className="flex min-h-0 flex-1 flex-col justify-center gap-px px-1.5 leading-tight" style={{ backgroundColor: shift.color, color: contrastText(shift.color) }}>
             <span className="flex items-center gap-1">
               {index === 0 && badge}
-              <span className={`truncate font-bold ${compact ? "text-micro" : "text-micro"}`}>{shift.name}</span>
+              <span className={`truncate font-bold text-micro`}>{shift.name}</span>
             </span>
-            {(!compact || single) && <span className={`block truncate tabular-nums opacity-90 ${compact ? "text-micro" : "text-micro"}`}>{shift.startTime}–{shift.endTime}</span>}
+            {(!compact || single) && <span className={`block truncate tabular-nums opacity-90 text-micro`}>{shift.startTime}–{shift.endTime}</span>}
           </span>
         ))}
       </span>
@@ -97,7 +97,7 @@ function MainBlock({ main, compact, badge }: { main: DayMain; compact: boolean; 
     return (
       <span className={`flex min-h-0 flex-[3] flex-col px-1 ${compact ? "" : "py-1"} ${STATUS_META.libur.soft}`}>
         {badge && <span className="self-start">{badge}</span>}
-        <span className={`flex min-h-0 flex-1 items-center justify-center font-semibold ${compact ? "text-micro" : "text-micro"}`}>Terlewat</span>
+        <span className={`flex min-h-0 flex-1 items-center justify-center font-semibold text-micro`}>Terlewat</span>
       </span>
     );
   }
@@ -110,7 +110,7 @@ function MainBlock({ main, compact, badge }: { main: DayMain; compact: boolean; 
       <span className={`flex min-h-0 flex-[3] flex-col px-1 ${compact ? "" : "py-1"} ${background ? "" : meta.soft}`} style={background ? { background } : undefined}>
         {badge && <span className="self-start">{badge}</span>}
         <span className="flex min-h-0 flex-1 flex-col items-center justify-center gap-0.5">
-          <span className={`inline-flex max-w-full items-center gap-1 rounded-full px-1.5 py-0.5 font-bold ${compact ? "text-micro" : "text-micro"} ${background ? "bg-white/95 text-slate-800 shadow-sm" : ""}`}>
+          <span className={`inline-flex max-w-full items-center gap-1 rounded-full px-1.5 py-0.5 font-bold text-micro ${background ? "bg-white/95 text-slate-800 shadow-sm" : ""}`}>
             <Icon size={compact ? 11 : 13} strokeWidth={3} aria-hidden="true" className={`shrink-0 ${background ? meta.iconColor : ""}`} />
             <span className="truncate">{compact ? meta.short : main.label}</span>
           </span>

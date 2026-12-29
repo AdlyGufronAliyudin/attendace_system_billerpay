@@ -2,14 +2,16 @@
 
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowLeft, ChevronDown, Copy } from "lucide-react";
-import { addDays, endOfMonth, eachISODate, parseISODate, startOfMonth, startOfWeek } from "@/shared/lib/dates";
+import { ChevronDown, Copy } from "lucide-react";
+import { addDays, endOfMonth, eachISODate, parseISODate, startOfMonth, startOfWeek, todayISO } from "@/shared/lib/dates";
 import { Button } from "@/shared/components/ui/button";
 import { Modal } from "@/shared/components/ui/modal";
-import { BlankCell, CalendarGrid, CalendarLegend, DayCell, MonthNav, isoWeekday, uniqueShifts } from "@/features/shift-templates/components/calendar-ui";
+import { BlankCell, CalendarGrid } from "@/shared/components/calendar/calendar-grid";
+import { MonthNavigator } from "@/shared/components/calendar/month-navigator";
+import { CalendarLegend, DayCell, isoWeekday, uniqueShifts } from "@/features/shift-templates/components/calendar-ui";
 import { ShiftInlineEditor } from "@/features/shift-templates/components/shift-inline-editor";
 import { shiftDate } from "@/features/shift-templates/utils/template-form";
-import { WEEKDAYS, cloneDrafts, draftError, draftMinutes, formatWorkMinutes, monthLabel, newShiftDraft } from "@/features/shift-templates/types";
+import { WEEKDAYS, cloneDrafts, draftError, draftMinutes, formatWorkMinutes, newShiftDraft } from "@/features/shift-templates/types";
 import type { ShiftDraft } from "@/features/shift-templates/types";
 
 export type DayDraft = { weekday: number; work: boolean; shifts: ShiftDraft[] };
@@ -258,44 +260,9 @@ export function MonthlyEditor({ rangeStart, rangeEnd, dates, onChange, disabled 
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-medium text-slate-600">Jadwal per Tanggal* <span className="font-normal text-slate-500">· bulan {index + 1} dari {months.length}</span></p>
-        <MonthNav label={monthLabel(month)} onPrev={() => setSelectedMonth(months[index - 1])} onNext={() => setSelectedMonth(months[index + 1])} canPrev={index > 0} canNext={index < months.length - 1} />
+        <MonthNavigator month={month} today={todayISO()} onChange={setSelectedMonth} min={months[0]} max={months[months.length - 1]} />
       </div>
       <MonthCalendarEditor key={month} month={month} rangeStart={rangeStart} rangeEnd={rangeEnd} dates={dates} onChange={onChange} disabled={disabled} />
-    </div>
-  );
-}
-
-export function YearlyEditor({ year, rangeStart, rangeEnd, dates, onChange, disabled }: { year: string; rangeStart: string; rangeEnd: string; dates: DateMap; onChange: (next: DateMap) => void; disabled?: boolean }) {
-  const [openMonth, setOpenMonth] = useState<string | null>(null);
-  const months = Array.from({ length: 12 }, (_, index) => `${year}-${String(index + 1).padStart(2, "0")}`);
-
-  if (openMonth && openMonth.startsWith(`${year}-`)) {
-    return (
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <Button type="button" size="sm" variant="secondary" onClick={() => setOpenMonth(null)}><ArrowLeft size={14} />Semua bulan {year}</Button>
-          <span className="text-sm font-semibold capitalize text-slate-700">{monthLabel(openMonth)}</span>
-        </div>
-        <MonthCalendarEditor key={openMonth} month={openMonth} rangeStart={rangeStart} rangeEnd={rangeEnd} dates={dates} onChange={onChange} disabled={disabled} />
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-2">
-      <p className="text-xs font-medium text-slate-600">Jadwal per Bulan* <span className="font-normal text-slate-500">· klik bulan untuk mengatur kalendernya. Default: libur.</span></p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-        {months.map((month) => {
-          const monthDates = Object.keys(dates).filter((date) => date.startsWith(month) && date >= rangeStart && date <= rangeEnd);
-          const total = eachISODate(parseISODate(`${month}-01`), endOfMonth(parseISODate(`${month}-01`))).filter((date) => date >= rangeStart && date <= rangeEnd).length;
-          return (
-            <button key={month} type="button" disabled={disabled || total === 0} onClick={() => setOpenMonth(month)} className="rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:border-brand-400 hover:bg-brand-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-40">
-              <span className="block text-sm font-semibold capitalize text-slate-800">{monthLabel(month).split(" ")[0]}</span>
-              <span className={`mt-1 block text-xs ${monthDates.length > 0 ? "font-medium text-brand-700" : "text-slate-500"}`}>{monthDates.length > 0 ? `${monthDates.length} hari masuk` : "Semua libur"}</span>
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 }

@@ -24,12 +24,12 @@ export function SwapHistoryView() {
   const [modalOpen, setModalOpen] = useState(false);
 
   const columns: DataTableColumn<SwapLog>[] = [
-    { key: "no", header: "No", className: "w-[5%]", render: (_row, index) => list.offset + index + 1 },
-    { key: "time", header: "Waktu", className: "w-[16%]", render: (row) => <span className="text-slate-600">{formatDateTimeID(row.createdAt)}</span> },
-    { key: "a", header: "Jadwal 1", className: "w-[22%]", render: (row) => <Person name={row.userA.nama} code={row.userA.employeeCode} date={row.dateA} /> },
-    { key: "b", header: "Jadwal 2", className: "w-[22%]", render: (row) => <Person name={row.userB.nama} code={row.userB.employeeCode} date={row.dateB} /> },
-    { key: "by", header: "Dilakukan oleh", className: "w-[15%]", render: (row) => <span className="text-slate-600">{row.performedBy.nama}</span> },
-    { key: "note", header: "Catatan", className: "w-[20%]", render: (row) => <span className="text-slate-500">{row.note ?? "-"}</span> },
+    { key: "no", header: "No", width: 56, sticky: "left", render: (_row, index) => list.offset + index + 1 },
+    { key: "time", header: "Waktu", width: 180, render: (row) => <span className="text-slate-600">{formatDateTimeID(row.createdAt)}</span> },
+    { key: "a", header: "Jadwal 1", width: 220, render: (row) => <Person name={row.userA.nama} code={row.userA.employeeCode} date={row.dateA} /> },
+    { key: "b", header: "Jadwal 2", width: 220, render: (row) => <Person name={row.userB.nama} code={row.userB.employeeCode} date={row.dateB} /> },
+    { key: "by", header: "Dilakukan oleh", width: 160, render: (row) => <span className="text-slate-600">{row.performedBy.nama}</span> },
+    { key: "note", header: "Catatan", width: 220, render: (row) => <span className="text-slate-500">{row.note ?? "-"}</span> },
   ];
 
   return (

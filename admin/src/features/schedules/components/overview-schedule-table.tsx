@@ -1,7 +1,6 @@
 
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { DAY_SHORT, formatDateID, parseISODate } from "@/shared/lib/dates";
 import { EmployeeAvatar } from "@/features/employees/components/employee-avatar";
 import { Skeleton } from "@/shared/components/ui/skeleton";
@@ -15,10 +14,6 @@ const NO_COL = 48;
 const NAME_COL = 248;
 const MONTH_DAY_COL = 76;
 
-// Tombol minggu menempel di tepi sel header.
-const arrowButton =
-  "absolute top-full z-10 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-white transition hover:bg-brand-500 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
-
 export function OverviewScheduleTable({
   mode,
   rows,
@@ -27,9 +22,6 @@ export function OverviewScheduleTable({
   loading,
   startNumber,
   attendanceByUser,
-  canGoBack,
-  onPreviousWeek,
-  onNextWeek,
   onOpenUser,
   onPickDay,
 }: {
@@ -40,9 +32,6 @@ export function OverviewScheduleTable({
   loading: boolean;
   startNumber: number;
   attendanceByUser: AttendanceByUser | null;
-  canGoBack: boolean;
-  onPreviousWeek: () => void;
-  onNextWeek: () => void;
   onOpenUser: (user: EmployeeLite) => void;
   onPickDay: (user: EmployeeLite, entry: DayEntry) => void;
 }) {
@@ -78,7 +67,7 @@ export function OverviewScheduleTable({
           <th
             rowSpan={2}
             scope="col"
-            className="sticky left-0 z-30 border-b border-r border-brand-500 bg-brand-600 px-1 text-center text-xs font-semibold uppercase tracking-wide"
+            className="sticky left-0 z-30 border-b border-r border-brand-500 bg-brand-600 px-1 text-center text-xs font-semibold"
           >
             No
           </th>
@@ -87,12 +76,12 @@ export function OverviewScheduleTable({
             rowSpan={2}
             scope="col"
             style={{ left: NO_COL }}
-            className="sticky z-30 border-b border-r border-brand-500 bg-brand-600 px-4 py-2 text-xs font-semibold uppercase tracking-wide"
+            className="sticky z-30 border-b border-r border-brand-500 bg-brand-600 px-4 py-2.5 text-xs font-semibold"
           >
             Nama
           </th>
 
-          {dates.map((date, index) => {
+          {dates.map((date) => {
             const weekday = parseISODate(date).getDay();
             const isToday = date === today;
 
@@ -100,35 +89,11 @@ export function OverviewScheduleTable({
               <th
                 key={date}
                 scope="col"
-                className={`relative px-2 pb-0.5 pt-2 text-center text-micro font-semibold uppercase tracking-wide ${
+                className={`px-2 pb-0.5 pt-2 text-center text-micro font-semibold uppercase tracking-wide ${
                   isToday ? "bg-brand-700" : ""
                 }`}
               >
-                {index === 0 && canGoBack && (
-                  <button
-                    type="button"
-                    onClick={onPreviousWeek}
-                    title="Lihat 7 hari sebelumnya"
-                    aria-label="Lihat minggu sebelumnya"
-                    className={`${arrowButton} left-1`}
-                  >
-                    <ChevronLeft size={20} />
-                  </button>
-                )}
-
                 {formatDateID(date, { weekday: "long" })}
-
-                {index === dates.length - 1 && (
-                  <button
-                    type="button"
-                    onClick={onNextWeek}
-                    title="Lihat 7 hari berikutnya"
-                    aria-label="Lihat minggu berikutnya"
-                    className={`${arrowButton} right-1`}
-                  >
-                    <ChevronRight size={20} />
-                  </button>
-                )}
               </th>
             ) : (
               <th

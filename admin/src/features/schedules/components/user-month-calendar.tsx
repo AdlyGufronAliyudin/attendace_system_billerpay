@@ -5,11 +5,10 @@ import { formatDateID } from "@/shared/lib/dates";
 import type { AttendanceReportItem } from "@/features/reports/types";
 import { groupAttendanceByDate } from "@/features/schedules/api/attendance-api";
 import { DayCell } from "@/features/schedules/components/day-cell";
-import { MonthPicker, MonthStepper } from "@/features/schedules/components/month-navigator";
+import { BlankCell, CalendarGrid } from "@/shared/components/calendar/calendar-grid";
+import { MonthNavigator } from "@/shared/components/calendar/month-navigator";
 import { monthGrid } from "@/features/schedules/utils/month-grid";
 import type { DayEntry } from "@/features/schedules/types";
-
-const WEEKDAY_HEAD = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 
 export function UserMonthCalendar({
   month,
@@ -37,19 +36,12 @@ export function UserMonthCalendar({
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <MonthPicker month={month} today={today} onChange={onMonthChange} />
-        <MonthStepper month={month} today={today} onChange={onMonthChange} />
-      </div>
+      <MonthNavigator month={month} today={today} onChange={onMonthChange} />
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-1.5" aria-busy={loading}>
-        <div className="grid min-w-[720px] grid-cols-7 gap-1">
-          {WEEKDAY_HEAD.map((label, index) => <div key={label} className={`py-0.5 text-center text-micro font-semibold uppercase tracking-wide ${index >= 5 ? "text-red-500" : "text-slate-500"}`}>{label}</div>)}
+      <CalendarGrid busy={loading}>
           {grid.map((date) => {
             const dayNumber = Number(date.slice(8));
-            if (!date.startsWith(month)) {
-              return <div key={date} className="h-24 rounded-md border border-dashed border-slate-200 p-1 text-micro text-slate-300">{dayNumber}</div>;
-            }
+            if (!date.startsWith(month)) return <BlankCell key={date} day={dayNumber} />;
             const entry = byDate.get(date);
             return (
               <DayCell
@@ -64,8 +56,7 @@ export function UserMonthCalendar({
               />
             );
           })}
-        </div>
-      </div>
+      </CalendarGrid>
     </div>
   );
 }

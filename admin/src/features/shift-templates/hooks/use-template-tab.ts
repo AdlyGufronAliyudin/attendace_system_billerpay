@@ -138,7 +138,6 @@ export function useTemplateTab(jabatan: JabatanLite[]) {
       endDate: template.endDate,
       startMonth: template.startMonth,
       endMonth: template.endMonth,
-      year: template.startDate.slice(0, 4),
       days: daysToDrafts(template.days),
       dates: datesToDrafts(template.dates),
       groups,

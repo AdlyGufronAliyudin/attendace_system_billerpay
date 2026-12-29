@@ -2,14 +2,16 @@
 
 import { useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
-import { addDays, endOfMonth, eachISODate, parseISODate, startOfMonth, startOfWeek } from "@/shared/lib/dates";
-import { BlankCell, CalendarGrid, CalendarLegend, CELL_MIN_HEIGHT, DayCell, DayNumber, MonthNav, isoWeekday, uniqueShifts } from "@/features/shift-templates/components/calendar-ui";
+import { addDays, endOfMonth, eachISODate, parseISODate, startOfMonth, startOfWeek, todayISO } from "@/shared/lib/dates";
+import { BlankCell, CalendarGrid, CELL_MIN_HEIGHT, DayNumber } from "@/shared/components/calendar/calendar-grid";
+import { MonthNavigator } from "@/shared/components/calendar/month-navigator";
+import { CalendarLegend, DayCell, isoWeekday, uniqueShifts } from "@/features/shift-templates/components/calendar-ui";
 import { monthsBetween } from "@/features/shift-templates/components/template-schedule-editor";
 import { scheduleSummary } from "@/features/shift-templates/utils/template-form";
 import { unitShifts } from "@/features/shift-templates/utils/template-validation";
 import type { Issue, ScheduleUnit } from "@/features/shift-templates/utils/template-validation";
 import type { FormValues } from "@/features/shift-templates/utils/template-form";
-import { MODE_OPTIONS, PATTERN_OPTIONS, WEEKDAYS, contrastText, draftMinutes, formatRange, formatWorkMinutes, monthLabel, rangeSpan } from "@/features/shift-templates/types";
+import { MODE_OPTIONS, PATTERN_OPTIONS, WEEKDAYS, contrastText, draftMinutes, formatRange, formatWorkMinutes, rangeSpan } from "@/features/shift-templates/types";
 import type { ShiftDraft } from "@/features/shift-templates/types";
 
 function weekdayShifts(form: FormValues, unit: ScheduleUnit, range: { start: string; end: string }, weekday: number): ShiftDraft[] {
@@ -37,9 +39,9 @@ const issueStyle = {
 
 function Preview({ form, units, range }: { form: FormValues; units: ScheduleUnit[]; range: { start: string; end: string } }) {
   const months = useMemo(() => monthsBetween(range.start.slice(0, 7), range.end.slice(0, 7)), [range.start, range.end]);
-  const [monthIndex, setMonthIndex] = useState(0);
+  const [selectedMonth, setSelectedMonth] = useState("");
   const [tab, setTab] = useState<string>("all");
-  const month = months[Math.min(monthIndex, months.length - 1)];
+  const month = months.includes(selectedMonth) ? selectedMonth : months[0];
   const grouped = units.length > 1;
   const active = grouped && tab !== "all" ? units.find((unit) => unit.key === tab) ?? null : grouped ? null : units[0];
 
@@ -81,7 +83,7 @@ function Preview({ form, units, range }: { form: FormValues; units: ScheduleUnit
             ))}
           </div>
           : <span />}
-        <MonthNav label={monthLabel(month)} onPrev={() => setMonthIndex(Math.max(0, monthIndex - 1))} onNext={() => setMonthIndex(Math.min(months.length - 1, monthIndex + 1))} canPrev={monthIndex > 0} canNext={monthIndex < months.length - 1} />
+        <MonthNavigator month={month} today={todayISO()} onChange={setSelectedMonth} min={months[0]} max={months[months.length - 1]} />
       </div>
 
       {monthStats && (

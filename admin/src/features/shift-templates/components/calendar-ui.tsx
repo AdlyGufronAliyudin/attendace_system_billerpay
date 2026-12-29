@@ -1,57 +1,21 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { BlankCell, CELL_MIN_HEIGHT, CELL_RADIUS, DayNumber, TODAY_RING } from "@/shared/components/calendar/calendar-grid";
 import { parseISODate } from "@/shared/lib/dates";
-import { Button } from "@/shared/components/ui/button";
-import { WEEKDAYS, contrastText } from "@/features/shift-templates/types";
+import { contrastText } from "@/features/shift-templates/types";
 
 /**
- * Bahan dasar kalender bulanan untuk modul shift & jadwal.
- * Editor template, preview review, dan kalender detail template memakai
- * komponen yang sama supaya tinggi sel, header hari, badge tanggal, warna,
- * dan legenda selalu konsisten.
+ * Sel dan legenda kalender template shift. Dipakai editor template, preview review,
+ * dan kalender detail template. Kerangka kalendernya ada di shared/components/calendar.
  */
 
 export function isoWeekday(date: string) {
   return ((parseISODate(date).getDay() + 6) % 7) + 1;
 }
 
-export const CELL_MIN_HEIGHT = "min-h-[84px]";
-
 export type CellShift = { key: string | number; name: string; startTime: string; endTime: string; color: string; note?: string };
 export type CellState = "work" | "off" | "unset" | "outside";
-
-export function WeekdayHeader() {
-  return (
-    <>
-      {WEEKDAYS.map((weekday) => (
-        <div key={weekday.value} className={`py-1 text-center text-micro font-semibold uppercase tracking-wide ${weekday.value >= 6 ? "text-red-500" : "text-slate-500"}`}>{weekday.short}</div>
-      ))}
-    </>
-  );
-}
-
-export function CalendarGrid({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={`overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2 ${className}`}>
-      <div className="grid min-w-[560px] grid-cols-7 gap-1.5">
-        <WeekdayHeader />
-        {children}
-      </div>
-    </div>
-  );
-}
-
-export function DayNumber({ day, today = false }: { day: number; today?: boolean }) {
-  return (
-    <span className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full text-micro font-bold ${today ? "bg-brand-600 text-white" : "bg-white/85 text-slate-700"}`}>{day}</span>
-  );
-}
-
-export function BlankCell() {
-  return <div aria-hidden="true" className={`${CELL_MIN_HEIGHT} rounded-lg border border-dashed border-slate-200`} />;
-}
 
 export function DayCell({
   day,
@@ -73,12 +37,12 @@ export function DayCell({
   onClick?: () => void;
 }) {
   if (state === "outside") {
-    return <div title={title ?? "Di luar masa berlaku"} className={`${CELL_MIN_HEIGHT} rounded-lg border border-dashed border-slate-200 p-1.5 text-micro text-slate-300`}>{day}</div>;
+    return <BlankCell day={day} title={title ?? "Di luar masa berlaku"} />;
   }
 
   const work = state === "work" && shifts.length > 0;
   const surface = work ? "border-transparent" : state === "off" ? "border-slate-300 bg-slate-200" : "border-dashed border-slate-300 bg-white";
-  const ring = selected || today ? "ring-2 ring-brand-600 ring-offset-1" : "";
+  const ring = selected || today ? TODAY_RING : "";
   const label = title ?? `${day}: ${work ? shifts.map((shift) => `${shift.name.trim() || "Shift"} ${shift.startTime}–${shift.endTime}`).join(", ") : state === "off" ? "Libur" : "Belum diatur"}`;
 
   const content = (
@@ -101,7 +65,7 @@ export function DayCell({
     </>
   );
 
-  const base = `relative flex ${CELL_MIN_HEIGHT} flex-col overflow-hidden rounded-lg border text-left ${surface} ${ring}`;
+  const base = `relative flex ${CELL_MIN_HEIGHT} flex-col overflow-hidden ${CELL_RADIUS} border text-left ${surface} ${ring}`;
 
   if (!onClick) return <div title={label} className={base}>{content}</div>;
   return (
@@ -130,33 +94,6 @@ export function CalendarLegend({ shifts, showUnset = false, children }: { shifts
       <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-slate-200 ring-1 ring-slate-300" />Libur</span>
       {showUnset && <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded border border-dashed border-slate-400 bg-white" />Belum diatur</span>}
       {children}
-    </div>
-  );
-}
-
-export function MonthNav({
-  label,
-  onPrev,
-  onNext,
-  canPrev = true,
-  canNext = true,
-  onToday,
-  todayDisabled = false,
-}: {
-  label: string;
-  onPrev: () => void;
-  onNext: () => void;
-  canPrev?: boolean;
-  canNext?: boolean;
-  onToday?: () => void;
-  todayDisabled?: boolean;
-}) {
-  return (
-    <div className="flex items-center gap-1.5">
-      <Button type="button" size="sm" variant="secondary" onClick={onPrev} disabled={!canPrev} aria-label="Bulan sebelumnya"><ChevronLeft size={15} /></Button>
-      <span className="min-w-36 text-center text-sm font-semibold capitalize text-slate-700" aria-live="polite">{label}</span>
-      <Button type="button" size="sm" variant="secondary" onClick={onNext} disabled={!canNext} aria-label="Bulan berikutnya"><ChevronRight size={15} /></Button>
-      {onToday && <Button type="button" size="sm" variant="secondary" onClick={onToday} disabled={todayDisabled}>Bulan ini</Button>}
     </div>
   );
 }
