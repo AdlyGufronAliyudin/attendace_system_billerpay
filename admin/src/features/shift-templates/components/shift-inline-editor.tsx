@@ -10,40 +10,11 @@ import {
   newShiftDraft,
 } from "@/features/shift-templates/types";
 import type { ShiftDraft } from "@/features/shift-templates/types";
+import { ShiftPresetBar } from "@/features/shift-templates/components/shift-preset-bar";
+import type { ShiftPreset } from "@/features/shift-templates/api/shift-presets-api";
 
 const fieldClass =
   "h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-normal text-slate-800 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:opacity-60";
-
-const PRESETS = [
-  {
-    label: "Pagi",
-    name: "Shift Pagi",
-    startTime: "07:00",
-    endTime: "15:00",
-    color: "#F59E0B",
-  },
-  {
-    label: "Siang",
-    name: "Shift Siang",
-    startTime: "12:00",
-    endTime: "20:00",
-    color: "#0EA5E9",
-  },
-  {
-    label: "Sore",
-    name: "Shift Sore",
-    startTime: "15:00",
-    endTime: "23:00",
-    color: "#8B5CF6",
-  },
-  {
-    label: "Malam",
-    name: "Shift Malam",
-    startTime: "22:00",
-    endTime: "06:00",
-    color: "#334155",
-  },
-];
 
 export function ShiftInlineEditor({
   value,
@@ -63,18 +34,7 @@ export function ShiftInlineEditor({
   }
 
   const current = value[0];
-  const activePreset = current
-    ? PRESETS.find(
-        (preset) =>
-          current.startTime === preset.startTime &&
-          current.endTime === preset.endTime &&
-          current.name === preset.name,
-      )
-    : undefined;
-
-  function applyPreset(label: string) {
-    const preset = PRESETS.find((item) => item.label === label);
-    if (!preset) return;
+  function applyPreset(preset: ShiftPreset) {
     const base = current ?? newShiftDraft();
     onChange([
       {
@@ -83,42 +43,14 @@ export function ShiftInlineEditor({
         startTime: preset.startTime,
         endTime: preset.endTime,
         color: preset.color,
+        lateToleranceMinutes: String(preset.lateToleranceMinutes),
       },
     ]);
   }
 
   return (
     <div className="min-w-0 flex-1 space-y-2">
-      <div className="space-y-1">
-        <p className="text-xs font-medium text-slate-600">Pilih cepat</p>
-        <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
-          {PRESETS.map((preset) => {
-            const active = activePreset?.label === preset.label;
-            return (
-              <button
-                key={preset.label}
-                type="button"
-                disabled={disabled}
-                aria-pressed={active}
-                onClick={() => applyPreset(preset.label)}
-                className={`inline-flex !h-6 !min-h-6 min-w-[1px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 !py-0 !text-[11px] leading-none transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-60 ${
-                  active
-                    ? "border-brand-600 bg-brand-50 font-semibold text-brand-700"
-                    : "border-slate-200 bg-white font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-                }`}
-              >
-                <span
-                  className="size-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: preset.color }}
-                  aria-hidden="true"
-                />
-                <span className="!text-[11px]">{preset.label}</span>
-        
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <ShiftPresetBar current={current} onPick={applyPreset} disabled={disabled} />
 
       {value.slice(0, 1).map((draft) => {
         const error =
@@ -192,7 +124,7 @@ export function ShiftInlineEditor({
 
               <label className="space-y-1 text-xs font-medium text-slate-600 sm:col-span-2">
                 <span className="block truncate" title="Toleransi (menit)">
-                  Toleransi (mnt)
+                  Toleransi
                 </span>
                 <input
                   type="number"

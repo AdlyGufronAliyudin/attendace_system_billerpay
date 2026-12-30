@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -19,6 +20,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { Roles } from '../users/decorators/roles.decorator.js';
 import { RolesGuard } from '../users/guards/roles.guard.js';
 import type { Role } from '../generated/prisma/enums.js';
+import { CreateAdminLeaveDto } from './dto/create-admin-leave.dto.js';
 import { CreateLeaveDto } from './dto/create-leave.dto.js';
 import { QueryLeaveDto } from './dto/query-leave.dto.js';
 import { ReviewLeaveDto } from './dto/review-leave.dto.js';
@@ -47,6 +49,17 @@ export class LeaveRequestsController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.leaves.create(dto, file, request.user);
+  }
+
+  /** Izin dicatat langsung oleh admin/supervisor: otomatis disetujui, tanpa lampiran. */
+  @Post('admin')
+  createByAdmin(@Body() dto: CreateAdminLeaveDto, @Req() request: AuthenticatedRequest) {
+    return this.leaves.createByAdmin(dto, request.user);
+  }
+
+  @Delete(':id')
+  removeByAdmin(@Param('id', ParseIntPipe) id: number) {
+    return this.leaves.removeByAdmin(id);
   }
 
   @Get('me')

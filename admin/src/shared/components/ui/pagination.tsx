@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight } from "lucide-react";
 
 type Props = {
@@ -8,9 +9,11 @@ type Props = {
   onPageChange: (page: number) => void;
   onLimitChange: (limit: number) => void;
   itemLabel?: string;
+  /** Mengganti teks "Menampilkan x–y dari z" (mis. legend kalender). */
+  info?: ReactNode;
 };
 
-export function Pagination({ page, totalPages, total, limit, onPageChange, onLimitChange, itemLabel = "data" }: Props) {
+export function Pagination({ page, totalPages, total, limit, onPageChange, onLimitChange, itemLabel = "data", info }: Props) {
   const start = total === 0 ? 0 : (page - 1) * limit + 1;
   const end = Math.min(page * limit, total);
   const button = "inline-flex h-8 w-8 items-center justify-center rounded-lg border text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40";
@@ -61,7 +64,7 @@ export function Pagination({ page, totalPages, total, limit, onPageChange, onLim
 
   return (
     <div className="flex flex-col gap-3 border-t border-slate-100 pt-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
         <select
           aria-label="Jumlah data per halaman"
           value={limit}
@@ -70,7 +73,7 @@ export function Pagination({ page, totalPages, total, limit, onPageChange, onLim
         >
           {[10, 20, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
-        <span>Menampilkan {start}–{end} dari {total} {itemLabel}</span>
+        {info ?? <span>Menampilkan {start}–{end} dari {total} {itemLabel}</span>}
       </div>
       <nav aria-label="Pagination" className="flex items-center gap-1">
         <button className={`${button} border-slate-200 bg-white hover:bg-slate-50`} disabled={page <= 1} onClick={() => onPageChange(1)} aria-label="Halaman pertama"><ChevronsLeft size={15}/></button>

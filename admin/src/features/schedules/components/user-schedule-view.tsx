@@ -1,14 +1,12 @@
 "use client";
 
 import { Suspense } from "react";
-import { ArrowLeft, CalendarRange, ChevronLeft, Clock } from "lucide-react";
+import { ArrowLeft, CalendarRange, ChevronLeft, Clock, FileCheck2 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { RefreshButton } from "@/shared/components/ui/refresh-button";
 import { Toolbar } from "@/shared/components/ui/toolbar";
 import { EmployeeAvatar } from "@/features/employees/components/employee-avatar";
-import { AssignmentFormModal } from "@/features/shift-templates/components/assignment-form-modal";
-import { OvertimeFormModal } from "@/features/overtime/components/overtime-form-modal";
-import { DayActionModal } from "@/features/schedules/components/day-action-modal";
+import { ScheduleActionModals } from "@/features/schedules/components/schedule-action-modals";
 import { UserMonthCalendar } from "@/features/schedules/components/user-month-calendar";
 import { UserManualTemplateModal } from "@/features/schedules/components/user-manual-template-modal";
 import { LEGEND_ORDER, STATUS_META, StatusSwatch } from "@/features/schedules/components/day-status";
@@ -33,7 +31,7 @@ function SummaryRow({ label, value, strong = false, status }: { label: string; v
 }
 
 function UserScheduleDetailContent() {
-  const { router, today, month, user, photoKey, entries, attendances, attendanceKnown, score, loading, notFound, dayTarget, dayMenuOpen, setDayMenuOpen, shiftPrefill, shiftFormOpen, setShiftFormOpen, overtimePrefill, overtimeFormOpen, setOvertimeFormOpen, openEditShift, openOvertimeForDay, openDay, manualOpen, setManualOpen, refresh, backHref, changeMonth, openOvertimeForUser, stats } = useUserSchedule();
+  const { router, today, month, user, photoKey, entries, attendances, attendanceKnown, score, loading, notFound, actions, openDay, manualOpen, setManualOpen, refresh, backHref, changeMonth, stats } = useUserSchedule();
 
   if (notFound && !loading) {
     return (
@@ -65,7 +63,8 @@ function UserScheduleDetailContent() {
           }
           right={
             <>
-              <Button variant="secondary" onClick={openOvertimeForUser} disabled={!user}><Clock size={15} />Tugaskan Lembur</Button>
+              <Button variant="secondary" onClick={() => { actions.setOvertimePrefill(null); actions.setOvertimeFormOpen(true); }} disabled={!user}><Clock size={15} />Tugaskan Lembur</Button>
+              <Button variant="secondary" onClick={() => { actions.setLeavePrefill(null); actions.setLeaveFormOpen(true); }} disabled={!user}><FileCheck2 size={15} />Tambah Izin</Button>
               <Button onClick={() => setManualOpen(true)} disabled={!user}><CalendarRange size={15} />Penugasan Manual</Button>
               <RefreshButton loading={loading} onClick={refresh} />
             </>
@@ -77,7 +76,7 @@ function UserScheduleDetailContent() {
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_250px]">
           <div className="space-y-2">
             <UserMonthCalendar month={month} entries={entries} attendances={attendances} attendanceKnown={attendanceKnown} today={today} loading={loading} onMonthChange={changeMonth} onPickDay={openDay} />
-            <p className="text-micro text-slate-500">Klik tanggal untuk menugaskan shift atau lembur. Tanggal yang sudah lewat ditandai Terlewat; arahkan kursor ke sel untuk melihat jadwal shift-nya.</p>
+            <p className="text-micro text-slate-500">Klik tanggal untuk mengatur shift, lembur, izin, atau tukar shift. Kotak kecil di bawah kartu menandai kehadiran.</p>
           </div>
 
           <aside className="space-y-2">
@@ -100,11 +99,7 @@ function UserScheduleDetailContent() {
         </div>
       </div>
 
-      <DayActionModal open={dayMenuOpen} target={dayTarget} onClose={() => setDayMenuOpen(false)} onEditShift={openEditShift} onAssignOvertime={openOvertimeForDay} onChanged={refresh} />
-
-      <AssignmentFormModal open={shiftFormOpen} editing={null} prefill={shiftPrefill} onClose={() => setShiftFormOpen(false)} onSaved={() => { setShiftFormOpen(false); refresh(); }} />
-
-      <OvertimeFormModal open={overtimeFormOpen} prefill={overtimePrefill} fixedUser={user} onClose={() => setOvertimeFormOpen(false)} onSaved={() => { setOvertimeFormOpen(false); refresh(); }} />
+      <ScheduleActionModals actions={actions} fixedUser={user} onChanged={refresh} />
 
       <UserManualTemplateModal open={manualOpen} user={user} initialPattern="WEEKLY" anchorMonth={month} onClose={() => setManualOpen(false)} onSaved={() => { setManualOpen(false); refresh(); }} />
     </section>

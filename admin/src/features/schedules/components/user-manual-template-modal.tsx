@@ -4,14 +4,16 @@ import { RequiredMark } from "@/shared/components/ui/required-mark";
 import { schedulesApi } from "@/features/schedules/api/schedules-api";
 import { toErrorMessage } from "@/shared/api/api-client";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Eraser } from "lucide-react";
+import { CalendarOff, Eraser } from "lucide-react";
 import { addDays, eachISODate, parseISODate, toISODate, todayISO } from "@/shared/lib/dates";
-import { BlankCell, CalendarGrid, CELL_MIN_HEIGHT, CELL_RADIUS, DayNumber } from "@/shared/components/calendar/calendar-grid";
+import { BlankCell, CalendarGrid } from "@/shared/components/calendar/calendar-grid";
+import { CALENDAR_THEME } from "@/shared/components/calendar/calendar-theme";
+import { DayTile } from "@/shared/components/calendar/day-tile";
 import { Button } from "@/shared/components/ui/button";
 import { fieldClass } from "@/shared/components/ui/field-styles";
 import { SegmentedTabs } from "@/shared/components/ui/segmented-tabs";
 import { Modal } from "@/shared/components/ui/modal";
-import { cloneDrafts, contrastText, draftError, draftToInput, newShiftDraft } from "@/features/shift-templates/types";
+import { cloneDrafts, draftError, draftToInput, newShiftDraft } from "@/features/shift-templates/types";
 import type { ShiftDraft } from "@/features/shift-templates/types";
 import { ShiftInlineEditor } from "@/features/shift-templates/components/shift-inline-editor";
 import { useToast } from "@/shared/providers/toast-provider";
@@ -19,7 +21,7 @@ import { datesOfMonth, monthGrid } from "@/features/schedules/utils/month-grid";
 import { monthLabel } from "@/shared/lib/dates";
 import type { EmployeeLite } from "@/features/schedules/types";
 
-export type ManualPattern = "WEEKLY" | "MONTHLY" | "YEARLY";
+export type ManualPattern = "WEEKLY" | "MONTHLY";
 
 type Slot = { isDayOff: boolean; shift: ShiftDraft | null };
 type Brush = "SHIFT" | "OFF" | "ERASE";
@@ -30,7 +32,6 @@ const WEEKDAY_LONG = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Min
 const PATTERNS: { value: ManualPattern; label: string; hint: string }[] = [
   { value: "WEEKLY", label: "Mingguan", hint: "Satu pola 7 hari yang diulang setiap minggu pada rentang tanggal." },
   { value: "MONTHLY", label: "Bulanan", hint: "Atur jadwal tanggal demi tanggal untuk satu bulan." },
-  { value: "YEARLY", label: "Tahunan", hint: "Atur jadwal tanggal demi tanggal untuk satu tahun, bulan demi bulan." },
 ];
 
 function dayCount(start: string, end: string) {
@@ -38,11 +39,10 @@ function dayCount(start: string, end: string) {
   return Math.round((new Date(`${end}T00:00:00Z`).getTime() - new Date(`${start}T00:00:00Z`).getTime()) / 86_400_000) + 1;
 }
 
-function SlotChips({ slot }: { slot: Slot }) {
-  if (slot.isDayOff || !slot.shift) return <span className="rounded bg-slate-200 px-1 text-micro font-bold leading-4 text-slate-600">Libur</span>;
-  return (
-    <span className="w-full truncate rounded px-1 text-micro font-bold leading-4" style={{ backgroundColor: slot.shift.color, color: contrastText(slot.shift.color) }} title={`${slot.shift.name} ${slot.shift.startTime}-${slot.shift.endTime}`}>{slot.shift.name}</span>
-  );
+function slotChips(slot: Slot | undefined) {
+  if (!slot) return [];
+  if (slot.isDayOff || !slot.shift) return [{ key: "off", label: "Libur", color: CALENDAR_THEME.offColor, icon: CalendarOff }];
+  return [{ key: "shift", label: slot.shift.name, detail: `${slot.shift.startTime}–${slot.shift.endTime}`, color: slot.shift.color }];
 }
 
 function DatePainter({ month, map, onPaint, canPaint }: { month: string; map: Record<string, Slot>; onPaint: (date: string) => void; canPaint: boolean }) {
@@ -52,13 +52,7 @@ function DatePainter({ month, map, onPaint, canPaint }: { month: string; map: Re
       {grid.map((date) => {
         const day = Number(date.slice(8));
         if (!date.startsWith(month)) return <BlankCell key={date} />;
-        const slot = map[date];
-        return (
-          <button key={date} type="button" onClick={() => onPaint(date)} disabled={!canPaint} className={`flex ${CELL_MIN_HEIGHT} ${CELL_RADIUS} flex-col items-start gap-1 border p-1.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed ${slot ? "border-brand-200 bg-brand-50" : "border-dashed border-slate-300 bg-white hover:border-brand-400 hover:bg-brand-50/50"}`}>
-            <DayNumber day={day} />
-            {slot && <span className="mt-auto flex w-full"><SlotChips slot={slot} /></span>}
-          </button>
-        );
+        return <DayTile key={date} day={day} chips={slotChips(map[date])} emptyText="Tidak diubah" disabled={!canPaint} label={`Tanggal ${day}`} onClick={() => onPaint(date)} />;
       })}
     </CalendarGrid>
   );
@@ -88,10 +82,7 @@ export function UserManualTemplateModal({
   const [week, setWeek] = useState<(Slot | null)[]>(Array(7).fill(null));
 
   const [month, setMonth] = useState(anchorMonth);
-  const [year, setYear] = useState(Number(anchorMonth.slice(0, 4)));
-  const [yearMonth, setYearMonth] = useState(anchorMonth);
   const [monthMap, setMonthMap] = useState<Record<string, Slot>>({});
-  const [yearMap, setYearMap] = useState<Record<string, Slot>>({});
   const [blankAsOff, setBlankAsOff] = useState(false);
   const [brush, setBrush] = useState<Brush>("SHIFT");
   const [brushDraft, setBrushDraft] = useState<ShiftDraft[]>(() => [newShiftDraft()]);
@@ -105,10 +96,7 @@ export function UserManualTemplateModal({
       setEndDate(toISODate(addDays(parseISODate(today), 27)));
       setWeek(Array(7).fill(null));
       setMonth(anchorMonth);
-      setYear(Number(anchorMonth.slice(0, 4)));
-      setYearMonth(anchorMonth);
       setMonthMap({});
-      setYearMap({});
       setBlankAsOff(false);
       setBrush("SHIFT");
       setBrushDraft([newShiftDraft()]);
@@ -118,10 +106,6 @@ export function UserManualTemplateModal({
   const rangeDays = dayCount(startDate, endDate);
   const rangeInvalid = pattern === "WEEKLY" && (rangeDays < 1 || rangeDays > MAX_SLOTS);
   const rangeMessage = pattern !== "WEEKLY" ? "" : rangeDays < 1 ? "Tanggal selesai tidak boleh lebih awal dari tanggal mulai." : rangeDays > MAX_SLOTS ? `Rentang maksimal ${MAX_SLOTS} hari (${rangeDays} hari dipilih).` : "";
-
-  const painterMap = pattern === "YEARLY" ? yearMap : monthMap;
-  const setPainterMap = pattern === "YEARLY" ? setYearMap : setMonthMap;
-  const paintMonth = pattern === "YEARLY" ? yearMonth : month;
 
   const slots = useMemo(() => {
     const result: { date: string; isDayOff: boolean; shift: ShiftDraft | null }[] = [];
@@ -133,17 +117,13 @@ export function UserManualTemplateModal({
       }
       return result;
     }
-    const months = pattern === "MONTHLY" ? [month] : Array.from({ length: 12 }, (_, index) => `${year}-${String(index + 1).padStart(2, "0")}`);
-    const source = pattern === "MONTHLY" ? monthMap : yearMap;
-    for (const key of months) {
-      for (const date of datesOfMonth(key)) {
-        const slot = source[date];
-        if (slot) result.push({ date, ...slot });
-        else if (blankAsOff) result.push({ date, isDayOff: true, shift: null });
-      }
+    for (const date of datesOfMonth(month)) {
+      const slot = monthMap[date];
+      if (slot) result.push({ date, ...slot });
+      else if (blankAsOff) result.push({ date, isDayOff: true, shift: null });
     }
     return result;
-  }, [pattern, startDate, endDate, rangeDays, week, month, year, monthMap, yearMap, blankAsOff]);
+  }, [pattern, startDate, endDate, rangeDays, week, month, monthMap, blankAsOff]);
 
   const workCount = slots.filter((slot) => !slot.isDayOff).length;
   const offCount = slots.length - workCount;
@@ -156,7 +136,7 @@ export function UserManualTemplateModal({
       toast({ type: "error", title: "Shift belum lengkap", description: brushError ?? "Lengkapi shift untuk kuas terlebih dahulu." });
       return;
     }
-    setPainterMap((current) => {
+    setMonthMap((current) => {
       const next = { ...current };
       if (brush === "ERASE") delete next[date];
       else next[date] = brush === "OFF" ? { isDayOff: true, shift: null } : { isDayOff: false, shift: brushDraft[0] };
@@ -169,9 +149,9 @@ export function UserManualTemplateModal({
       toast({ type: "error", title: "Shift belum lengkap", description: brushError ?? "Lengkapi shift untuk kuas terlebih dahulu." });
       return;
     }
-    setPainterMap((current) => {
+    setMonthMap((current) => {
       const next = { ...current };
-      for (const date of datesOfMonth(paintMonth)) {
+      for (const date of datesOfMonth(month)) {
         if (erase || brush === "ERASE") delete next[date];
         else next[date] = brush === "OFF" ? { isDayOff: true, shift: null } : { isDayOff: false, shift: brushDraft[0] };
       }
@@ -265,42 +245,22 @@ export function UserManualTemplateModal({
                 {brush === "SHIFT" && <ShiftInlineEditor value={brushDraft} onChange={setBrushDraft} disabled={saving} />}
               </div>
 
-              {pattern === "MONTHLY" ? (
-                <label className="block space-y-1.5 text-xs font-medium text-slate-600">Bulan<RequiredMark />
-                  <input type="month" required value={month} disabled={saving} onChange={(event) => event.target.value && setMonth(event.target.value)} className={`${fieldClass} sm:w-56`} />
-                </label>
-              ) : (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-1.5">
-                    <Button size="sm" variant="secondary" disabled={saving} onClick={() => { setYear(year - 1); setYearMonth(`${year - 1}-${yearMonth.slice(5)}`); }} aria-label="Tahun sebelumnya"><ChevronLeft size={15} /></Button>
-                    <span className="min-w-16 text-center text-sm font-semibold text-slate-700">{year}</span>
-                    <Button size="sm" variant="secondary" disabled={saving} onClick={() => { setYear(year + 1); setYearMonth(`${year + 1}-${yearMonth.slice(5)}`); }} aria-label="Tahun berikutnya"><ChevronRight size={15} /></Button>
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {Array.from({ length: 12 }, (_, index) => `${year}-${String(index + 1).padStart(2, "0")}`).map((key) => {
-                      const filled = Object.keys(yearMap).filter((date) => date.startsWith(key)).length;
-                      return (
-                        <button key={key} type="button" aria-pressed={yearMonth === key} onClick={() => setYearMonth(key)} className={`rounded-lg px-2.5 py-1.5 text-xs font-medium capitalize ${yearMonth === key ? "bg-brand-600 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
-                          {monthLabel(key, { month: "short" })}{filled > 0 && <span className={`ml-1 ${yearMonth === key ? "text-brand-100" : "text-brand-600"}`}>·{filled}</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+              <label className="block space-y-1.5 text-xs font-medium text-slate-600">Bulan<RequiredMark />
+                <input type="month" required value={month} disabled={saving} onChange={(event) => event.target.value && setMonth(event.target.value)} className={`${fieldClass} sm:w-56`} />
+              </label>
 
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-semibold capitalize text-slate-700">{monthLabel(paintMonth)}</p>
+                <p className="text-sm font-semibold capitalize text-slate-700">{monthLabel(month)}</p>
                 <div className="flex gap-2">
                   <Button size="sm" variant="secondary" disabled={saving} onClick={() => fillMonth(false)}>Isi semua tanggal</Button>
                   <Button size="sm" variant="ghost" disabled={saving} onClick={() => fillMonth(true)}><Eraser size={13} />Kosongkan bulan</Button>
                 </div>
               </div>
-              <DatePainter month={paintMonth} map={painterMap} onPaint={paint} canPaint={!saving} />
+              <DatePainter month={month} map={monthMap} onPaint={paint} canPaint={!saving} />
 
               <label className="flex cursor-pointer items-start gap-2 text-xs text-slate-600">
                 <input type="checkbox" checked={blankAsOff} disabled={saving} onChange={(event) => setBlankAsOff(event.target.checked)} className="mt-0.5 h-3.5 w-3.5 accent-brand-600" />
-                <span>Tanggal tanpa isian pada {pattern === "MONTHLY" ? "bulan" : "tahun"} ini dijadikan libur <span className="text-slate-500">(bila tidak dicentang, tanggal kosong tidak diubah)</span></span>
+                <span>Tanggal tanpa isian pada bulan ini dijadikan libur <span className="text-slate-500">(bila tidak dicentang, tanggal kosong tidak diubah)</span></span>
               </label>
             </div>
           )}

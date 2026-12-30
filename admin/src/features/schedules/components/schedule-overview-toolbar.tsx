@@ -1,4 +1,4 @@
-import { CalendarPlus, Clock3 } from "lucide-react";
+import { ArrowLeftRight, CalendarPlus, Clock3, FileCheck2 } from "lucide-react";
 import { fieldLabelClass, selectClass } from "@/shared/components/ui/filter-popover";
 import { Toolbar } from "@/shared/components/ui/toolbar";
 import type { TableMode } from "@/features/schedules/components/overview-schedule-table";
@@ -18,6 +18,8 @@ export function ScheduleOverviewToolbar({
   onSearchChange,
   onAssignShift,
   onAssignOvertime,
+  onAddLeave,
+  onSwap,
   onRefresh,
   refreshing,
 }: {
@@ -34,6 +36,8 @@ export function ScheduleOverviewToolbar({
   onSearchChange: (value: string) => void;
   onAssignShift: () => void;
   onAssignOvertime: () => void;
+  onAddLeave: () => void;
+  onSwap: () => void;
   onRefresh: () => void;
   refreshing: boolean;
 }) {
@@ -42,6 +46,8 @@ export function ScheduleOverviewToolbar({
       actions={[
         { label: "Tugaskan Shift", icon: <CalendarPlus size={14} />, onClick: onAssignShift },
         { label: "Tugaskan Lembur", icon: <Clock3 size={14} />, variant: "secondary", onClick: onAssignOvertime },
+        { label: "Tambah Izin", icon: <FileCheck2 size={14} />, variant: "secondary", onClick: onAddLeave },
+        { label: "Tukar Shift", icon: <ArrowLeftRight size={14} />, variant: "secondary", onClick: onSwap },
       ]}
       tabs={{
         options: [{ value: "month", label: "Satu bulan" }, { value: "week", label: "Per minggu" }],

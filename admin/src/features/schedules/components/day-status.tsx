@@ -19,24 +19,22 @@ export type StatusMeta = {
   /** Teks pada legend/ringkasan (lebih deskriptif dari label singkat di sel). */
   legend: string;
   icon: LucideIcon;
+  /** Warna kartu kalender. */
+  color: string;
   /** Kotak warna kecil (tag) dan swatch legend. */
   box: string;
-  /** Latar lembut + teks untuk blok status tanpa warna shift (izin, sakit, cuti, libur). */
-  soft: string;
-  /** Warna ikon ketika berada di dalam pill putih di atas warna shift. */
-  iconColor: string;
 };
 
 export const STATUS_META: Record<StatusKey, StatusMeta> = {
-  hadir: { short: "Hadir", label: "Hadir", legend: "Hadir (tepat waktu)", icon: Check, box: "bg-emerald-500", soft: "bg-emerald-100 text-emerald-800", iconColor: "text-emerald-600" },
-  terlambat: { short: "Telat", label: "Terlambat", legend: "Terlambat", icon: AlarmClock, box: "bg-orange-500", soft: "bg-orange-100 text-orange-800", iconColor: "text-orange-600" },
-  alpa: { short: "Alpa", label: "Alpa", legend: "Alpa (tidak hadir)", icon: X, box: "bg-red-600", soft: "bg-red-100 text-red-800", iconColor: "text-red-600" },
-  izin: { short: "Izin", label: "Izin", legend: "Izin", icon: FileCheck2, box: "bg-amber-400", soft: "bg-amber-100 text-amber-800", iconColor: "text-amber-600" },
-  sakit: { short: "Sakit", label: "Sakit", legend: "Sakit", icon: Thermometer, box: "bg-pink-500", soft: "bg-pink-100 text-pink-800", iconColor: "text-pink-600" },
-  cuti: { short: "Cuti", label: "Cuti", legend: "Cuti", icon: Palmtree, box: "bg-brand-500", soft: "bg-brand-100 text-brand-800", iconColor: "text-brand-600" },
-  libur: { short: "Libur", label: "Libur", legend: "Libur", icon: CalendarOff, box: "bg-slate-400", soft: "bg-slate-200 text-slate-600", iconColor: "text-slate-500" },
-  lembur: { short: "Lembur", label: "Lembur", legend: "Lembur", icon: Hourglass, box: "bg-violet-500", soft: "bg-violet-100 text-violet-800", iconColor: "text-violet-600" },
-  "tanpa-checkout": { short: "Tanpa check-out", label: "Tanpa check-out", legend: "Tanpa check-out", icon: LogOut, box: "bg-cyan-600", soft: "bg-cyan-100 text-cyan-800", iconColor: "text-cyan-700" },
+  hadir: { color: "#10B981", short: "Hadir", label: "Hadir", legend: "Hadir (tepat waktu)", icon: Check, box: "bg-emerald-500" },
+  terlambat: { color: "#F97316", short: "Telat", label: "Terlambat", legend: "Terlambat", icon: AlarmClock, box: "bg-orange-500" },
+  alpa: { color: "#DC2626", short: "Alpa", label: "Alpa", legend: "Alpa (tidak hadir)", icon: X, box: "bg-red-600" },
+  izin: { color: "#F59E0B", short: "Izin", label: "Izin", legend: "Izin", icon: FileCheck2, box: "bg-amber-400" },
+  sakit: { color: "#EC4899", short: "Sakit", label: "Sakit", legend: "Sakit", icon: Thermometer, box: "bg-pink-500" },
+  cuti: { color: "#3B82F6", short: "Cuti", label: "Cuti", legend: "Cuti", icon: Palmtree, box: "bg-brand-500" },
+  libur: { color: "#64748B", short: "Libur", label: "Libur", legend: "Libur", icon: CalendarOff, box: "bg-slate-400" },
+  lembur: { color: "#8B5CF6", short: "Lembur", label: "Lembur", legend: "Lembur", icon: Hourglass, box: "bg-violet-500" },
+  "tanpa-checkout": { color: "#0891B2", short: "Tanpa check-out", label: "Tanpa check-out", legend: "Tanpa check-out", icon: LogOut, box: "bg-cyan-600" },
 };
 
 /** Urutan tampil di legend dan ringkasan. */
@@ -77,11 +75,10 @@ export type DayTag = { key: StatusKey; label: string; title: string };
 export type DayMain =
   | { kind: "shift"; shifts: ShiftBrief[] }
   | { kind: "status"; status: StatusKey; label: string; shifts: ShiftBrief[] }
-  | { kind: "missed" }
   | { kind: "empty" };
 
 export type DayView = {
-  /** Isi blok utama sel (±75% tinggi): jadwal shift, status izin/libur, atau "Terlewat". */
+  /** Isi blok utama sel (±75% tinggi): jadwal shift atau status izin/libur. */
   main: DayMain;
   /** Kotak warna kecil di strip netral (±25% tinggi). */
   tags: DayTag[];
@@ -97,10 +94,7 @@ export function buildDayView(
   entry: DayEntry,
   attendances: AttendanceReportItem[] | null,
   today: string,
-  /** markPast=false: tanggal lampau tetap menampilkan jadwalnya (dipakai tabel index). */
-  options: { markPast?: boolean } = {},
 ): DayView {
-  const markPast = options.markPast ?? true;
   const past = entry.date < today;
   const known = attendances !== null;
   const items = attendances ?? [];
@@ -135,11 +129,9 @@ export function buildDayView(
   }
 
   let main: DayMain;
-  if (markPast && past) {
-    main = { kind: "missed" };
-  } else if (entry.leave) {
+  if (entry.leave) {
     const key = LEAVE_STATUS[entry.leave.type];
-    main = { kind: "status", status: key, label: STATUS_META[key].label, shifts: [] };
+    main = { kind: "status", status: key, label: STATUS_META[key].label, shifts: hasShifts ? entry.shifts : [] };
   } else if (entry.isDayOff) {
     main = { kind: "status", status: "libur", label: STATUS_META.libur.label, shifts: [] };
   } else if (hasShifts) {
@@ -151,8 +143,7 @@ export function buildDayView(
   const scheduleLine = hasShifts
     ? entry.shifts.map((shift) => `${shift.name} ${shift.startTime}–${shift.endTime}`).join(", ")
     : entry.leave || entry.isDayOff ? "" : "Belum ada jadwal";
-  const details = main.kind === "missed" ? ["Terlewat"] : tags.map((tag) => tag.title);
-  const title = [scheduleLine, ...details].filter(Boolean).join("\n");
+  const title = [scheduleLine, ...tags.map((tag) => tag.title)].filter(Boolean).join("\n");
 
   return { main, tags, title };
 }

@@ -17,7 +17,6 @@ import { UpdateScheduleTemplateDto } from './dto/update-schedule-template.dto.js
 import type { TemplateDateDto, TemplateDayDto, TemplateGroupDto } from './dto/template-day.dto.js';
 
 const MAX_TEMPLATE_DAYS = 1100;
-const MAX_YEARLY_DAYS = 366;
 const TX_OPTIONS = { timeout: 30_000, maxWait: 10_000 };
 
 const shiftSelect = {
@@ -145,7 +144,7 @@ export class ScheduleTemplatesService {
     const startDate = parseDateOnly(dto.startDate, 'Tanggal mulai');
     const endDate = parseDateOnly(dto.endDate, 'Tanggal selesai');
     const mode: TemplateModeValue = dto.mode ?? 'REGULAR';
-    this.validateRange(dto.pattern, startDate, endDate);
+    this.validateRange(startDate, endDate);
     this.validateContent(mode, dto.pattern, startDate, endDate, dto);
     await this.assertJabatanExists(dto.jabatanId);
     await this.assertNoOverlap(dto.jabatanId, startDate, endDate);
@@ -184,7 +183,7 @@ export class ScheduleTemplatesService {
     const mode = (dto.mode ?? existing.mode) as TemplateModeValue;
     const startDate = parseDateOnly(dto.startDate ?? existing.startDate, 'Tanggal mulai');
     const endDate = parseDateOnly(dto.endDate ?? existing.endDate, 'Tanggal selesai');
-    this.validateRange(pattern, startDate, endDate);
+    this.validateRange(startDate, endDate);
 
     const rewrite =
       dto.pattern !== undefined ||
@@ -264,18 +263,13 @@ export class ScheduleTemplatesService {
     return name;
   }
 
-  private validateRange(pattern: TemplatePatternValue, startDate: Date, endDate: Date) {
+  private validateRange(startDate: Date, endDate: Date) {
     const span = diffDays(startDate, endDate) + 1;
     if (span < 1) {
       throw new BadRequestException('Tanggal awal tidak boleh melebihi tanggal akhir');
     }
     if (span > MAX_TEMPLATE_DAYS) {
       throw new BadRequestException(`Rentang template maksimal ${MAX_TEMPLATE_DAYS} hari`);
-    }
-    if (pattern === 'YEARLY') {
-      if (span > MAX_YEARLY_DAYS || startDate.getUTCFullYear() !== endDate.getUTCFullYear()) {
-        throw new BadRequestException('Pola tahunan harus berada dalam satu tahun kalender');
-      }
     }
   }
 

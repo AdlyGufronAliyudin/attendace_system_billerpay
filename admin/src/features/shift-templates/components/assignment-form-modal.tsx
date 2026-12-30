@@ -14,6 +14,9 @@ import { draftError, draftToInput, newShiftDraft, shiftToDraft } from "@/feature
 import type { AssignmentRow, ShiftDraft } from "@/features/shift-templates/types";
 
 const MAX_DAYS = 62;
+const MAX_USERS = 100;
+/** Sama dengan batas server: pegawai x tanggal. */
+const MAX_SLOTS = 500;
 
 export type AssignmentPrefill = {
   user: EmployeeLite;
@@ -91,6 +94,8 @@ export function AssignmentFormModal({
   const locked = Boolean(editing || prefill);
   const original = editing ?? prefill;
   const extraShifts = original && !original.isDayOff ? Math.max(original.shifts.length - 1, 0) : 0;
+  const slots = total * Math.max(employee.length, 1);
+  const tooMany = !locked && (employee.length > MAX_USERS || slots > MAX_SLOTS);
   const inputClass = "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-slate-50 disabled:text-slate-500";
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -104,11 +109,11 @@ export function AssignmentFormModal({
       toast({ type: "error", title: "Shift belum lengkap", description: shiftError });
       return;
     }
-    if (rangeInvalid || rangeTooLong) return;
+    if (rangeInvalid || rangeTooLong || tooMany) return;
     setSaving(true);
     try {
-      await shiftTemplatesApi.assign({ userIds: [employee[0].id], startDate, endDate, isDayOff, shifts: isDayOff || !drafts[0] ? [] : [draftToInput(drafts[0])], note: note.trim() || null });
-      toast({ type: "success", title: prefill ? "Shift diperbarui" : editing ? "Penugasan diperbarui" : "Penugasan tersimpan", description: `${employee[0].nama} · ${total} hari` });
+      await shiftTemplatesApi.assign({ userIds: employee.map((item) => item.id), startDate, endDate, isDayOff, shifts: isDayOff || !drafts[0] ? [] : [draftToInput(drafts[0])], note: note.trim() || null });
+      toast({ type: "success", title: prefill ? "Shift diperbarui" : editing ? "Penugasan diperbarui" : "Penugasan tersimpan", description: `${employee.length === 1 ? employee[0].nama : `${employee.length} pegawai`} · ${total} hari` });
       onSaved();
     } catch (error) {
       toast({ type: "error", title: "Gagal menyimpan penugasan", description: error instanceof Error ? error.message : "Silakan coba kembali." });
@@ -119,12 +124,12 @@ export function AssignmentFormModal({
 
   return (
     <>
-      <Modal open={open} onClose={() => !saving && onClose()} title={prefill ? "Edit Shift" : editing ? "Edit Penugasan" : "Tambah Penugasan"} description={original ? `${original.user.nama} · ${formatDateID(original.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}` : "Tetapkan jadwal manual untuk satu pegawai. Penugasan menimpa template jabatan pada tanggal tersebut."} width="max-w-xl" closeDisabled={saving}>
+      <Modal open={open} onClose={() => !saving && onClose()} title={prefill ? "Edit Shift" : editing ? "Edit Penugasan" : "Tambah Penugasan"} description={original ? `${original.user.nama} · ${formatDateID(original.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}` : "Tetapkan jadwal manual untuk satu atau banyak pegawai. Penugasan menimpa template jabatan pada tanggal tersebut."} width="max-w-xl" closeDisabled={saving}>
         <form onSubmit={handleSubmit} className="space-y-4">
           {original ? (
             <div className="rounded-lg bg-slate-50 px-3 py-2.5 text-sm"><p className="font-medium text-slate-800">{original.user.nama}</p><p className="text-xs text-slate-500">{original.user.employeeCode}{original.user.jabatan ? ` · ${original.user.jabatan.name}` : ""}</p></div>
           ) : (
-            <EmployeeSelect label="Pegawai" required selected={employee} onChange={setEmployee} disabled={saving} />
+            <EmployeeSelect label="Pegawai" required multiple selected={employee} onChange={setEmployee} disabled={saving} />
           )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -138,6 +143,8 @@ export function AssignmentFormModal({
           {rangeInvalid && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700">Tanggal selesai tidak boleh lebih awal dari tanggal mulai.</div>}
           {rangeTooLong && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700">Rentang maksimal {MAX_DAYS} hari ({total} hari dipilih).</div>}
           {!rangeInvalid && !rangeTooLong && total > 1 && <p className="text-xs text-slate-500">Jadwal yang sama berlaku untuk {total} hari berturut-turut.</p>}
+
+          {!rangeInvalid && !rangeTooLong && tooMany && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700">Terlalu banyak sekaligus: maksimal {MAX_USERS} pegawai dan {MAX_SLOTS} jadwal (pegawai × hari). Saat ini {employee.length} pegawai × {total} hari.</div>}
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
@@ -160,7 +167,7 @@ export function AssignmentFormModal({
 
           <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
             <Button type="button" variant="secondary" onClick={onClose} disabled={saving}>Batal</Button>
-            <Button type="submit" loading={saving} disabled={rangeInvalid || rangeTooLong}>{locked ? "Simpan Perubahan" : "Simpan Penugasan"}</Button>
+            <Button type="submit" loading={saving} disabled={rangeInvalid || rangeTooLong || tooMany}>{locked ? "Simpan Perubahan" : "Simpan Penugasan"}</Button>
           </div>
         </form>
       </Modal>

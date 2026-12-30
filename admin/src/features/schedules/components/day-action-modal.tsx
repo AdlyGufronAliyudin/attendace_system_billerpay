@@ -1,10 +1,11 @@
 "use client";
 
 import { schedulesApi } from "@/features/schedules/api/schedules-api";
+import { leaveApi } from "@/features/leave-requests/api/leave-api";
 import { overtimeApi } from "@/features/overtime/api/overtime-api";
 import { toErrorMessage } from "@/shared/api/api-client";
 import { useState } from "react";
-import { Clock3, Pencil, RotateCcw, X } from "lucide-react";
+import { ArrowLeftRight, Clock3, FileCheck2, Pencil, RotateCcw, X } from "lucide-react";
 import { formatDateID } from "@/shared/lib/dates";
 import { Button } from "@/shared/components/ui/button";
 import { Modal } from "@/shared/components/ui/modal";
@@ -20,6 +21,8 @@ export function DayActionModal({
   onClose,
   onEditShift,
   onAssignOvertime,
+  onAddLeave,
+  onSwap,
   onChanged,
 }: {
   open: boolean;
@@ -27,6 +30,8 @@ export function DayActionModal({
   onClose: () => void;
   onEditShift: () => void;
   onAssignOvertime: () => void;
+  onAddLeave: () => void;
+  onSwap: () => void;
   onChanged: () => void;
 }) {
   const { toast } = useToast();
@@ -53,7 +58,7 @@ export function DayActionModal({
     <Modal
       open={open && Boolean(target)}
       onClose={() => !busy && onClose()}
-      title="Atur Jadwal Hari Ini"
+      title="Atur Jadwal"
       description={target ? `${target.user.nama} · ${formatDateID(target.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}` : undefined}
       width="max-w-md"
       closeDisabled={Boolean(busy)}
@@ -82,8 +87,18 @@ export function DayActionModal({
 
           <div className="grid gap-2 sm:grid-cols-2">
             <Button onClick={onEditShift} disabled={Boolean(busy)}><Pencil size={15} />Edit Shift</Button>
-            <Button variant="secondary" onClick={onAssignOvertime} disabled={Boolean(busy)}><Clock3 size={15} />Tugaskan Lembur</Button>
+            <Button variant="secondary" onClick={onAssignOvertime} disabled={Boolean(busy) || Boolean(entry.leave)}><Clock3 size={15} />Tugaskan Lembur</Button>
+            <Button variant="secondary" onClick={onAddLeave} disabled={Boolean(busy) || Boolean(entry.leave)}><FileCheck2 size={15} />Tambah Izin</Button>
+            <Button variant="secondary" onClick={onSwap} disabled={Boolean(busy) || Boolean(entry.leave) || entry.source === "NONE"}><ArrowLeftRight size={15} />Tukar Shift</Button>
           </div>
+
+          {entry.leave?.byAdmin && (
+            <div className="border-t border-slate-100 pt-3">
+              <Button variant="ghost" size="sm" loading={busy === "leave"} disabled={Boolean(busy)} onClick={() => void run("leave", () => leaveApi.removeByAdmin(entry.leave!.id), "Izin dibatalkan", "Gagal membatalkan izin")}>
+                <X size={14} />Batalkan izin (seluruh rentang)
+              </Button>
+            </div>
+          )}
 
           {entry.source === "ASSIGNMENT" && (
             <div className="border-t border-slate-100 pt-3">

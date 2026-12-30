@@ -63,7 +63,7 @@ export function useScheduleOverview() {
   const [refreshKey, setRefreshKey] = useState(0);
   const requestId = useRef(0);
 
-  const { dayTarget, dayMenuOpen, setDayMenuOpen, shiftPrefill, setShiftPrefill, shiftFormOpen, setShiftFormOpen, overtimePrefill, setOvertimePrefill, overtimeFormOpen, setOvertimeFormOpen, openEditShift, openOvertimeForDay, openDay } = useDayActions();
+  const actions = useDayActions();
 
   function resetFilters() {
     setViewMode("month");
@@ -170,5 +170,5 @@ export function useScheduleOverview() {
 
   const attendanceByUser = attendance?.key === attendanceKey ? attendance.data : null;
 
-  return { today, viewMode, selectedDate, setSelectedDate, month, setMonth, canGoBack, dates, nextWeek, previousWeek, filterOpen, setFilterOpen, jabatanId, setJabatanId, jabatan, hasFilter, rows, meta, page, setPage, limit, setLimit, search, setSearch, loading, dayTarget, dayMenuOpen, setDayMenuOpen, shiftPrefill, setShiftPrefill, shiftFormOpen, setShiftFormOpen, overtimePrefill, setOvertimePrefill, overtimeFormOpen, setOvertimeFormOpen, openEditShift, openOvertimeForDay, openDay, resetFilters, changeViewMode, refresh, openUser, attendanceByUser };
+  return { today, viewMode, selectedDate, setSelectedDate, month, setMonth, canGoBack, dates, nextWeek, previousWeek, filterOpen, setFilterOpen, jabatanId, setJabatanId, jabatan, hasFilter, rows, meta, page, setPage, limit, setLimit, search, setSearch, loading, actions, resetFilters, changeViewMode, refresh, openUser, attendanceByUser };
 }

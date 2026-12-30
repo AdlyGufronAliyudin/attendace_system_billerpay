@@ -57,7 +57,9 @@ export function LeaveDetailModal({ leave, onClose, onReviewed }: { leave: LeaveI
             )}
           </dl>
 
-          <LeaveAttachment key={leave.id} leave={leave} />
+          {leave.attachmentName
+            ? <LeaveAttachment key={leave.id} leave={leave} />
+            : <p className="rounded-lg bg-slate-50 px-3 py-2.5 text-xs text-slate-500">Izin dicatat oleh admin tanpa lampiran.</p>}
 
           {leave.status === "PENDING" && (
             <div className="space-y-3 border-t border-slate-100 pt-4">

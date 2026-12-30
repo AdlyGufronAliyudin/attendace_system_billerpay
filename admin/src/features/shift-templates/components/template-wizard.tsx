@@ -2,15 +2,12 @@
 
 import { RequiredMark } from "@/shared/components/ui/required-mark";
 import { fieldClass } from "@/shared/components/ui/field-styles";
-import { shiftTemplatesApi } from "@/features/shift-templates/api/shift-templates-api";
 import { apiRequest } from "@/shared/api/api-client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  Briefcase,
-  CalendarRange,
   Save,
 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
@@ -26,25 +23,16 @@ import {
 import {
   buildPayload,
   buildSteps,
-  periodLabel,
   rangeOf,
   rangeProblem,
   seedGroups,
   validateStep,
 } from "@/features/shift-templates/utils/template-form";
 import type { FormValues } from "@/features/shift-templates/utils/template-form";
-import {
-  conflictIssues,
-  unitsOf,
-} from "@/features/shift-templates/utils/template-validation";
-import type {
-  Issue,
-  OverlapState,
-} from "@/features/shift-templates/utils/template-validation";
+import { unitsOf } from "@/features/shift-templates/utils/template-units";
 import {
   MODE_OPTIONS,
   PATTERN_OPTIONS,
-  rangeSpan,
 } from "@/features/shift-templates/types";
 import type {
   ScheduleTemplate,
@@ -111,11 +99,6 @@ export function TemplateWizard({
     list: null,
     error: "",
   });
-  const [overlap, setOverlap] = useState<OverlapState>({
-    status: "idle",
-    templates: [],
-  });
-
   const formRef = useRef(form);
   useEffect(() => {
     formRef.current = form;
@@ -128,8 +111,9 @@ export function TemplateWizard({
   const range = rangeOf(form);
   const rangeError = rangeProblem(form);
 
+  // Daftar pegawai dipakai di langkah grup dan untuk menampilkan nama di langkah review.
   const needEmployees =
-    form.mode === "GROUP_ROTATION" && Boolean(form.jabatanId);
+    (form.mode === "GROUP_ROTATION" || current.id === "review") && Boolean(form.jabatanId);
   const employeesLoaded =
     employeeState.jabatanId === form.jabatanId &&
     (employeeState.list !== null || employeeState.error !== "");
@@ -179,91 +163,8 @@ export function TemplateWizard({
   const employeesError =
     employeeState.jabatanId === form.jabatanId ? employeeState.error : "";
 
-  const onReview = current.id === "review";
-  const jabatanId = form.jabatanId;
-  useEffect(() => {
-    if (!onReview || !jabatanId) return;
-    let active = true;
-    const params = new URLSearchParams({
-      page: "1",
-      limit: "100",
-      status: "ACTIVE",
-      jabatanId,
-    });
-    shiftTemplatesApi
-      .list(params)
-      .then((body) => {
-        if (active) setOverlap({ status: "ready", templates: body.data });
-      })
-      .catch(() => {
-        if (active) setOverlap({ status: "error", templates: [] });
-      });
-    return () => {
-      active = false;
-    };
-  }, [onReview, jabatanId]);
-
-  const stepIndexOf = useCallback(
-    (target: "info" | "groups" | { unitKey: string }) => {
-      if (target === "info") return 0;
-      const index = steps.findIndex(
-        (item) => item.id === (form.mode === "REGULAR" ? "schedule" : "groups"),
-      );
-      return index >= 0 ? index : undefined;
-    },
-    [steps, form.mode],
-  );
-
-  const reviewIssues: Issue[] = useMemo(() => {
-    if (!onReview) return [];
-    if (!range || rangeError)
-      return [
-        {
-          level: "error",
-          step: 0,
-          message: rangeError ?? "Masa berlaku jadwal belum lengkap.",
-        },
-      ];
-    const blocking: Issue[] = [];
-    steps.forEach((item, index) => {
-      if (item.id === "review") return;
-      const problem = validateStep(
-        item,
-        form,
-        employeesLoaded || form.mode === "REGULAR",
-      );
-      if (problem)
-        blocking.push({ level: "error", step: index, message: problem });
-    });
-    if (blocking.length > 0) return blocking;
-    return conflictIssues({
-      form,
-      range,
-      employees,
-      overlap,
-      editing,
-      stepIndexOf,
-    });
-  }, [
-    onReview,
-    form,
-    range,
-    rangeError,
-    steps,
-    employees,
-    employeesLoaded,
-    overlap,
-    editing,
-    stepIndexOf,
-  ]);
-
-  const hasBlocking = reviewIssues.some((issue) => issue.level === "error");
-  const checking = onReview && overlap.status === "loading";
-
   function go(index: number) {
     setStepError("");
-    if (steps[index]?.id === "review")
-      setOverlap({ status: "loading", templates: [] });
     setStep(index);
     setReached((value) => Math.max(value, index));
   }
@@ -295,7 +196,16 @@ export function TemplateWizard({
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!isLast) return next();
-    if (hasBlocking || checking || saving) return;
+    if (saving) return;
+    const loaded = employeesLoaded || form.mode === "REGULAR";
+    for (let position = 0; position < safeStep; position += 1) {
+      const problem = validateStep(steps[position], form, loaded);
+      if (problem) {
+        setStep(position);
+        setStepError(problem);
+        return;
+      }
+    }
     onSave(buildPayload(form));
   }
 
@@ -327,7 +237,6 @@ export function TemplateWizard({
   const patternHint = PATTERN_OPTIONS.find(
     (option) => option.value === form.pattern,
   )?.hint;
-  const span = range ? rangeSpan(range.start, range.end) : null;
 
   function renderScheduleEditor(
     days: FormValues["days"],
@@ -392,8 +301,6 @@ export function TemplateWizard({
     );
   }
 
-  const showContext = current.id === "schedule" || current.id === "groups";
-
   return (
     <form
       onSubmit={handleSubmit}
@@ -406,38 +313,6 @@ export function TemplateWizard({
         onSelect={jump}
         disabled={saving}
       />
-
-      {showContext && (
-        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-          <span className="inline-flex items-center gap-1.5">
-            <Briefcase
-              size={13}
-              className="text-slate-500"
-              aria-hidden="true"
-            />
-            <b className="font-semibold text-slate-800">{jabatanName || "-"}</b>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <CalendarRange
-              size={13}
-              className="text-slate-500"
-              aria-hidden="true"
-            />
-            {PATTERN_LABEL[form.pattern]} · {periodLabel(form)}
-            {span && (
-              <span className="text-slate-500"> ({span.days} hari)</span>
-            )}
-          </span>
-          <button
-            type="button"
-            onClick={() => go(0)}
-            disabled={saving}
-            className="ml-auto font-semibold text-brand-700 hover:underline disabled:opacity-50"
-          >
-            Ubah di langkah 1
-          </button>
-        </div>
-      )}
 
       <div
         className={`-mx-1 min-h-0 flex-1 px-1 pb-1 scrollbar-thin ${current.id === "groups" ? "flex flex-col gap-3 overflow-y-auto lg:overflow-hidden" : "space-y-4 overflow-y-auto"}`}
@@ -589,9 +464,8 @@ export function TemplateWizard({
               range={range}
               units={unitsOf(form)}
               jabatanName={jabatanName}
-              issues={reviewIssues}
-              checking={checking}
-              onGoToStep={go}
+              employees={employees}
+              employeesError={employeesError}
             />
           ) : (
             <div
@@ -646,7 +520,7 @@ export function TemplateWizard({
               type="submit"
               className="!text-sm"
               loading={saving}
-              disabled={hasBlocking || checking}
+              disabled={Boolean(rangeError)}
             >
               <Save size={15} />
               {editing ? "Simpan" : "Buat"}

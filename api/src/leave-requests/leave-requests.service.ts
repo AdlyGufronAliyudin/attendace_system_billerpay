@@ -10,9 +10,10 @@ import {
 import { createReadStream } from 'node:fs';
 import { access } from 'node:fs/promises';
 import { Prisma } from '../generated/prisma/client.js';
-import { LeaveStatus, Role } from '../generated/prisma/enums.js';
+import { LeaveStatus, OvertimeStatus, Role } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { formatDateOnly, parseDateOnly, parseDateRange } from '../common/date-only.js';
+import { CreateAdminLeaveDto } from './dto/create-admin-leave.dto.js';
 import { CreateLeaveDto } from './dto/create-leave.dto.js';
 import { QueryLeaveDto } from './dto/query-leave.dto.js';
 import { ReviewLeaveDto } from './dto/review-leave.dto.js';
@@ -42,6 +43,7 @@ const leaveSelect = {
   reviewedAt: true,
   reviewNote: true,
   createdAt: true,
+  createdById: true,
   user: {
     select: {
       id: true,
@@ -61,6 +63,10 @@ function present(row: LeaveRow) {
     startDate: formatDateOnly(row.startDate),
     endDate: formatDateOnly(row.endDate),
   };
+}
+
+function names(list: { nama: string }[]) {
+  return [...new Set(list.map((item) => item.nama))].join(', ');
 }
 
 @Injectable()
@@ -122,6 +128,85 @@ export class LeaveRequestsService {
       await removeLeaveAttachment(attachmentPath);
       throw error;
     }
+  }
+
+  async createByAdmin(dto: CreateAdminLeaveDto, actor: Actor) {
+    const { start, end } = parseDateRange(dto.startDate, dto.endDate, MAX_LEAVE_DAYS);
+    const reason = dto.reason.trim();
+    if (reason.length < 3) throw new BadRequestException('Alasan minimal 3 karakter');
+    const userIds = dto.userIds;
+
+    const total = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id IN (${Prisma.join(userIds)}) ORDER BY id FOR UPDATE`;
+
+      const users = await tx.user.findMany({
+        where: { id: { in: userIds }, isActive: true, role: Role.PEGAWAI },
+        select: { id: true },
+      });
+      if (users.length !== userIds.length) {
+        throw new BadRequestException('Izin hanya dapat dicatat untuk pegawai aktif');
+      }
+
+      const existing = await tx.leaveRequest.findMany({
+        where: {
+          userId: { in: userIds },
+          status: { in: [LeaveStatus.PENDING, LeaveStatus.APPROVED] },
+          startDate: { lte: end },
+          endDate: { gte: start },
+        },
+        select: { user: { select: { nama: true } } },
+      });
+      if (existing.length > 0) {
+        throw new ConflictException(
+          `Sudah ada izin atau pengajuan pada rentang tersebut: ${names(existing.map((item) => item.user))}`,
+        );
+      }
+
+      const overtime = await tx.overtime.findMany({
+        where: {
+          userId: { in: userIds },
+          status: OvertimeStatus.ASSIGNED,
+          date: { gte: start, lte: end },
+        },
+        select: { user: { select: { nama: true } } },
+      });
+      if (overtime.length > 0) {
+        throw new ConflictException(
+          `Batalkan dulu lembur pada rentang tersebut: ${names(overtime.map((item) => item.user))}`,
+        );
+      }
+
+      const result = await tx.leaveRequest.createMany({
+        data: userIds.map((userId) => ({
+          userId,
+          type: dto.type,
+          startDate: start,
+          endDate: end,
+          reason,
+          status: LeaveStatus.APPROVED,
+          createdById: actor.id,
+          reviewedById: actor.id,
+          reviewedAt: new Date(),
+        })),
+      });
+      return result.count;
+    });
+
+    return { message: `Izin dicatat untuk ${total} pegawai`, data: { count: total } };
+  }
+
+  /** Hanya izin yang dicatat admin yang bisa dibatalkan; pengajuan pegawai tetap tersimpan sebagai riwayat. */
+  async removeByAdmin(id: number) {
+    const leave = await this.prisma.leaveRequest.findUnique({
+      where: { id },
+      select: { createdById: true },
+    });
+    if (!leave) throw new NotFoundException('Data izin tidak ditemukan');
+    if (leave.createdById === null) {
+      throw new ConflictException('Izin dari pengajuan pegawai tidak dapat dihapus');
+    }
+    await this.prisma.leaveRequest.delete({ where: { id } });
+    return { message: 'Izin dibatalkan' };
   }
 
   findMine(query: QueryLeaveDto, actor: Actor) {
@@ -226,10 +311,14 @@ export class LeaveRequestsService {
     });
     if (!leave) throw new NotFoundException('Pengajuan izin tidak ditemukan');
     this.assertCanView(leave.userId, actor);
+    const { attachmentPath, attachmentMime, attachmentName } = leave;
+    if (!attachmentPath || !attachmentMime || !attachmentName) {
+      throw new NotFoundException('Izin ini tidak memiliki lampiran');
+    }
 
     let absolutePath: string;
     try {
-      absolutePath = resolveAttachmentPath(leave.attachmentPath);
+      absolutePath = resolveAttachmentPath(attachmentPath);
       await access(absolutePath);
     } catch {
       throw new NotFoundException('File bukti izin tidak ditemukan');
@@ -237,8 +326,8 @@ export class LeaveRequestsService {
 
     return {
       file: new StreamableFile(createReadStream(absolutePath)),
-      mime: leave.attachmentMime,
-      name: leave.attachmentName,
+      mime: attachmentMime,
+      name: attachmentName,
     };
   }
 

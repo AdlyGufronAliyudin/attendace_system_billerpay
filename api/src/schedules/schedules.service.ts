@@ -61,7 +61,7 @@ export type DayEntry = {
   isDayOff: boolean;
   note: string | null;
   shifts: ShiftBrief[];
-  leave: { id: number; type: LeaveType } | null;
+  leave: { id: number; type: LeaveType; byAdmin: boolean } | null;
   overtimes: { id: number; startTime: string; endTime: string }[];
 };
 
@@ -190,7 +190,7 @@ export class SchedulesService {
           startDate: { lte: to },
           endDate: { gte: from },
         },
-        select: { id: true, userId: true, type: true, startDate: true, endDate: true },
+        select: { id: true, userId: true, type: true, startDate: true, endDate: true, createdById: true },
       }),
       this.prisma.overtime.findMany({
         where: {
@@ -263,7 +263,9 @@ export class SchedulesService {
           isDayOff,
           note,
           shifts,
-          leave: leave ? { id: leave.id, type: leave.type } : null,
+          leave: leave
+            ? { id: leave.id, type: leave.type, byAdmin: leave.createdById !== null }
+            : null,
           overtimes: overtimes
             .filter((item) => item.userId === userId && item.date.getTime() === time)
             .map((item) => ({ id: item.id, startTime: item.startTime, endTime: item.endTime })),

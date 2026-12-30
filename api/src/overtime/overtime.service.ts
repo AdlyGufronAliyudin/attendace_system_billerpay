@@ -8,7 +8,8 @@ import { Prisma } from '../generated/prisma/client.js';
 import { LeaveStatus, OvertimeStatus } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { formatDateOnly, parseDateOnly } from '../common/date-only.js';
-import { CreateOvertimeDto } from './dto/create-overtime.dto.js';
+import { CreateOvertimeDto, OvertimeSlotDto } from './dto/create-overtime.dto.js';
+import { CreateBulkOvertimeDto } from './dto/create-bulk-overtime.dto.js';
 import { QueryOvertimeDto } from './dto/query-overtime.dto.js';
 
 const overtimeSelect = {
@@ -47,6 +48,10 @@ function toInterval(startTime: string, endTime: string): [number, number] {
   let end = toMinutes(endTime);
   if (end <= start) end += 24 * 60;
   return [start, end];
+}
+
+function names(list: { nama: string }[]) {
+  return [...new Set(list.map((item) => item.nama))].join(', ');
 }
 
 @Injectable()
@@ -96,60 +101,88 @@ export class OvertimeService {
   }
 
   async create(dto: CreateOvertimeDto, actorId: number) {
-    const date = parseDateOnly(dto.date);
+    const { userId, ...slot } = dto;
+    const [data] = await this.assign([userId], slot, actorId);
+    return { message: 'Lembur berhasil ditugaskan', data };
+  }
 
-    if (dto.startTime === dto.endTime) {
+  async createBulk(dto: CreateBulkOvertimeDto, actorId: number) {
+    const { userIds, ...slot } = dto;
+    const data = await this.assign(userIds, slot, actorId);
+    return { message: `Lembur ditugaskan ke ${data.length} pegawai`, data };
+  }
+
+  /** Semua pegawai divalidasi dulu; satu saja bermasalah maka tidak ada yang disimpan. */
+  private async assign(userIds: number[], slot: OvertimeSlotDto, actorId: number) {
+    const date = parseDateOnly(slot.date);
+
+    if (slot.startTime === slot.endTime) {
       throw new BadRequestException('Jam mulai dan jam selesai tidak boleh sama');
     }
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: dto.userId },
-      select: { id: true, nama: true, isActive: true },
-    });
-    if (!user) throw new NotFoundException('Pegawai tidak ditemukan');
-    if (!user.isActive) {
-      throw new BadRequestException('Pegawai nonaktif tidak dapat ditugaskan lembur');
-    }
+    const created = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id IN (${Prisma.join(userIds)}) ORDER BY id FOR UPDATE`;
 
-    const leave = await this.prisma.leaveRequest.findFirst({
-      where: {
-        userId: user.id,
-        status: LeaveStatus.APPROVED,
-        startDate: { lte: date },
-        endDate: { gte: date },
-      },
-      select: { id: true },
-    });
-    if (leave) {
-      throw new ConflictException(`${user.nama} sedang izin pada tanggal tersebut`);
-    }
+      const users = await tx.user.findMany({
+        where: { id: { in: userIds } },
+        select: { id: true, nama: true, isActive: true },
+      });
+      if (users.length !== userIds.length) throw new NotFoundException('Pegawai tidak ditemukan');
+      const inactive = users.filter((user) => !user.isActive);
+      if (inactive.length > 0) {
+        throw new BadRequestException(
+          `Pegawai nonaktif tidak dapat ditugaskan lembur: ${names(inactive)}`,
+        );
+      }
 
-    const sameDay = await this.prisma.overtime.findMany({
-      where: { userId: user.id, date, status: OvertimeStatus.ASSIGNED },
-      select: { startTime: true, endTime: true },
-    });
-    const [start, end] = toInterval(dto.startTime, dto.endTime);
-    const overlaps = sameDay.some((item) => {
-      const [otherStart, otherEnd] = toInterval(item.startTime, item.endTime);
-      return start < otherEnd && otherStart < end;
-    });
-    if (overlaps) {
-      throw new ConflictException('Jam lembur bertabrakan dengan lembur lain pada tanggal yang sama');
-    }
+      const onLeave = await tx.leaveRequest.findMany({
+        where: {
+          userId: { in: userIds },
+          status: LeaveStatus.APPROVED,
+          startDate: { lte: date },
+          endDate: { gte: date },
+        },
+        select: { user: { select: { nama: true } } },
+      });
+      if (onLeave.length > 0) {
+        throw new ConflictException(
+          `Sedang izin pada tanggal tersebut: ${names(onLeave.map((item) => item.user))}`,
+        );
+      }
 
-    const overtime = await this.prisma.overtime.create({
-      data: {
-        userId: user.id,
-        date,
-        startTime: dto.startTime,
-        endTime: dto.endTime,
-        reason: dto.reason.trim(),
-        assignedById: actorId,
-      },
-      select: overtimeSelect,
+      const sameDay = await tx.overtime.findMany({
+        where: { userId: { in: userIds }, date, status: OvertimeStatus.ASSIGNED },
+        select: { startTime: true, endTime: true, user: { select: { nama: true } } },
+      });
+      const [start, end] = toInterval(slot.startTime, slot.endTime);
+      const clashes = sameDay.filter((item) => {
+        const [otherStart, otherEnd] = toInterval(item.startTime, item.endTime);
+        return start < otherEnd && otherStart < end;
+      });
+      if (clashes.length > 0) {
+        throw new ConflictException(
+          `Jam lembur bertabrakan dengan lembur lain: ${names(clashes.map((item) => item.user))}`,
+        );
+      }
+
+      return Promise.all(
+        userIds.map((userId) =>
+          tx.overtime.create({
+            data: {
+              userId,
+              date,
+              startTime: slot.startTime,
+              endTime: slot.endTime,
+              reason: slot.reason.trim(),
+              assignedById: actorId,
+            },
+            select: overtimeSelect,
+          }),
+        ),
+      );
     });
 
-    return { message: 'Lembur berhasil ditugaskan', data: present(overtime) };
+    return created.map(present);
   }
 
   async cancel(id: number) {

@@ -534,14 +534,14 @@ export function GroupStep({
 
         <div
           ref={detailRef}
-          className="min-w-0 lg:col-span-3 lg:min-h-0 lg:overflow-y-auto lg:pr-1"
+          className="min-w-0 lg:col-span-3 lg:flex lg:min-h-0 lg:flex-col"
         >
           {openRow ? (
             <section
               aria-label={`Penugasan shift ${openRow.name}`}
-              className="rounded-xl border border-brand-200 bg-white"
+              className="rounded-xl border border-brand-200 bg-white lg:flex lg:min-h-0 lg:flex-col lg:overflow-hidden"
             >
-              <header className="sticky top-0 z-10 flex w-full flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-slate-100 bg-white px-4 py-3">
+              <header className="flex w-full shrink-0 flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-slate-100 bg-white px-4 py-3">
                 <div className="w-full min-w-0 flex-1">
                   <div className="flex w-full items-center justify-between gap-2">
                     <div className="min-w-0">
@@ -582,7 +582,8 @@ export function GroupStep({
                 </div>
               </header>
 
-              <div className="p-4">{renderSchedule(openRow.group)}</div>
+              {/* Hanya isi yang digulir; header grup tetap diam. */}
+              <div key={openRow.group.key} className="p-4 scrollbar-thin lg:min-h-0 lg:flex-1 lg:overflow-y-auto">{renderSchedule(openRow.group)}</div>
             </section>
           ) : (
             <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/60 px-5 py-8 text-center lg:h-full">

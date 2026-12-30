@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { DayEntry } from "@/features/schedules/types";
 
 export function describeEntry(entry: DayEntry) {
-  if (entry.leave) return "Sedang izin";
+  if (entry.leave) return entry.leave.type === "SAKIT" ? "Sakit" : entry.leave.type === "IZIN" ? "Sedang izin" : "Cuti";
   if (entry.isDayOff) return "Libur";
   if (entry.shifts.length > 0) return entry.shifts.map((shift) => `${shift.name} (${shift.startTime}-${shift.endTime})`).join(", ");
   return "Belum ada jadwal";

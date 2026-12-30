@@ -16,7 +16,7 @@ export type DayEntry = {
   isDayOff: boolean;
   note: string | null;
   shifts: ShiftBrief[];
-  leave: { id: number; type: "SAKIT" | "IZIN" | "LAINNYA" } | null;
+  leave: { id: number; type: "SAKIT" | "IZIN" | "LAINNYA"; byAdmin?: boolean } | null;
   overtimes: { id: number; startTime: string; endTime: string }[];
 };
 

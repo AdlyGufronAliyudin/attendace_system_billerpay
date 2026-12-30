@@ -12,12 +12,14 @@ export type LeaveItem = {
   endDate: string;
   reason: string;
   status: LeaveStatus;
-  attachmentName: string;
-  attachmentMime: string;
-  attachmentSize: number;
+  /** null: izin dicatat admin tanpa lampiran. */
+  attachmentName: string | null;
+  attachmentMime: string | null;
+  attachmentSize: number | null;
   reviewedAt: string | null;
   reviewNote: string | null;
   createdAt: string;
+  createdById?: number | null;
   user: { id: number; employeeCode: string; nama: string; jabatan: { id: number; name: string } | null };
   reviewedBy: { id: number; nama: string } | null;
 };

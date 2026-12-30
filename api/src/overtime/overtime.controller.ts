@@ -15,6 +15,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { Roles } from '../users/decorators/roles.decorator.js';
 import { RolesGuard } from '../users/guards/roles.guard.js';
 import type { Role } from '../generated/prisma/enums.js';
+import { CreateBulkOvertimeDto } from './dto/create-bulk-overtime.dto.js';
 import { CreateOvertimeDto } from './dto/create-overtime.dto.js';
 import { QueryOvertimeDto } from './dto/query-overtime.dto.js';
 import { OvertimeService } from './overtime.service.js';
@@ -37,6 +38,11 @@ export class OvertimeController {
   @Post()
   create(@Body() dto: CreateOvertimeDto, @Req() request: AuthenticatedRequest) {
     return this.overtime.create(dto, request.user.id);
+  }
+
+  @Post('bulk')
+  createBulk(@Body() dto: CreateBulkOvertimeDto, @Req() request: AuthenticatedRequest) {
+    return this.overtime.createBulk(dto, request.user.id);
   }
 
   @Patch(':id/cancel')

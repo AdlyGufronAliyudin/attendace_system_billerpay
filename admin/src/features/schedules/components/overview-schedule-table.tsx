@@ -12,7 +12,7 @@ export type TableMode = "week" | "month";
 
 const NO_COL = 48;
 const NAME_COL = 248;
-const MONTH_DAY_COL = 76;
+const MONTH_DAY_COL = 96;
 
 export function OverviewScheduleTable({
   mode,
@@ -176,7 +176,7 @@ export function OverviewScheduleTable({
                 {dates.map((date) => (
                   <td key={date} className="p-0.5">
                     <Skeleton
-                      className={week ? "h-20 w-full" : "h-14 w-full"}
+                      className={week ? "h-20 w-full" : "h-16 w-full"}
                     />
                   </td>
                 ))}
@@ -260,7 +260,6 @@ export function OverviewScheduleTable({
                       <DayCell
                         size={week ? "md" : "sm"}
                         heightClass={week ? "h-20" : undefined}
-                        markPast={false}
                         entry={entry}
                         attendances={
                           userAttendance

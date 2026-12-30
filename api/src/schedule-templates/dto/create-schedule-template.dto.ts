@@ -16,7 +16,7 @@ import {
 import { TemplateDateDto, TemplateDayDto, TemplateGroupDto } from './template-day.dto.js';
 
 export const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-export const TEMPLATE_PATTERNS = ['WEEKLY', 'MONTHLY', 'YEARLY'] as const;
+export const TEMPLATE_PATTERNS = ['WEEKLY', 'MONTHLY'] as const;
 export type TemplatePatternValue = (typeof TEMPLATE_PATTERNS)[number];
 export const TEMPLATE_MODES = ['REGULAR', 'GROUP_ROTATION'] as const;
 export type TemplateModeValue = (typeof TEMPLATE_MODES)[number];

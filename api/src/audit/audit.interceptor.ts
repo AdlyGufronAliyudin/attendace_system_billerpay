@@ -23,7 +23,7 @@ const SUFFIX_ACTIONS: Record<string, string> = {
   status: 'STATUS',
 };
 
-const IGNORED_SEGMENTS = new Set(['bulk']);
+const IGNORED_SEGMENTS = new Set(['bulk', 'admin']);
 const SKIPPED_PATHS = new Set(['auth/refresh', 'auth/logout']);
 
 function isRole(value: unknown): value is Role {

@@ -37,9 +37,9 @@ export function LeaveAttachment({ leave }: { leave: LeaveItem }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 truncate text-xs text-slate-500">{leave.attachmentName} · {formatSize(leave.attachmentSize)}</p>
+        <p className="min-w-0 truncate text-xs text-slate-500">{leave.attachmentName} · {formatSize(leave.attachmentSize ?? 0)}</p>
         {state?.url && (
-          <a href={state.url} download={leave.attachmentName} className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-brand-600 hover:underline"><Download size={13} />Unduh</a>
+          <a href={state.url} download={leave.attachmentName ?? "bukti"} className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-brand-600 hover:underline"><Download size={13} />Unduh</a>
         )}
       </div>
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">

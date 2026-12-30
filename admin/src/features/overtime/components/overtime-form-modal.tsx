@@ -59,8 +59,8 @@ export function OvertimeFormModal({ open, prefill = null, fixedUser = null, onCl
     }
     setSaving(true);
     try {
-      await overtimeApi.create({ userId: users[0].id, date, startTime, endTime, reason: reason.trim() });
-      toast({ type: "success", title: "Lembur berhasil ditugaskan" });
+      await overtimeApi.createBulk({ userIds: users.map((user) => user.id), date, startTime, endTime, reason: reason.trim() });
+      toast({ type: "success", title: "Lembur berhasil ditugaskan", description: users.length > 1 ? `${users.length} pegawai` : users[0].nama });
       reset();
       onSaved();
     } catch (error) {
@@ -76,10 +76,10 @@ export function OvertimeFormModal({ open, prefill = null, fixedUser = null, onCl
         {shownUser ? (
           <div className="rounded-lg bg-slate-50 px-3 py-2.5 text-sm"><p className="font-medium text-slate-800">{shownUser.nama}</p><p className="text-xs text-slate-500">{shownUser.employeeCode}{shownUser.jabatan ? ` · ${shownUser.jabatan.name}` : ""}</p></div>
         ) : (
-          <EmployeeSelect label="Pegawai" required selected={users} onChange={setUsers} disabled={saving} />
+          <EmployeeSelect label="Pegawai" required multiple selected={users} onChange={setUsers} disabled={saving} />
         )}
         <TextField label="Tanggal" required type="date" value={date} disabled={Boolean(prefill) || saving} onChange={(event) => setDate(event.target.value)} />
-        <SlotPreview userId={users[0]?.id ?? null} date={date} />
+        {users.length <= 1 && <SlotPreview userId={users[0]?.id ?? null} date={date} />}
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField label="Jam mulai" required type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} />
           <TextField label="Jam selesai" required type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} />

@@ -2,9 +2,7 @@
 
 import { Suspense } from "react";
 import { Pagination } from "@/shared/components/ui/pagination";
-import { AssignmentFormModal } from "@/features/shift-templates/components/assignment-form-modal";
-import { OvertimeFormModal } from "@/features/overtime/components/overtime-form-modal";
-import { DayActionModal } from "@/features/schedules/components/day-action-modal";
+import { ScheduleActionModals } from "@/features/schedules/components/schedule-action-modals";
 import { MonthNavigator } from "@/shared/components/calendar/month-navigator";
 import { ScheduleOverviewToolbar } from "@/features/schedules/components/schedule-overview-toolbar";
 import { WeekNavigator } from "@/features/schedules/components/week-navigator";
@@ -13,7 +11,7 @@ import { StatusLegend } from "@/features/schedules/components/status-legend";
 import { useScheduleOverview } from "@/features/schedules/hooks/use-schedule-overview";
 
 function ScheduleOverviewContent() {
-  const { today, viewMode, selectedDate, setSelectedDate, month, setMonth, canGoBack, dates, nextWeek, previousWeek, jabatanId, setJabatanId, jabatan, hasFilter, rows, meta, page, setPage, limit, setLimit, search, setSearch, loading, dayTarget, dayMenuOpen, setDayMenuOpen, shiftPrefill, setShiftPrefill, shiftFormOpen, setShiftFormOpen, overtimePrefill, setOvertimePrefill, overtimeFormOpen, setOvertimeFormOpen, openEditShift, openOvertimeForDay, openDay, resetFilters, changeViewMode, refresh, openUser, attendanceByUser } = useScheduleOverview();
+  const { today, viewMode, selectedDate, setSelectedDate, month, setMonth, canGoBack, dates, nextWeek, previousWeek, jabatanId, setJabatanId, jabatan, hasFilter, rows, meta, page, setPage, limit, setLimit, search, setSearch, loading, actions, resetFilters, changeViewMode, refresh, openUser, attendanceByUser } = useScheduleOverview();
 
   return (
     <section className="flex h-(--page-height) min-h-[360px] flex-col gap-4">
@@ -30,18 +28,19 @@ function ScheduleOverviewContent() {
           onResetFilters={resetFilters}
           search={search}
           onSearchChange={setSearch}
-          onAssignShift={() => { setShiftPrefill(null); setShiftFormOpen(true); }}
-          onAssignOvertime={() => { setOvertimePrefill(null); setOvertimeFormOpen(true); }}
+          onAssignShift={() => { actions.setShiftPrefill(null); actions.setShiftFormOpen(true); }}
+          onAssignOvertime={() => { actions.setOvertimePrefill(null); actions.setOvertimeFormOpen(true); }}
+          onAddLeave={() => { actions.setLeavePrefill(null); actions.setLeaveFormOpen(true); }}
+          onSwap={() => { actions.setSwapPrefill(null); actions.setSwapFormOpen(true); }}
           onRefresh={refresh}
           refreshing={loading}
         />
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <div className="shrink-0">
         {viewMode === "month"
           ? <MonthNavigator month={month} today={today} onChange={setMonth} />
           : <WeekNavigator start={dates[0]} end={dates[6]} canPrevious={canGoBack} onPrevious={previousWeek} onNext={nextWeek} />}
-        <StatusLegend />
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-slate-200 bg-white">
@@ -54,13 +53,13 @@ function ScheduleOverviewContent() {
           startNumber={(page - 1) * limit}
           attendanceByUser={attendanceByUser}
           onOpenUser={openUser}
-          onPickDay={openDay}
+          onPickDay={actions.openDay}
         />
       </div>
 
       <div className="shrink-0">
         <Pagination
-          itemLabel="pegawai"
+          info={<StatusLegend />}
           page={Math.min(page, meta.totalPages || 1)}
           totalPages={Math.max(meta.totalPages, 1)}
           total={meta.total}
@@ -70,30 +69,7 @@ function ScheduleOverviewContent() {
         />
       </div>
 
-      <DayActionModal
-        open={dayMenuOpen}
-        target={dayTarget}
-        onClose={() => setDayMenuOpen(false)}
-        onEditShift={openEditShift}
-        onAssignOvertime={openOvertimeForDay}
-        onChanged={refresh}
-      />
-
-      <AssignmentFormModal
-        open={shiftFormOpen}
-        editing={null}
-        prefill={shiftPrefill}
-        onClose={() => setShiftFormOpen(false)}
-        onSaved={() => { setShiftFormOpen(false); refresh(); }}
-      />
-      
-      <OvertimeFormModal
-        open={overtimeFormOpen}
-        prefill={overtimePrefill}
-        onClose={() => setOvertimeFormOpen(false)}
-        onSaved={() => { setOvertimeFormOpen(false); refresh(); }}
-      />
-      
+      <ScheduleActionModals actions={actions} onChanged={refresh} />
     </section>
     
   );

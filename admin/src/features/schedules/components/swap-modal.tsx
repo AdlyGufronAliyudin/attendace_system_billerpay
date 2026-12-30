@@ -26,7 +26,7 @@ function SwapSide({ title, users, onUsers, date, onDate, disabled }: { title: st
   );
 }
 
-export function SwapModal({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
+export function SwapModal({ open, prefill = null, onClose, onSaved }: { open: boolean; /** Mengisi Jadwal 1 dari tanggal yang diklik di kalender. */ prefill?: { user: EmployeeLite; date: string } | null; onClose: () => void; onSaved: () => void }) {
   const { toast } = useToast();
   const [usersA, setUsersA] = useState<EmployeeLite[]>([]);
   const [usersB, setUsersB] = useState<EmployeeLite[]>([]);
@@ -34,6 +34,16 @@ export function SwapModal({ open, onClose, onSaved }: { open: boolean; onClose: 
   const [dateB, setDateB] = useState(todayISO);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open && prefill) {
+      setUsersA([prefill.user]);
+      setDateA(prefill.date);
+      setDateB(prefill.date);
+    }
+  }
 
   function reset() {
     setUsersA([]);

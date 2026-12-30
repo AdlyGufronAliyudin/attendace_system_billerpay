@@ -84,6 +84,7 @@ model User {
   performedSwaps      ScheduleSwapLog[]    @relation("SwapPerformer")
   leaveRequests       LeaveRequest[]       @relation("LeaveUser")
   reviewedLeaves      LeaveRequest[]       @relation("LeaveReviewer")
+  createdLeaves       LeaveRequest[]       @relation("LeaveCreator")
   templateGroupMemberships ScheduleTemplateGroupMember[]
   attendances         Attendance[]
   auditLogs           AuditLog[]
@@ -348,18 +349,21 @@ model LeaveRequest {
   startDate      DateTime    @db.Date
   endDate        DateTime    @db.Date
   reason         String      @db.VarChar(1000)
-  attachmentPath String      @db.VarChar(255)
-  attachmentName String      @db.VarChar(255)
-  attachmentMime String      @db.VarChar(100)
-  attachmentSize Int
+  attachmentPath String?      @db.VarChar(255)
+  attachmentName String?      @db.VarChar(255)
+  attachmentMime String?      @db.VarChar(100)
+  attachmentSize Int?
   status         LeaveStatus @default(PENDING)
   reviewedById   Int?
+  /// Terisi jika izin dicatat langsung oleh admin/supervisor (tanpa lampiran).
+  createdById    Int?
   reviewedAt     DateTime?
   reviewNote     String?     @db.VarChar(500)
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
   user           User        @relation("LeaveUser", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   reviewedBy     User?       @relation("LeaveReviewer", fields: [reviewedById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdBy      User?       @relation("LeaveCreator", fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([userId])
   @@index([status])
@@ -406,4 +410,16 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@index([actorRole, createdAt])
   @@index([action])
+}
+
+/// Preset "pilih cepat" pada form shift. Sengaja terpisah dari Shift agar tidak ikut terhapus sebagai shift yatim.
+model ShiftPreset {
+  id                   Int      @id @default(autoincrement())
+  name                 String   @unique @db.VarChar(80)
+  startTime            String   @db.VarChar(5)
+  endTime              String   @db.VarChar(5)
+  color                String   @db.VarChar(7)
+  lateToleranceMinutes Int      @default(0)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 }

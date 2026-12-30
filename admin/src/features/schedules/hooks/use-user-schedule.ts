@@ -43,7 +43,7 @@ export function useUserSchedule() {
   const [refreshKey, setRefreshKey] = useState(0);
   const requestId = useRef(0);
 
-  const { dayTarget, dayMenuOpen, setDayMenuOpen, shiftPrefill, shiftFormOpen, setShiftFormOpen, overtimePrefill, setOvertimePrefill, overtimeFormOpen, setOvertimeFormOpen, openEditShift, openOvertimeForDay, openDay: openDayFor } = useDayActions();
+  const actions = useDayActions();
   const [manualOpen, setManualOpen] = useState(false);
 
   const refresh = () => setRefreshKey((value) => value + 1);
@@ -112,16 +112,10 @@ export function useUserSchedule() {
   }, [load, refreshKey]);
 
   function openDay(entry: DayEntry) {
-    if (user) openDayFor(user, entry);
-  }
-
-  // Tombol toolbar: pegawai terkunci (fixedUser), tanggal bebas dipilih di modal.
-  function openOvertimeForUser() {
-    setOvertimePrefill(null);
-    setOvertimeFormOpen(true);
+    if (user) actions.openDay(user, entry);
   }
 
   const stats = useMemo(() => computeMonthStats(entries, attendances, month, { today, attendanceKnown }), [entries, attendances, month, today, attendanceKnown]);
 
-  return { router, today, month, user, photoKey, entries, attendances, attendanceKnown, score, loading, notFound, dayTarget, dayMenuOpen, setDayMenuOpen, shiftPrefill, shiftFormOpen, setShiftFormOpen, overtimePrefill, overtimeFormOpen, setOvertimeFormOpen, openEditShift, openOvertimeForDay, openDay, manualOpen, setManualOpen, refresh, backHref, changeMonth, openOvertimeForUser, stats };
+  return { router, today, month, user, photoKey, entries, attendances, attendanceKnown, score, loading, notFound, actions, openDay, manualOpen, setManualOpen, refresh, backHref, changeMonth, stats };
 }
