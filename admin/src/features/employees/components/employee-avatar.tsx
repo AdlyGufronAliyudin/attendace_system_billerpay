@@ -48,7 +48,7 @@ export function EmployeeAvatar({
     <span className={`flex shrink-0 items-center justify-center overflow-hidden bg-slate-200 text-slate-500 ${className}`}>
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt={`Foto ${name}`} className="h-full w-full object-cover" />
+        <img draggable={false} src={url} alt={`Foto ${name}`} className="h-full w-full object-cover" />
       ) : (
         <UserRound aria-hidden="true" className="h-3/5 w-3/5" />
       )}

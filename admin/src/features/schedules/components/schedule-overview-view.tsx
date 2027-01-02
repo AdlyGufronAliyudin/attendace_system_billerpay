@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import { useDragScroll } from "@/shared/hooks/use-drag-scroll";
 import { Pagination } from "@/shared/components/ui/pagination";
 import { ScheduleActionModals } from "@/features/schedules/components/schedule-action-modals";
 import { MonthNavigator } from "@/shared/components/calendar/month-navigator";
@@ -12,6 +13,7 @@ import { useScheduleOverview } from "@/features/schedules/hooks/use-schedule-ove
 
 function ScheduleOverviewContent() {
   const { today, viewMode, selectedDate, setSelectedDate, month, setMonth, canGoBack, dates, nextWeek, previousWeek, jabatanId, setJabatanId, jabatan, hasFilter, rows, meta, page, setPage, limit, setLimit, search, setSearch, loading, actions, resetFilters, changeViewMode, refresh, openUser, attendanceByUser } = useScheduleOverview();
+  const { dragProps } = useDragScroll<HTMLDivElement>();
 
   return (
     <section className="flex h-(--page-height) min-h-[360px] flex-col gap-4">
@@ -43,7 +45,10 @@ function ScheduleOverviewContent() {
           : <WeekNavigator start={dates[0]} end={dates[6]} canPrevious={canGoBack} onPrevious={previousWeek} onNext={nextWeek} />}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-slate-200 bg-white">
+      <div
+        {...dragProps}
+        className="min-h-0 flex-1 overflow-auto rounded-lg border border-slate-200 bg-white cursor-grab data-[dragging]:cursor-grabbing"
+      >
         <OverviewScheduleTable
           mode={viewMode}
           rows={rows}

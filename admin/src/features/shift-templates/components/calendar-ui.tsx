@@ -73,10 +73,9 @@ export function CalendarLegend({ shifts, showUnset = false, children }: { shifts
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-micro text-slate-600" aria-label="Keterangan warna">
       {shifts.map((shift) => (
         <span key={`${shift.name}|${shift.startTime}|${shift.endTime}`} className="inline-flex items-center gap-1.5">
-          <span className="size-3 rounded" style={{ backgroundColor: tintOf(shift.color), boxShadow: `inset ${CALENDAR_THEME.accentWidth}px 0 0 ${shift.color}` }} />{shift.name.trim() || "Shift"} <span className="tabular-nums text-slate-500">{shift.startTime}–{shift.endTime}</span>
+          <span className="size-3 rounded" style={{ backgroundColor: tintOf(shift.color) }} />{shift.name.trim() || "Shift"} <span className="tabular-nums text-slate-500">{shift.startTime}–{shift.endTime}</span>
         </span>
       ))}
-      <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded" style={{ backgroundColor: tintOf(CALENDAR_THEME.offColor), boxShadow: `inset ${CALENDAR_THEME.accentWidth}px 0 0 ${CALENDAR_THEME.offColor}` }} />Libur</span>
       {showUnset && <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded border border-dashed border-slate-400 bg-white" />Belum diatur</span>}
       {children}
     </div>

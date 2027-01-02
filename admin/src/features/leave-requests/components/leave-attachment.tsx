@@ -50,7 +50,7 @@ export function LeaveAttachment({ leave }: { leave: LeaveItem }) {
         ) : isPdf ? (
           <iframe src={state.url} title="Bukti izin" className="h-[52dvh] w-full bg-white" />
         ) : (
-          <img src={state.url} alt="Bukti izin" className="mx-auto max-h-[52dvh] w-auto max-w-full object-contain" />
+          <img draggable={false} src={state.url} alt="Bukti izin" className="mx-auto max-h-[52dvh] w-auto max-w-full object-contain" />
         )}
       </div>
     </div>

@@ -1,4 +1,7 @@
+"use client";
+
 import type { CSSProperties, ReactNode } from "react";
+import { useDragScroll } from "@/shared/hooks/use-drag-scroll";
 
 export type DataTableColumn<T> = {
   key: string;
@@ -41,47 +44,51 @@ export function DataTable<T>({
   hoverable?: boolean;
 }) {
   const minWidth = columns.reduce((total, column) => total + (column.width ?? 0), 0) || 760;
+  const { dragProps } = useDragScroll<HTMLDivElement>();
 
   return (
-<div className="h-full max-h-full min-h-0 isolate overflow-hidden rounded-lg border border-slate-200">
-    <div className="h-full max-h-full min-h-0 scroll-smooth overscroll-contain overflow-auto">
-      <table
-        aria-busy={loading}
-        style={{ minWidth }}
-        className="w-full border-separate border-spacing-0 text-left text-sm"
+    <div className="h-full max-h-full min-h-0 isolate overflow-hidden rounded-lg border border-slate-200">
+      <div
+        {...dragProps}
+        className="h-full max-h-full min-h-0 overscroll-contain overflow-auto scroll-smooth cursor-grab data-[dragging]:cursor-grabbing"
       >
-        <thead className="table-head sticky top-0 z-10">
-          <tr>
-            {columns.map((column, columnIndex) => {
-              const sticky = stickyProps(columns, columnIndex, "z-20");
-              return (
-                <th key={column.key} scope="col" style={sticky.style} className={`whitespace-nowrap px-4 py-2.5 text-xs font-semibold ${column.className ?? ""} ${sticky.className}`}>
-                  {column.header}
-                </th>
-              );
-            })}
-          </tr>
-        </thead>
-        <tbody>
-          {loading ? (
-            <tr><td colSpan={columns.length} className="px-4 py-10 text-center text-slate-500">{loadingMessage}</td></tr>
-          ) : rows.length === 0 ? (
-            <tr><td colSpan={columns.length} className="px-4 py-10 text-center text-slate-500">{emptyMessage}</td></tr>
-          ) : rows.map((row, index) => (
-            <tr key={rowKey(row)} className="group">
+        <table
+          aria-busy={loading}
+          style={{ minWidth }}
+          className="w-full border-separate border-spacing-0 text-left text-sm"
+        >
+          <thead className="table-head sticky top-0 z-10">
+            <tr>
               {columns.map((column, columnIndex) => {
-                const sticky = stickyProps(columns, columnIndex, `z-[5] bg-white ${hoverable ? "group-hover:bg-slate-50" : ""}`);
+                const sticky = stickyProps(columns, columnIndex, "z-20");
                 return (
-                  <td key={column.key} style={sticky.style} className={`border-b border-slate-100 h-11 px-4 py-1.5 text-sm text-slate-700 ${hoverable ? "group-hover:bg-slate-50" : ""} ${column.className ?? ""} ${sticky.className}`}>
-                    {column.render(row, index)}
-                  </td>
+                  <th key={column.key} scope="col" style={sticky.style} className={`whitespace-nowrap px-4 py-2.5 text-xs font-semibold ${column.className ?? ""} ${sticky.className}`}>
+                    {column.header}
+                  </th>
                 );
               })}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr><td colSpan={columns.length} className="px-4 py-10 text-center text-slate-500">{loadingMessage}</td></tr>
+            ) : rows.length === 0 ? (
+              <tr><td colSpan={columns.length} className="px-4 py-10 text-center text-slate-500">{emptyMessage}</td></tr>
+            ) : rows.map((row, index) => (
+              <tr key={rowKey(row)} className="group">
+                {columns.map((column, columnIndex) => {
+                  const sticky = stickyProps(columns, columnIndex, `z-[5] bg-white ${hoverable ? "group-hover:bg-slate-50" : ""}`);
+                  return (
+                    <td key={column.key} style={sticky.style} className={`border-b border-slate-100 h-11 px-4 py-1.5 text-sm text-slate-700 ${hoverable ? "group-hover:bg-slate-50" : ""} ${column.className ?? ""} ${sticky.className}`}>
+                      {column.render(row, index)}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

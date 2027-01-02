@@ -92,7 +92,7 @@ function Preview({ form, units, range }: { form: FormValues; units: ScheduleUnit
         })}
       </CalendarGrid>
       <CalendarLegend shifts={legendShifts}>
-        {!active && <span className="text-slate-500">Pilih tab grup untuk melihat detail jam tiap hari.</span>}
+        {!active}
       </CalendarLegend>
     </div>
   );

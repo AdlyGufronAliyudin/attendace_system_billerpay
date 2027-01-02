@@ -25,7 +25,7 @@ export function Sidebar({ collapsed, mobileOpen, user, onCloseMobile, onToggleSi
           </button>
         ) : (
           <>
-            <Image src="/logo/logo.webp" alt="Billerpay" width={132} height={44} priority className="h-auto w-32 object-contain" />
+            <Image draggable={false} src="/logo/logo.webp" alt="Billerpay" width={132} height={44} priority className="h-auto w-32 object-contain" />
 
             {!isMobile && (
               <button type="button" onClick={onToggleSidebar} className="hidden rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:inline-flex" aria-label={isCollapsed ? "Perluas sidebar" : "Perkecil sidebar"} title={isCollapsed ? "Perluas sidebar" : "Perkecil sidebar"}>

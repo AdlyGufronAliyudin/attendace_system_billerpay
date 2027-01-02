@@ -27,7 +27,15 @@ export function EmployeeFormModal({ employeeId, onSaved, onClose }: Props & { em
 
   return (
     <>
-      <Modal open onClose={requestClose} title={isEdit ? "Ubah Data Pegawai" : "Tambah Pegawai"} width="max-w-4xl" closeDisabled={saving} fixedHeight>
+      <Modal
+        open
+        onClose={requestClose}
+        title={isEdit ? "Ubah Data Pegawai" : "Tambah Pegawai"}
+        width="max-w-4xl"
+        closeDisabled={saving}
+      >
+
+
         {isEdit && !employee ? (
           <div className="flex flex-1 items-center justify-center">
             {loading ? <LoadingSpinner /> : <p className="text-sm text-slate-500">{error ?? "Pegawai tidak ditemukan."}</p>}

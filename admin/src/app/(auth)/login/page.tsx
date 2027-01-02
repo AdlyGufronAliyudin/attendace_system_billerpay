@@ -79,6 +79,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         <div className="mb-8 flex flex-col items-center text-center">
           <Image
+            draggable={false}
             src="/logo/logo.webp"
             alt="Billerpay Logo"
             width={180}

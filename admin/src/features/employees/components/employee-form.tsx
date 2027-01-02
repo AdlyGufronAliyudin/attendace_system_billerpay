@@ -15,28 +15,40 @@ import type { EmployeeFormProps } from "@/features/employees/hooks/use-employee-
 
 export function EmployeeForm(props: EmployeeFormProps) {
   const ctrl = useEmployeeForm(props);
-  const { isEdit, form, saving, manageJabatanOpen, setManageJabatanOpen, handleJabatanChanged, handleSubmit, onCancel } = ctrl;
+  const {
+    isEdit,
+    form,
+    saving,
+    manageJabatanOpen,
+    setManageJabatanOpen,
+    handleJabatanChanged,
+    handleSubmit,
+    onCancel,
+  } = ctrl;
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="flex min-h-0 flex-1 flex-col gap-4"
-    >
-      <div className={`min-h-0 flex-1 space-y-8 overflow-auto pr-1 ${scroll}`}>
-        <div className="flex gap-10">
-        <PhotoSection ctrl={ctrl} />
-        <IdentitySection ctrl={ctrl} />
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      {/* Area scroll khusus di dalam kontainer elemen input */}
+      <div
+        className={`max-h-[60vh] overflow-auto rounded-lg border border-slate-100 p-4 space-y-8 ${scroll}`}
+      >
+        <div className="flex gap-8">
+          <PhotoSection ctrl={ctrl} />
+          <div className="min-w-0 flex-1">
+            <IdentitySection ctrl={ctrl} />
+          </div>
         </div>
 
         <PersonalSection ctrl={ctrl} />
 
         <AddressSection ctrl={ctrl} />
 
-        <DocumentsSection ctrl={ctrl} />
-
         <AccountSection ctrl={ctrl} />
+
+        <DocumentsSection ctrl={ctrl} />
       </div>
 
+      {/* Tombol tetap diam di bawah area scroll */}
       <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 pt-4">
         <Button
           type="button"
@@ -58,7 +70,7 @@ export function EmployeeForm(props: EmployeeFormProps) {
         onChanged={handleJabatanChanged}
       />
 
-        <CreatedAccountModal ctrl={ctrl} />
+      <CreatedAccountModal ctrl={ctrl} />
     </form>
   );
 }

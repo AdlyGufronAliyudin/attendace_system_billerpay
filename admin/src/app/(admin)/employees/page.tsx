@@ -154,7 +154,7 @@ export default function EmployeesPage() {
         />
       )}
 
-      {(popup?.mode === "new" || popup?.mode === "edit") && (
+           {(popup?.mode === "new" || popup?.mode === "edit") && (
         <EmployeeFormModal
           employeeId={popup.mode === "edit" ? popup.id : undefined}
           onClose={() => {
@@ -162,11 +162,12 @@ export default function EmployeesPage() {
             setRefreshKey((value) => value + 1);
           }}
           onSaved={(id) => {
-            setPopup({ mode: "detail", id });
+            setPopup(popup.mode === "edit" && popup.fromDetail ? { mode: "detail", id } : null);
             setRefreshKey((value) => value + 1);
           }}
         />
       )}
+
 
       <Modal open={Boolean(statusTarget)} onClose={() => !saving && setStatusTarget(null)} title={statusTarget?.isActive ? "Nonaktifkan Akun" : "Aktifkan Akun"} description="Konfirmasi perubahan status akun." closeDisabled={saving}>
         {statusTarget && (
